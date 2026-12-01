@@ -1,0 +1,26 @@
+CREATE TABLE site_content (
+ id INTEGER PRIMARY KEY CHECK(id=1), version INTEGER NOT NULL DEFAULT 0,
+ draft TEXT NOT NULL DEFAULT '{}', published TEXT NOT NULL DEFAULT '{}',
+ updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+INSERT INTO site_content(id) VALUES(1);
+CREATE TABLE portfolio_media (
+ id TEXT PRIMARY KEY, sha256 TEXT NOT NULL UNIQUE, bytes BLOB NOT NULL,
+ size INTEGER NOT NULL, width INTEGER NOT NULL, height INTEGER NOT NULL,
+ created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE portfolio_entries (
+ id TEXT PRIMARY KEY, version INTEGER NOT NULL DEFAULT 1, draft TEXT NOT NULL,
+ published TEXT, archived INTEGER NOT NULL DEFAULT 0,
+ created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE content_versions (
+ id TEXT PRIMARY KEY, entity_id TEXT NOT NULL, version INTEGER NOT NULL, document TEXT NOT NULL,
+ created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE(entity_id,version)
+);
+CREATE INDEX content_versions_entity ON content_versions(entity_id,version);
+CREATE TABLE recovery_codes (
+ hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX recovery_codes_user ON recovery_codes(user_id);

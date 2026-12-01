@@ -1,0 +1,60 @@
+import groovy.json.JsonSlurper
+plugins { id 'com.android.application' }
+
+def configFile = rootProject.file('generated/config.json')
+if (!configFile.exists()) throw new GradleException('Run npm run android:prepare from the repository root with your confirmed release.local.json first.')
+def release = new JsonSlurper().parse(configFile)
+if (release.targetSdk != 36) throw new GradleException('Regenerate Android configuration for target API 36.')
+def signingReady = ['FF_ANDROID_KEYSTORE','FF_ANDROID_STORE_PASSWORD','FF_ANDROID_KEY_ALIAS','FF_ANDROID_KEY_PASSWORD'].every { System.getenv(it) }
+
+android {
+    namespace 'app.formfire.shell'
+    compileSdk 36
+    defaultConfig {
+        applicationId release.packageId
+        minSdk 23
+        targetSdk 36
+        versionCode release.versionCode as int
+        versionName release.versionName
+        manifestPlaceholders = [appUrl: release.startUrl, appHost: release.host]
+    }
+    signingConfigs {
+        if (signingReady) {
+            upload {
+                storeFile file(System.getenv('FF_ANDROID_KEYSTORE'))
+                storePassword System.getenv('FF_ANDROID_STORE_PASSWORD')
+                keyAlias System.getenv('FF_ANDROID_KEY_ALIAS')
+                keyPassword System.getenv('FF_ANDROID_KEY_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            if (signingReady) signingConfig signingConfigs.upload
+            minifyEnabled false
+        }
+    }
+    sourceSets.main.res.srcDir layout.buildDirectory.dir('generated/formFireResources')
+}
+
+tasks.register('copyFormFireResources', Copy) {
+    from(rootProject.file('generated/strings.xml')) { into 'values' }
+    from(rootProject.file('generated/launcher.png')) { into 'drawable' }
+    into layout.buildDirectory.dir('generated/formFireResources')
+}
+tasks.named('preBuild').configure { dependsOn 'copyFormFireResources' }
+tasks.register('verifyFormFireRelease', Exec) {
+    workingDir rootProject.projectDir.parentFile
+    commandLine 'node', 'scripts/release/check.mjs', 'android/release.local.json'
+    doFirst {
+        def sourceConfig = rootProject.file('release.local.json')
+        if (!sourceConfig.exists()) throw new GradleException('Missing release.local.json')
+        def source = new JsonSlurper().parse(sourceConfig)
+        ['publicOrigin','packageId','versionCode','targetSdk','signingCertificateSha256','review'].each { key ->
+            if (source[key] != release[key]) throw new GradleException('Android configuration changed. Rerun npm run android:prepare.')
+        }
+        if (!signingReady) throw new GradleException('Supply the upload keystore and passwords through the documented environment variables. Never commit keys.')
+    }
+}
+tasks.matching { it.name == 'preReleaseBuild' }.configureEach { dependsOn 'verifyFormFireRelease' }
+dependencies { implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.7.3' }

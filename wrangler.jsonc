@@ -1,0 +1,71 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "form-fire",
+  "main": "cloudflare/worker.ts",
+  "compatibility_date": "2026-11-16",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "workers_dev": true,
+  "preview_urls": false,
+  "routes": [
+    {
+      "pattern": "formfire.uk",
+      "custom_domain": true
+    },
+    {
+      "pattern": "www.formfire.uk",
+      "custom_domain": true
+    }
+  ],
+  "build": {
+    "command": "npm run cloud:build"
+  },
+  "vars": {
+    "APP_ORIGIN": "https://formfire.uk",
+    "REDIRECT_ORIGINS": "https://www.formfire.uk,https://form-fire.ammeemughal.workers.dev"
+  },
+  "durable_objects": {
+    "code_update_strategy": {
+      "mode": "immediate"
+    },
+    "bindings": [
+      {
+        "name": "WORKSPACE",
+        "class_name": "Workspace"
+      },
+      {
+        "name": "PHOTOS",
+        "class_name": "Photo"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "Workspace"
+      ]
+    },
+    {
+      "tag": "v2",
+      "new_sqlite_classes": [
+        "Photo"
+      ]
+    }
+  ],
+  "observability": {
+    "enabled": false,
+    "logs": {
+      "enabled": false,
+      "invocation_logs": false,
+      "persist": false
+    },
+    "traces": {
+      "enabled": false,
+      "persist": false
+    }
+  },
+  "logpush": false,
+  "tail_consumers": []
+}

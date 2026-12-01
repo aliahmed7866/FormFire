@@ -1,0 +1,17 @@
+{
+  "publicOrigin": "https://formfire.uk",
+  "packageId": "",
+  "versionCode": 1,
+  "targetSdk": 36,
+  "signingCertificateSha256": [],
+  "review": {
+    "businessAndPrivacy": false,
+    "accountDeletionAndRetention": false,
+    "recoveryAndAdminSecurity": false,
+    "healthContent": false,
+    "billingModel": false,
+    "storeListingAndDataSafety": false,
+    "realDeviceAndAccessibility": false,
+    "playConsoleTesting": false
+  }
+}

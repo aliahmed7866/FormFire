@@ -1,0 +1,7 @@
+/* Standalone public notices: only published fields, always rendered as text. */
+(async()=>{
+ const root=document.querySelector('[data-public-policy]');if(!root)return;
+ const status=root.querySelector('[data-policy-status]'),notice=root.querySelector('[data-owner-notice]');
+ async function load(){status.textContent='Loading the published business details…';notice.hidden=true;try{const response=await fetch('/api/policies',{credentials:'omit',cache:'no-store',headers:{Accept:'application/json'}});if(!response.ok)throw Error('unavailable');const data=await response.json();if(!data.published||!data.document){status.textContent='The owner has not yet published the business details and approved policies. Existing accounts can still sign in.';return;}const d=data.document;root.querySelectorAll('[data-policy-field]').forEach(el=>{const value=typeof d[el.dataset.policyField]==='string'?d[el.dataset.policyField]:'';el.textContent=value;if(el.tagName==='A'){if(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value))el.setAttribute('href','mailto:'+value);else el.removeAttribute('href');}});status.textContent='Owner-approved notice · version '+Number(data.version||0);notice.hidden=false;}catch{status.textContent='The published details could not be loaded. Please try again or use the contact options below.';const retry=document.createElement('button');retry.type='button';retry.textContent='Try again';retry.className='policy-retry';retry.onclick=()=>{retry.remove();load();};status.append(document.createElement('br'),retry);}}
+ await load();
+})();

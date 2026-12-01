@@ -1,0 +1,77 @@
+// Slow and failed saves against a disposable database, in a real browser.
+import assert from 'node:assert/strict';
+import {mkdtempSync,rmSync,mkdirSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join,resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {createApp} from '../src/server.ts';
+import {passwordHash} from '../src/auth.ts';
+const {chromium}=await import(process.env.FF_PLAYWRIGHT_MODULE?pathToFileURL(resolve(process.env.FF_PLAYWRIGHT_MODULE)).href:'playwright');
+const packaged=process.env.FF_CHROMIUM_MODULE?(await import(pathToFileURL(resolve(process.env.FF_CHROMIUM_MODULE)).href)).default:null;
+const args=packaged?packaged.args.filter(arg=>!arg.includes('disable-web-security')&&!arg.includes('allow-running-insecure-content')&&!arg.includes('disable-site-isolation')&&!arg.startsWith('--disable-features=')):['--no-sandbox'];
+const dir=mkdtempSync(join(tmpdir(),'ff-refinement-')),origin='http://127.0.0.1:8139',app=createApp({dataDir:dir,origin,requireVerification:false});
+const password='Fictional refinement browser password';
+app.db.prepare('INSERT INTO users(id,email,name,password,role) VALUES(?,?,?,?,?)').run('sam','sam@example.test','Sam',passwordHash(password),'client');
+for(const [id,role] of [['alex','admin'],['jamie','client']])app.db.prepare('INSERT INTO users(id,email,name,password,role) VALUES(?,?,?,?,?)').run(id,id+'@example.test',id,passwordHash(password),role);
+await new Promise(r=>app.server.listen(8139,'127.0.0.1',r));
+let browser;
+try{
+ browser=await chromium.launch({headless:true,args,...(packaged?{executablePath:await packaged.executablePath()}:process.env.FF_BROWSER_EXECUTABLE?{executablePath:process.env.FF_BROWSER_EXECUTABLE}:{})});
+ const context=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce'}),page=await context.newPage(),errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ await page.goto(origin);await page.waitForFunction(()=>typeof api==='function');
+ const go=async path=>{await page.evaluate(async path=>{history.replaceState(null,'','#'+path);await render();},path);assert.equal(await page.locator('#main [data-error-code]').count(),0,path);};
+ await page.evaluate(async password=>{await api('/auth/login','POST',{email:'sam@example.test',password});session=await api('/session');},password);
+ await go('/portal/profile');
+ let release,seen;const held=new Promise(r=>seen=r),gate=new Promise(r=>release=r);let writes=0;
+ await page.route('**/api/profile',async route=>{if(route.request().method()!=='PUT')return route.continue();writes++;const response=await route.fetch();seen();await gate;await route.fulfill({response});});
+ const profile=page.locator('form[data-form=profile]');await profile.locator('[name=name]').fill('Sam saved');
+ await profile.locator('button[type=submit]').click();await held;
+ assert.equal(await profile.getAttribute('aria-busy'),'true');
+ assert.equal(await profile.locator('[name=name]').evaluate(el=>el.readOnly),true);
+ await profile.evaluate(el=>el.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true})));
+ assert.equal(writes,1,'repeated submit cannot duplicate an in-flight save');
+ await go('/portal/recipes');
+ const note=page.locator('form[data-form=nutrition-search] input[name=q]').first();await note.fill('Lentils for this week');
+ release();await page.waitForFunction(()=>document.querySelector('#toast')?.textContent.includes('Saved.'));
+ assert.equal(await page.evaluate(()=>location.hash),'#/portal/recipes');
+ assert.equal(await note.inputValue(),'Lentils for this week');
+ assert.equal(app.db.prepare('SELECT name FROM users WHERE id=?').get('sam').name,'Sam saved');
+ await page.unroute('**/api/profile');
+ await go('/portal/profile');
+ await page.route('**/api/profile',route=>route.request().method()==='PUT'?route.abort():route.continue());
+ await page.locator('form[data-form=profile] [name=name]').fill('Retry me');
+ await page.locator('form[data-form=profile] button[type=submit]').click();
+ await page.waitForFunction(()=>!!document.querySelector('form[data-form=profile] .error')?.textContent);
+ const retry=page.locator('form[data-form=profile]');
+ assert.equal(await retry.locator('[name=name]').inputValue(),'Retry me');
+ assert.equal(await retry.locator('[name=name]').evaluate(el=>el.readOnly),false);
+ assert.equal(await retry.getAttribute('aria-busy'),null);
+ assert.equal(await retry.locator('button[type=submit]').isEnabled(),true);
+ assert.equal(await page.evaluate(()=>document.activeElement.className),'error');
+ await page.unroute('**/api/profile');
+ await retry.locator('button[type=submit]').click();
+ await page.waitForFunction(()=>document.querySelector('form[data-form=profile] [name=name]')?.value==='Retry me'&&!document.querySelector('form[data-form=profile]')?.hasAttribute('aria-busy'));
+ assert.equal(app.db.prepare('SELECT name FROM users WHERE id=?').get('sam').name,'Retry me');
+ // A changed retry exposes the original request without discarding its submitted answers.
+ const conflict=await page.evaluate(async()=>{const b={service_id:'both',idempotency_key:'browser-refinement',details:{goals:'Enjoy a routine'}};const saved=await api('/requests','POST',b);try{await api('/requests','POST',{...b,details:{goals:'Edited after a lost response'}});return null;}catch(e){return {code:e.code,id:e.requestId,original:saved.id};}});
+ assert.equal(conflict.code,'request_already_submitted');assert.equal(conflict.id,conflict.original);
+ const output=process.env.FF_UI_SCREENSHOTS;if(output){mkdirSync(output,{recursive:true});await page.screenshot({path:join(output,'account-390.png'),fullPage:true});await go('/portal');await page.screenshot({path:join(output,'today-390.png'),fullPage:true});}
+ // Saving one client's notes must not erase notes being typed for another client.
+ await page.evaluate(async password=>{await api('/auth/logout','POST',{});await api('/auth/login','POST',{email:'alex@example.test',password});session=await api('/session');},password);
+ await go('/admin/clients');
+ const samCard=page.locator('[data-coach-client-card]').filter({has:page.locator('input[name=id][value=sam]')}),jamieCard=page.locator('[data-coach-client-card]').filter({has:page.locator('input[name=id][value=jamie]')});
+ await samCard.locator('.coach-private-notes summary').click();await jamieCard.locator('.coach-private-notes summary').click();
+ let notesRelease,notesSeen;const notesGate=new Promise(r=>notesRelease=r),notesHeld=new Promise(r=>notesSeen=r);
+ await page.route('**/api/admin/clients/sam',async route=>{const response=await route.fetch();notesSeen();await notesGate;await route.fulfill({response});});
+ await samCard.locator('[name=admin_notes]').fill('Saved note for Sam');await samCard.locator('form[data-form=client-notes] button[type=submit]').click();await notesHeld;
+ await jamieCard.locator('[name=admin_notes]').fill('Keep this unsaved note for Jamie');notesRelease();
+ await samCard.getByRole('button',{name:'Load saved details'}).waitFor();
+ assert.equal(await samCard.locator('form[data-form=client-notes]').count(),0,'successful form cannot repeat its old payload');
+ assert.equal(await jamieCard.locator('[name=admin_notes]').inputValue(),'Keep this unsaved note for Jamie');
+ assert.equal(app.db.prepare('SELECT admin_notes FROM users WHERE id=?').get('sam').admin_notes,'Saved note for Sam');
+ assert.notEqual(app.db.prepare('SELECT admin_notes FROM users WHERE id=?').get('jamie').admin_notes,'Keep this unsaved note for Jamie');
+ await page.unroute('**/api/admin/clients/sam');
+ assert.deepEqual(errors,[]);
+ console.log('PASS: profile saves persist; pending controls and duplicate submits; late response preserves newer recipe search; failure preserves inputs and keyboard focus; retry succeeds; enquiry conflict preserves saved request; parallel client notes survive and successful forms cannot repeat old payloads.');
+}finally{await browser?.close();await new Promise(r=>app.server.close(r));app.db.close();rmSync(dir,{recursive:true,force:true});}

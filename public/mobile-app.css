@@ -1,0 +1,43 @@
+/* The last layer keeps mobile controls comfortable without hiding overflow. */
+[hidden]{display:none!important}
+.connection-banner{background:#fff0cc;color:#39301d;border-bottom:1px solid #e0c484;padding:12px max(16px,env(safe-area-inset-left));display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;font-size:.9rem}
+.connection-banner p{margin:0;max-width:65ch}.connection-banner button{min-height:44px;margin:0}
+.training-progress-meter{width:100%;height:12px;accent-color:#61733a;display:block;margin:10px 0 20px}
+.training-session-nav{display:flex;gap:12px;flex-wrap:wrap;margin-block:24px}.training-session-nav>*{flex:1 1 180px;min-height:48px}
+:is(button,.button,input,select,textarea):focus-visible,summary:focus-visible{outline:3px solid #73863f;outline-offset:3px}
+:where(.card,.notice,.empty,.request,.detail-list,.profile-overview){overflow-wrap:anywhere}
+:where(.card,.split,.form-grid,.training-cards,.training-session-layout)>*{min-width:0}
+button,.button{touch-action:manipulation}
+@media(max-width:600px){
+ input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px;max-width:100%;min-width:0}
+ .actions>:is(button,.button){margin-inline:0;min-height:48px}
+ .card>button+button{margin-inline-start:0}
+ .training-session-nav{flex-direction:column}.training-session-nav>*{flex-basis:auto}
+ .detail-list{grid-template-columns:minmax(0,1fr)}.detail-list dd{margin-inline:0}
+ .profile-layout .actions{display:grid;grid-template-columns:minmax(0,1fr)}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+.workspace-heading-compact{margin-bottom:18px;padding-bottom:12px;border-bottom:1px solid var(--line)}.workspace-heading-compact .back{margin:0}.training-quick-actions{margin-block:16px 24px}#training-session-guide,#training-session-record{scroll-margin-top:100px}.training-date-picker{margin:12px 0 22px}.training-date-picker form{padding-bottom:16px;border-bottom:1px solid var(--line)}.training-session-layout form+button{margin-top:12px}
+
+/* Shared screen-reader-only labels, including compact workspace headings. */
+.sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;clip-path:inset(50%);white-space:nowrap!important;border:0!important}
+#toast{pointer-events:none}
+
+/* Shared touch targets and compact authentication actions. */
+button,.button{min-height:44px;line-height:1.4}
+.auth .password-toggle{min-height:44px;bottom:4px}
+.auth form .error:focus{outline:2px solid #9b432f;outline-offset:5px;border-radius:2px}
+.auth .micro a,.signin-help summary{min-height:44px}
+.auth .micro a{display:inline-flex;align-items:center;padding-block:8px}
+@media(max-width:600px){
+ .password-control input{padding-right:124px}
+ .password-control .password-toggle{max-width:116px;padding-inline:9px;font-size:.76rem}
+ .workspace-identity small{display:block;margin:4px 0 0}
+ .site-footer>div{display:flex;flex-wrap:wrap;gap:4px 18px}
+ .site-footer>div a{min-height:44px}
+}
+
+/* Keep action arrows in the brand colour on every system font. */
+.ui-arrow{display:inline-block;width:1em;height:1em;flex:0 0 1em;vertical-align:-.12em;pointer-events:none}
+.nav-account .ui-arrow{margin-inline-start:.35em}

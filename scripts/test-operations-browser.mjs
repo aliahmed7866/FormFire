@@ -1,0 +1,93 @@
+import {saveMedia} from '../src/publishing.ts';
+import {spawnSync} from 'node:child_process';
+import {chmodSync} from 'node:fs';
+import assert from 'node:assert/strict';
+import {mkdtempSync,mkdirSync,rmSync,readFileSync} from 'node:fs';
+import {join,resolve} from 'node:path';
+import {tmpdir} from 'node:os';
+import {pathToFileURL} from 'node:url';
+import {createApp} from '../src/server.ts';
+import {passwordHash,totpSecret,totp} from '../src/auth.ts';
+const {chromium}=await import(process.env.FF_PLAYWRIGHT_MODULE?pathToFileURL(resolve(process.env.FF_PLAYWRIGHT_MODULE)).href:'playwright');
+const packaged=process.env.FF_CHROMIUM_MODULE?(await import(pathToFileURL(resolve(process.env.FF_CHROMIUM_MODULE)).href)).default:null;
+const args=packaged?packaged.args.filter(arg=>!arg.includes('disable-web-security')&&!arg.includes('allow-running-insecure-content')&&!arg.includes('disable-site-isolation')&&!arg.startsWith('--disable-features=')):['--no-sandbox'];
+const dir=mkdtempSync(join(tmpdir(),'ff-care-browser-')),origin='http://127.0.0.1:8137',app=createApp({dataDir:dir,origin,requireVerification:false}),password='Fictional care browser password',secret=totpSecret();
+for(const [uid,role]of[['alex','admin'],['remove-client','client'],['retained-client','client']])app.db.prepare('INSERT INTO users(id,email,name,password,role,totp_secret) VALUES(?,?,?,?,?,?)').run(uid,uid+'@example.test',uid,passwordHash(password),role,role==='admin'?secret:null);
+for(const uid of ['remove-client','retained-client'])app.db.prepare("INSERT INTO account_requests(id,user_id,kind) VALUES(?,?,'deletion')").run('request-'+uid,uid);
+app.db.prepare("INSERT INTO requests(id,user_id,service_id,kind,details,idempotency_key) VALUES('financial-request','retained-client','both','coaching','{}','financial-request')").run();
+app.db.prepare("INSERT INTO invoices(id,user_id,request_id,description,amount_minor,currency,price_snapshot) VALUES('financial-invoice','retained-client','financial-request','Fictional invoice',100,'GBP','{}')").run();
+await new Promise(r=>app.server.listen(8137,'127.0.0.1',r));let browser;
+try{
+ browser=await chromium.launch({headless:true,args,...(packaged?{executablePath:await packaged.executablePath()}:{})});const context=await browser.newContext({reducedMotion:'reduce',acceptDownloads:true}),page=await context.newPage(),errors=[];
+ page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
+ const output=process.env.FF_UI_SCREENSHOTS;if(output)mkdirSync(output,{recursive:true});
+ await page.goto(origin);await page.waitForFunction(()=>typeof api==='function');
+ await page.evaluate(async password=>{await api('/auth/login','POST',{email:'alex@example.test',password});session=await api('/session');},password);
+ const go=async path=>{await page.evaluate(async path=>{history.replaceState(null,'','#'+path);await render();window.scrollTo(0,0);},path);assert.equal(await page.locator('#main [data-error-code]').count(),0,path);if(path.startsWith('/admin')){assert.equal(new URL(page.url()).hash,'#'+path.replace(/^\/admin(?=\/|\?|$)/,'/portal'));assert.equal(await page.locator('a[href^="#/admin"]').count(),0);}};
+ let layouts=0;
+ async function layout(name,width){await page.setViewportSize({width,height:900});const problems=await page.evaluate(()=>{const issues=[];if(document.documentElement.scrollWidth>innerWidth+1)issues.push('Horizontal overflow: '+[...document.querySelectorAll('body *')].filter(el=>el.checkVisibility()&&el.getBoundingClientRect().right>innerWidth+1).slice(0,8).map(el=>el.tagName+'.'+el.className+':'+Math.round(el.getBoundingClientRect().right)).join(', '));const modal=document.querySelector('dialog[open]'),root=modal||document.querySelector('main'),controls=[...root.querySelectorAll('button,.button')].filter(el=>el.checkVisibility({visibilityProperty:true}));for(const el of controls){const r=el.getBoundingClientRect();if(r.left<-.5||r.right>innerWidth+.5)issues.push('Outside viewport: '+el.textContent.trim());if(el.scrollWidth>el.clientWidth+2)issues.push('Clipped: '+el.textContent.trim());if(r.height<43)issues.push('Short target: '+el.textContent.trim());}for(let i=0;i<controls.length;i++)for(let j=i+1;j<controls.length;j++){const a=controls[i].getBoundingClientRect(),b=controls[j].getBoundingClientRect();if(Math.min(a.right,b.right)-Math.max(a.left,b.left)>2&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>2)issues.push('Overlap: '+controls[i].textContent.trim()+' / '+controls[j].textContent.trim());}return issues;});if(problems.length&&output)await page.screenshot({path:join(output,'care-failure-'+width+'.png'),fullPage:true});assert.deepEqual(problems,[],`${width}px ${name}`);layouts++;}
+ await go('/admin/operations');const form=page.locator('[data-care-form=policies]');
+ const policy={business_name:'Fictional business for browser testing',operating_country:'Test country',support_email:'support@example.test',privacy_email:'privacy@example.test',privacy_text:'Fictional policy. <img src=x onerror=alert(1)>',retention_text:'Fictional retention terms for an isolated test.',terms_text:'Fictional service terms. No real services offered.'};
+ for(const [name,value]of Object.entries(policy))await form.locator('[name='+name+']').fill(value);
+ await form.getByRole('button',{name:'Save private draft',exact:true}).click();await page.waitForFunction(()=>document.querySelector('[data-care-save-status]')?.textContent.includes('Private draft saved'));
+ assert.equal((await(await fetch(origin+'/api/policies')).json()).published,false);
+ // A real server save whose response is delayed must not mark newer typing saved.
+ let releaseResponse,saved;const savedPromise=new Promise(r=>saved=r),released=new Promise(r=>releaseResponse=r);
+ await page.route('**/api/admin/operations/settings',async route=>{const response=await route.fetch();saved();await released;await route.fulfill({response});});
+ await form.locator('[name=business_name]').fill('Earlier in-flight business title');await form.getByRole('button',{name:'Save private draft',exact:true}).click();await savedPromise;
+ assert.equal(await form.getAttribute('aria-busy'),'true');assert.equal(await form.getByRole('button',{name:'Review & publish'}).isDisabled(),true);assert.equal(await form.locator('[name=business_name]').getAttribute('readonly'),null);await form.locator('[name=business_name]').fill('Latest unsaved business title');releaseResponse();await page.waitForFunction(()=>document.querySelector('[data-care-save-status]')?.textContent.includes('newer edits are still unsaved'));
+ assert.equal(await page.evaluate(()=>careDirty),true);assert.equal(await form.getAttribute('aria-busy'),null);assert.equal(await form.getByRole('button',{name:'Review & publish'}).isEnabled(),true);assert.equal(await form.locator('[name=business_name]').inputValue(),'Latest unsaved business title');await page.unroute('**/api/admin/operations/settings');
+ // Another writer changes the version; the error must preserve current fields.
+ await page.evaluate(async()=>{const s=(await api('/admin/operations')).settings;await api('/admin/operations/settings','PUT',{version:s.version,action:'save',document:{...s.draft,operating_country:'Concurrent test country'}});});
+ await form.getByRole('button',{name:'Save private draft',exact:true}).click();await page.waitForFunction(()=>document.querySelector('[data-care-error]')?.textContent.includes('another tab'));
+ assert.equal(await form.locator('[name=business_name]').inputValue(),'Latest unsaved business title');await go('/admin/operations');assert.equal(await form.locator('[name=business_name]').inputValue(),'Latest unsaved business title');
+ await form.getByRole('button',{name:'Review & publish'}).click();await page.locator('dialog [data-care-confirm=publish]').waitFor();
+ for(const width of [320,390,768,1280])await layout('policy review',width);
+ const publish=page.locator('dialog form');await publish.locator('[name=approved]').check();await publish.locator('[name=password]').fill('Wrong but long password');await publish.locator('[name=otp]').fill(totp(secret));await publish.getByRole('button',{name:'Publish approved notices'}).click();await page.waitForFunction(()=>document.querySelector('dialog [data-care-error]')?.textContent.length>0);
+ assert.equal(await publish.locator('[name=password]').inputValue(),'');assert.equal(await form.locator('[name=business_name]').inputValue(),'Latest unsaved business title');
+ await publish.locator('[name=password]').fill(password);await publish.locator('[name=otp]').fill(totp(secret));await publish.getByRole('button',{name:'Publish approved notices'}).click();await page.locator('dialog').waitFor({state:'detached'});await page.waitForFunction(()=>!careDirty);
+ const published=await(await fetch(origin+'/api/policies')).json();assert.equal(published.document.business_name,'Latest unsaved business title');assert.equal(published.published,true);
+ const visitor=await context.newPage();await visitor.goto(origin+'/privacy');await visitor.locator('[data-owner-notice]:not([hidden])').waitFor();assert.equal(await visitor.locator('[data-policy-field=privacy_text]').textContent(),policy.privacy_text);assert.equal(await visitor.locator('[data-owner-notice] img').count(),0);
+ await go('/terms');assert.match(await page.locator('main').textContent(),/Fictional service terms/);
+ for(const width of [320,390,768,1280]){await go('/admin/operations');for(const tab of ['policies','deletion','backup']){await page.locator('[data-care-tab='+tab+']').click();await layout('workspace '+tab,width);}await go('/admin/setup');await layout('owner checklist',width);}
+ await go('/admin/operations');await page.locator('[data-care-tab=policies]').focus();await page.keyboard.press('ArrowRight');assert.equal(await page.locator('[data-care-tab=deletion]').getAttribute('aria-selected'),'true');assert.equal(await page.locator('#care-deletion').isVisible(),true);
+ await go('/admin/operations?section=deletion');assert.equal(await page.locator('#care-deletion').isVisible(),true);
+ await page.locator('[data-care-deletion=retained-client]').click();await page.locator('dialog .care-blocked').waitFor();assert.match(await page.locator('dialog').textContent(),/financial records/);assert.equal(await page.locator('dialog [data-care-confirm=deletion]').count(),0);await page.keyboard.press('Escape');
+ await page.locator('[data-care-deletion=remove-client]').click();await page.locator('dialog [data-care-confirm=deletion]').waitFor();for(const width of [320,390,768,1280])await layout('deletion review',width);
+ const deletion=page.locator('dialog form');await deletion.locator('[name=confirmation]').fill('wrong');await deletion.locator('[name=backup_handling_confirmed]').check();await deletion.locator('[name=password]').fill(password);await deletion.locator('[name=otp]').fill(totp(secret));await deletion.getByRole('button',{name:'Delete the requested account'}).click();await page.waitForFunction(()=>document.querySelector('dialog [data-care-error]')?.textContent.includes('exactly'));assert.ok(app.db.prepare('SELECT id FROM users WHERE id=?').get('remove-client'));
+ await deletion.locator('[name=confirmation]').fill('DELETE remove-client');await deletion.locator('[name=password]').fill(password);await deletion.locator('[name=otp]').fill(totp(secret));await deletion.getByRole('button',{name:'Delete the requested account'}).click();await page.locator('dialog').waitFor({state:'detached'});assert.equal(app.db.prepare('SELECT id FROM users WHERE id=?').get('remove-client'),undefined);assert.ok(app.db.prepare('SELECT id FROM users WHERE id=?').get('retained-client'));
+ const sourcePhoto=readFileSync('tests/fixtures/portfolio-test.jpg');
+ for(let n=0;n<9;n++)saveMedia(app.db,Buffer.concat([sourcePhoto.subarray(0,-2),Buffer.alloc(900000-sourcePhoto.length,20+n),sourcePhoto.subarray(-2)]),'alex');
+ await go('/admin/operations?section=backup');await page.locator('[data-care-backup]').click();await page.locator('dialog [data-care-confirm=backup]:not([hidden])').waitFor();const backup=page.locator('dialog [data-care-confirm=backup]');await backup.locator('[name=password]').fill(password);await backup.locator('[name=otp]').fill(totp(secret));await backup.getByRole('button',{name:'Prepare encrypted backup'}).click();await page.locator('[data-care-download-archive]').waitFor({timeout:60000});
+ assert.doesNotMatch(await page.locator('dialog').textContent(),/Not recorded/);for(const width of [320,390,768,1280])await layout('backup downloads',width);
+ const archivePromise=page.waitForEvent('download');await page.locator('[data-care-download-archive]').click();const archive=await archivePromise;await archive.saveAs(join(dir,'download.ffworkspace'));
+ assert.equal(await page.getByRole('button',{name:'All saved — finish'}).isEnabled(),false);
+ const keyPromise=page.waitForEvent('download');await page.locator('[data-care-download-key]').click();const key=await keyPromise;await key.saveAs(join(dir,'download-key.txt'));
+ const keyText=readFileSync(join(dir,'download-key.txt'),'utf8');assert.match(keyText,/^FORMFIRE-WORKSPACE-KEY-V1\n[A-Za-z0-9+/]{43}=\n$/);const archiveText=readFileSync(join(dir,'download.ffworkspace'),'utf8');assert.ok(archiveText.split('\n').filter(Boolean).length>=2);assert.ok(!archiveText.includes(keyText.split('\n')[1]));assert.ok(!archiveText.includes('retained-client@example.test'));
+ assert.equal(await page.getByRole('button',{name:'All saved — finish'}).isEnabled(),false,'photo parts must be saved too');
+ const photoPaths=[];
+ for(let part=1;part<=2;part++){
+  assert.equal(await page.locator('[data-photo-part]').inputValue(),String(part));
+  const event=page.waitForEvent('download');await page.locator('[data-care-download-photos]').click();const download=await event;
+  const path=join(dir,'photos-'+part+'.ffphotos');await download.saveAs(path);photoPaths.push(path);
+ }
+ await page.waitForFunction(()=>!document.querySelector('[data-care-confirm=backup-finish] button').disabled);
+ chmodSync(join(dir,'download-key.txt'),0o600);
+ const restored=spawnSync(process.execPath,['scripts/restore-workspace-backup.ts',join(dir,'download.ffworkspace'),join(dir,'download-key.txt'),join(dir,'isolated-restore'),...photoPaths],{encoding:'utf8'});
+ assert.equal(restored.status,0,restored.stderr);assert.match(restored.stdout,/'verified'|"verified": true/);
+ await page.locator('[data-care-confirm=backup-finish] [name=saved]').check();await page.getByRole('button',{name:'All saved — finish'}).click();await page.getByRole('heading',{name:'Your recovery copy is in your hands.'}).waitFor();assert.equal(app.db.prepare('SELECT COUNT(*) n FROM workspace_backups').get().n,0);await page.keyboard.press('Escape');
+ // A lost POST response must surface the existing snapshot, never silently create again.
+ await page.locator('[data-care-backup]').click();await page.locator('dialog [data-care-confirm=backup]:not([hidden])').waitFor();let dropped=false;await page.route('**/api/admin/backups',async route=>{if(route.request().method()==='POST'&&!dropped){dropped=true;await route.fetch();await route.abort('failed');}else await route.continue();});
+ await backup.locator('[name=password]').fill(password);await backup.locator('[name=otp]').fill(totp(secret));await backup.getByRole('button',{name:'Prepare encrypted backup'}).click();await page.waitForFunction(()=>document.querySelector('dialog [data-care-error]')?.textContent.length>0);await page.unroute('**/api/admin/backups');assert.equal(app.db.prepare('SELECT COUNT(*) n FROM workspace_backups').get().n,1);
+ await backup.locator('[name=password]').fill(password);await backup.locator('[name=otp]').fill(totp(secret));await backup.getByRole('button',{name:'Prepare encrypted backup'}).click();await page.locator('[data-care-discard-backup]').waitFor();assert.equal(app.db.prepare('SELECT COUNT(*) n FROM workspace_backups').get().n,1);
+ await page.locator('[data-care-discard-backup]').click();await page.locator('dialog [data-care-confirm=backup]:not([hidden])').waitFor();assert.equal(app.db.prepare('SELECT COUNT(*) n FROM workspace_backups').get().n,0);await page.keyboard.press('Escape');assert.equal(await page.evaluate(()=>careBackupPending),false);
+ if(output){await page.setViewportSize({width:390,height:844});await go('/admin/operations?section=deletion');await page.locator('#toast').waitFor({state:'hidden'});await page.screenshot({path:join(output,'workspace-care-390.png'),fullPage:true});await page.setViewportSize({width:1280,height:900});await go('/admin/operations');await page.screenshot({path:join(output,'workspace-care-1280.png'),fullPage:true});}
+ // A delayed private deletion preview must not open after the owner changes account.
+ await go('/admin/operations?section=deletion');let previewReady,releasePreview,previewDelivered;const previewSaved=new Promise(r=>previewReady=r),previewRelease=new Promise(r=>releasePreview=r),previewDone=new Promise(r=>previewDelivered=r);
+ await page.route('**/api/admin/operations/deletion/retained-client',async route=>{const response=await route.fetch();previewReady();await previewRelease;await route.fulfill({response});previewDelivered();});
+ await page.locator('[data-care-deletion=retained-client]').click();await previewSaved;
+ await page.evaluate(async password=>{await api('/auth/logout','POST',{});await api('/auth/login','POST',{email:'retained-client@example.test',password});},password);await go('/portal');
+ assert.equal(await page.evaluate(()=>careState===null&&careDraft===null&&!careDirty&&!careBackupPending),true);releasePreview();await previewDone;await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+ assert.equal(await page.locator('dialog.care-modal').count(),0);assert.equal(await page.locator('[data-care-deletion],[data-care-backup]').count(),0);assert.equal(await page.evaluate(async()=>(await fetch('/api/admin/operations')).status),403);await page.unroute('**/api/admin/operations/deletion/retained-client');
+ assert.deepEqual(errors,[]);await visitor.close();console.log(`PASS: ${layouts} responsive layouts; real private draft/publish, in-flight edit and stale-version preservation; MFA rejection; safe public policy text; keyboard tabs; deletion blockers and guarded completion; encrypted archive/key downloads; temporary cleanup and ambiguous POST recovery; shared workspace URLs; private-state and delayed-preview protection after account change; no JavaScript errors.`);
+}finally{await browser?.close();await new Promise(r=>app.server.close(r));app.db.close();rmSync(dir,{recursive:true,force:true});}

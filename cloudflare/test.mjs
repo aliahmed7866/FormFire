@@ -1,0 +1,192 @@
+import {Miniflare,convertV4MiniflareOptions} from 'miniflare';
+import {mkdtemp,rm,readFile} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import assert from 'node:assert/strict';
+import {randomBytes} from 'node:crypto';
+import {digest,totpSecret,totp} from '../src/auth.ts';
+const directory=await mkdtemp(join(tmpdir(),'form-fire-cloud-'));
+const canonical='https://form-fire.example',legacy='https://legacy.example',www='https://www.form-fire.example',key=randomBytes(32).toString('hex'),secret=totpSecret(),pw='Fictional-cloud-test-password-2026';
+let origin=legacy;
+const options={name:'form-fire',modules:true,script:await readFile('cloudflare/dist/worker.mjs','utf8'),compatibilityDate:'2026-11-16',compatibilityFlags:['nodejs_compat'],bindings:{APP_ORIGIN:origin,REDIRECT_ORIGINS:`${www},${legacy}`,SETUP_TOKEN_HASH:digest(key)},durableObjects:{WORKSPACE:{className:'Workspace',useSQLite:true},PHOTOS:{className:'Photo',useSQLite:true}},durableObjectsPersist:directory};
+let mf=new Miniflare({...convertV4MiniflareOptions(options),resourcePersistencePath:directory}),checks=0;
+async function callAt(at,path,method='GET',body,client={},override={}){const res=await mf.dispatchFetch(at+path,{method,redirect:'manual',headers:{Origin:at,'Content-Type':'application/json',...(client.cookie?{Cookie:client.cookie}:{}),...(client.csrf?{'X-CSRF-Token':client.csrf}:{}),...override},body:body===undefined?undefined:JSON.stringify(body)});const raw=await res.text();let data;try{data=JSON.parse(raw);}catch{data=raw;}if(res.headers.get('set-cookie'))client.cookie=res.headers.get('set-cookie').split(';')[0];if(data.csrf)client.csrf=data.csrf;return {status:res.status,data,headers:res.headers};}
+function call(...args){return callAt(origin,...args);}
+function status(result,code){assert.equal(result.status,code,JSON.stringify(result.data));checks++;return result.data;}
+try{
+ const health=status(await call('/health'),200);assert.equal(health.mode,'cloud');
+ const publicHome=status(await call('/'),200);assert.match(publicHome,/<h1>Build strength/);assert.doesNotMatch(publicHome,/Making a little space/);
+ assert.match(status(await call('/about'),200),/data-public-render="true"/);
+ assert.match(status(await call('/sitemap.xml'),200),/<loc>https:\/\/legacy.example\/about<\/loc>/);
+ assert.match(status(await call('/robots.txt'),200),/Sitemap:/);
+ assert.equal(status(await call('/about','HEAD'),200),'');
+ for(const asset of ['/art-spices.svg','/art-strength.svg','/art-business.svg'])assert.match(status(await call(asset),200),/<svg/);
+ status(await call('/api/setup','POST',{key,email:'owner@example.test',password:pw,totpSecret:secret,otp:totp(secret)}, {},{Origin:'https://evil.example'}),403);
+ status(await call('/api/setup','POST',{key:'incorrect',email:'owner@example.test',password:pw,totpSecret:secret,otp:totp(secret)}),403);
+ status(await call('/api/setup','POST',{key,email:'owner@example.test',password:pw,totpSecret:secret,otp:totp(secret)}),201);
+ status(await call('/api/setup','POST',{key,email:'owner2@example.test',password:pw,totpSecret:secret,otp:totp(secret)}),409);
+ const admin={};status(await call('/api/auth/login','POST',{email:'owner@example.test',password:pw},admin),401);
+ const login=await call('/api/auth/login','POST',{email:'owner@example.test',password:pw,otp:totp(secret)},admin);status(login,200);assert.match(login.headers.get('set-cookie'),/Secure/);assert.match(login.headers.get('set-cookie'),/HttpOnly/);
+ const pending=status(await call('/api/policies'),200);assert.equal(pending.published,false);
+ assert.equal(status(await call('/api/session'),200).onboarding.open,false);
+ status(await call('/api/auth/register','POST',{name:'Closed signup',email:'closed@example.test',password:pw}),409);
+ status(await call('/api/admin/operations'),401);
+ status(await call('/api/admin/guide'),401);
+ const guideResponse=await call('/api/admin/guide','GET',undefined,admin);const ownerGuide=status(guideResponse,200);assert.ok(ownerGuide.articles.length>=22);assert.equal(guideResponse.headers.get('cache-control'),'no-store');checks++;
+ const care=status(await call('/api/admin/operations','GET',undefined,admin),200);
+ const policy={business_name:'Fictional integration studio',operating_country:'Test jurisdiction',support_email:'support@example.test',privacy_email:'privacy@example.test',privacy_text:'Fictional policy for isolated automated tests only.',retention_text:'Fictional retention details for isolated automated tests only.',terms_text:'Fictional service terms for isolated automated tests only.'};
+ status(await call('/api/admin/operations/settings','PUT',{version:care.settings.version,action:'publish',document:policy,approved:true,password:pw,otp:totp(secret)},admin),200);
+ assert.equal(status(await call('/api/policies'),200).document.business_name,policy.business_name);
+ assert.equal(status(await call('/api/session'),200).onboarding.open,true);
+ const alice={},bob={};for(const [name,client] of [['alice',alice],['bob',bob]]){status(await call('/api/auth/register','POST',{name,email:name+'@example.test',password:pw}),201);status(await call('/api/auth/login','POST',{email:name+'@example.test',password:pw},client),200);}
+ status(await call('/api/admin/dashboard','GET',undefined,alice),403);
+ status(await call('/api/admin/guide','GET',undefined,alice),403);
+ status(await call('/api/profile','PUT',{name:'CSRF rejected'},{cookie:alice.cookie}),403);
+ status(await call('/api/profile','PUT',{name:'Origin rejected'},alice,{Origin:'https://evil.example'}),403);
+ const payload={service_id:'both',idempotency_key:'cloud-test-enquiry',details:{goals:'Enjoy training again'}};
+ const request=status(await call('/api/requests','POST',payload,alice),201);status(await call('/api/requests/'+request.id,'GET',undefined,bob),404);
+ const duplicate=status(await call('/api/requests','POST',payload,alice),200);assert.equal(duplicate.id,request.id);
+ const changedRetry=status(await call('/api/requests','POST',{...payload,details:{goals:'Edited after an interrupted send'}},alice),409);assert.equal(changedRetry.code,'request_already_submitted');assert.equal(changedRetry.request_id,request.id);
+ assert.equal(status(await call('/api/requests/'+request.id,'GET',undefined,alice),200).details.goals,payload.details.goals);
+ status(await call('/api/requests/'+request.id,'GET',undefined,admin),200);
+ const foods=status(await call('/api/nutrition/foods?all=1','GET',undefined,alice),200);assert.equal(foods.foods.length,2767);
+ status(await call('/api/nutrition/diary','POST',{kind:'food',source_id:foods.foods[0].id,day:'2026-11-16',slot:'lunch',quantity:100,idempotency_key:'cloud-food'},alice),201);
+ status(await call('/api/profile','PUT',{name:'Saved across restarts'},alice),200);
+ status(await call('/api/auth/recover','POST',{email:'alice@example.test'}),503);
+ status(await call('/api/profile','PUT',{name:'a'.repeat(70000)},alice),413);
+ assert.equal((await mf.dispatchFetch('https://evil.example/api/session')).status,403);checks++;
+ for(const path of ['/','/setup','/cloud-setup.js','/manifest.webmanifest','/privacy','/sw.js','/api/session']){const res=await mf.dispatchFetch(origin+path,{headers:{'If-None-Match':'*'}});assert.equal(res.status,200,path);assert.equal(res.headers.get('cache-control'),'no-store');assert.equal(res.headers.get('etag'),null);checks++;}
+ for(const path of ['/app.js','/style.css','/hero.svg','/icons/app-512.png','/owner-guide.js','/owner-guide.css','/site-design.js','/website-studio.js','/website-studio.css','/owner-mobile.css']){
+  const res=await mf.dispatchFetch(origin+path);assert.equal(res.status,200,path);const tag=res.headers.get('etag');assert.match(tag,/^"[a-f0-9]{64}"$/);assert.equal(res.headers.get('cache-control'),'public, max-age=0, must-revalidate');checks++;
+  const repeat=await mf.dispatchFetch(origin+path,{headers:{'If-None-Match':'"old", W/'+tag}});assert.equal(repeat.status,304);assert.equal(await repeat.text(),'');assert.equal(repeat.headers.get('etag'),tag);assert.equal(repeat.headers.get('cache-control'),res.headers.get('cache-control'));checks++;
+  const changed=await mf.dispatchFetch(origin+path,{headers:{'If-None-Match':'"old"'}});assert.equal(changed.status,200);assert.equal(await changed.text(),await res.text());checks++;
+  const head=await mf.dispatchFetch(origin+path,{method:'HEAD',headers:{'If-None-Match':tag}});assert.equal(head.status,304);assert.equal(await head.text(),'');checks++;
+ }
+ status(await call('/showcase-player.js'),404);
+ // Real binary upload and publish workflow on workerd's SQLite adapter.
+ const photo=await readFile('tests/fixtures/portfolio-test.jpg');
+ async function upload(client,bytes=photo){const r=await mf.dispatchFetch(origin+'/api/admin/media',{method:'POST',headers:{Origin:origin,'Content-Type':'image/jpeg',Cookie:client.cookie,'X-CSRF-Token':client.csrf},body:bytes});return {status:r.status,data:await r.json()};}
+ status(await upload(alice),403);const media=status(await upload(admin),201);
+ status(await call('/api/portfolio/media/'+media.id),404);
+ const doc={title:'Fictional cloud photo',summary:'Test-only creation',story:'Private studio draft',alt:'Green test rectangle',category:'Food',media_id:media.id,credit:'Fixture',position:0,featured:true};
+ const entry=status(await call('/api/admin/portfolio','POST',{version:0,action:'save',document:doc},admin),201);
+ status(await call('/api/admin/portfolio/'+entry.id,'PUT',{version:1,action:'publish',document:doc,rights_confirmed:true},admin),200);
+ const livePhoto=await mf.dispatchFetch(origin+'/api/portfolio/media/'+media.id);assert.equal(livePhoto.status,200);assert.equal(livePhoto.headers.get('content-type'),'image/jpeg');const publishedPhoto=Buffer.from(await livePhoto.arrayBuffer());assert.ok(publishedPhoto.byteLength>0);checks++;
+ const mediaBudget=status(await call('/api/admin/portfolio','GET',undefined,admin),200).usage;assert.equal(mediaBudget.limits.total,1000000000);checks++;
+ const highDetail=Buffer.concat([photo.subarray(0,-2),Buffer.alloc(900000-photo.length,43),photo.subarray(-2)]);
+ const largeMedia=status(await upload(admin,highDetail),201);assert.ok(largeMedia.size>300*1024);checks++;
+ status(await call('/api/portfolio/media/'+largeMedia.id),404);
+ const backupKey=randomBytes(32).toString('base64');
+ const snapshot=status(await call('/api/admin/backups','POST',{password:pw,otp:totp(secret),recovery_key:backupKey},admin),201);assert.equal(snapshot.photo_parts,1);
+ status(await call('/api/admin/backups/'+snapshot.id+'/photos/1','POST',{recovery_key:backupKey},alice),403);
+ status(await call('/api/admin/backups/'+snapshot.id+'/photos/1','POST',{recovery_key:backupKey},admin,{'X-CSRF-Token':'wrong'}),403);
+ status(await call('/api/admin/backups/'+snapshot.id+'/photos/1','POST',{recovery_key:randomBytes(32).toString('base64')},admin),400);
+ const photoPack=status(await call('/api/admin/backups/'+snapshot.id+'/photos/1','POST',{recovery_key:backupKey},admin),200);assert.ok(photoPack.frames.length>4);assert.ok(JSON.stringify(photoPack).length<16*1024*1024);checks++;
+ status(await call('/api/admin/media/'+largeMedia.id,'DELETE',{},admin),409);
+ status(await call('/api/admin/backups/'+snapshot.id+'/finish','POST',{},admin),200);
+ status(await call('/api/admin/media/'+largeMedia.id,'DELETE',{},admin),200);
+ const site=status(await call('/api/admin/website','GET',undefined,admin),200);
+ const design={...site.draft.presentation,palette:'ink',hero_art:'business',about_art:'spices',shape:'rounded',business_sections:['about','steps']};
+ const edited={...site.draft,hero_first:'Cloud copy persisted',presentation:design};
+ const draftPayload={version:site.version,action:'save',document:edited};
+ status(await call('/api/admin/website','PUT',draftPayload),401);
+ status(await call('/api/admin/website','PUT',draftPayload,alice),403);
+ status(await call('/api/admin/website','PUT',draftPayload,{cookie:admin.cookie}),403);
+ status(await call('/api/admin/website','PUT',{...draftPayload,document:{...edited,presentation:{...design,hero_art:'https://example.test/art.svg'}}},admin),400);
+ const savedSite=status(await call('/api/admin/website','PUT',draftPayload,admin),200);
+ assert.equal(status(await call('/api/website'),200).presentation.palette,'herb');
+ assert.doesNotMatch(status(await call('/'),200),/data-site-palette="ink"/);
+ status(await call('/api/admin/website','PUT',{version:savedSite.version,action:'publish',document:edited},admin),200);
+ const designedHome=status(await call('/'),200);
+ assert.match(designedHome,/data-site-palette="ink"/);assert.match(designedHome,/src="\/art-business.svg"/);
+ assert.doesNotMatch(designedHome,/data-public-section="services"/);assert.ok(designedHome.indexOf('data-public-section="about"')<designedHome.indexOf('data-public-section="steps"'));
+ const codes=status(await call('/api/account/recovery-codes','POST',{password:pw},bob),200);assert.equal(codes.codes.length,8);
+ // Exhaust and persist a rate limit, then restart the actual workerd process.
+ for(let i=0;i<12;i++)await call('/api/setup','POST',{});
+ await mf.dispose();mf=new Miniflare({...convertV4MiniflareOptions(options),resourcePersistencePath:directory});
+ const session=status(await call('/api/session','GET',undefined,alice),200);assert.equal(session.user.name,'Saved across restarts');
+ status(await call('/api/requests/'+request.id,'GET',undefined,alice),200);
+ const diary=status(await call('/api/nutrition/diary?day=2026-11-16','GET',undefined,alice),200);assert.equal(diary.entries.length,1);
+ status(await call('/api/setup','POST',{}),429);
+ assert.equal(status(await call('/api/website'),200).hero_first,'Cloud copy persisted');
+ assert.deepEqual(status(await call('/api/website'),200).presentation,design);
+ assert.equal(status(await call('/api/portfolio'),200).entries[0].id,entry.id);
+ assert.equal(status(await call('/api/account/security','GET',undefined,bob),200).recovery_codes,8);
+ status(await call('/api/admin/portfolio/'+entry.id,'PUT',{version:2,action:'unpublish',document:doc},admin),200);
+ status(await call('/api/portfolio/media/'+media.id),404);
+ status(await call('/api/auth/recovery-code','POST',{email:'bob@example.test',code:codes.codes[0],new_password:pw}),200);
+ assert.equal(status(await call('/api/session','GET',undefined,bob),200).user,null);
+
+ // First deploy: the old app remains usable while the new domain is attached.
+ // Both origins must see the existing object, accounts, media and setup marker.
+ const finalBindings={...options.bindings,APP_ORIGIN:canonical};
+ await mf.dispose();mf=new Miniflare({...convertV4MiniflareOptions({...options,bindings:{...finalBindings,TRANSITION_ORIGIN:legacy}}),resourcePersistencePath:directory});
+ for(const at of [legacy,canonical]){
+  assert.equal((await mf.dispatchFetch(at+'/')).status,200);checks++;
+  assert.equal(status(await callAt(at,'/health'),200).mode,'cloud');
+  status(await callAt(at,'/api/setup','POST',{}, {},{Origin:at===legacy?canonical:legacy}),403);
+ }
+ assert.equal(status(await call('/api/session','GET',undefined,alice),200).user.name,'Saved across restarts');
+ status(await call('/api/profile','PUT',{name:'Available throughout domain move'},alice),200);
+ assert.equal(status(await callAt(canonical,'/api/session'),200).user,null);
+ const migratedClient={};
+ const movedLogin=await callAt(canonical,'/api/auth/login','POST',{email:'alice@example.test',password:pw},migratedClient);status(movedLogin,200);
+ assert.doesNotMatch(movedLogin.headers.get('set-cookie'),/Domain=/i);
+ assert.match(movedLogin.headers.get('set-cookie'),/Secure/);
+ assert.match(movedLogin.headers.get('set-cookie'),/HttpOnly/);
+ assert.equal(status(await callAt(canonical,'/api/session','GET',undefined,migratedClient),200).user.name,'Available throughout domain move');
+ status(await callAt(canonical,'/api/requests/'+request.id,'GET',undefined,migratedClient),200);
+ assert.equal(status(await callAt(canonical,'/api/nutrition/diary?day=2026-11-16','GET',undefined,migratedClient),200).entries.length,1);
+ assert.equal(status(await callAt(canonical,'/api/website'),200).hero_first,'Cloud copy persisted');
+ status(await callAt(canonical,'/api/profile','PUT',{name:'Cross-origin rejected'},migratedClient,{Origin:legacy}),403);
+ status(await call('/api/profile','PUT',{name:'Cross-origin rejected'},alice,{Origin:canonical}),403);
+ status(await callAt(canonical,'/api/profile','PUT',{name:'Missing CSRF rejected'},{cookie:migratedClient.cookie}),403);
+ const migratedAdmin={};status(await callAt(canonical,'/api/auth/login','POST',{email:'owner@example.test',password:pw,otp:totp(secret)},migratedAdmin),200);
+ status(await callAt(canonical,'/api/admin/portfolio/'+entry.id,'PUT',{version:3,action:'publish',document:doc,rights_confirmed:true},migratedAdmin),200);
+ for(const at of [legacy,canonical]){const r=await mf.dispatchFetch(at+'/api/portfolio/media/'+media.id);assert.equal(r.status,200);assert.deepEqual(Buffer.from(await r.arrayBuffer()),publishedPhoto);checks++;}
+
+ // Second deploy: removing the transition origin closes the old API without
+ // touching data, and only safe public navigations redirect to the new site.
+ await mf.dispose();mf=new Miniflare({...convertV4MiniflareOptions({...options,bindings:finalBindings}),resourcePersistencePath:directory});
+ origin=canonical;
+ assert.equal(status(await call('/api/session','GET',undefined,migratedClient),200).user.name,'Available throughout domain move');
+ status(await call('/api/requests/'+request.id,'GET',undefined,migratedClient),200);
+ assert.equal(status(await call('/api/portfolio'),200).entries[0].id,entry.id);
+ status(await call('/api/setup','POST',{}),429);
+ status(await call('/api/profile','PUT',{name:'Wrong Origin rejected'},migratedClient,{Origin:legacy}),403);
+ status(await call('/api/profile','PUT',{name:'Wrong CSRF rejected'},{cookie:migratedClient.cookie}),403);
+ status(await call('/api/profile','PUT',{name:'New domain saved'},migratedClient),200);
+ const redirectFrom=[legacy,www,legacy.replace('https:','http:'),www.replace('https:','http:'),canonical.replace('https:','http:')];
+ for(const at of redirectFrom){
+  for(const path of ['/setup?from=bookmark&next=%2Fportal','/icons/app-512.png?v=2','//untrusted.example/path?return=https%3A%2F%2Funtrusted.example']){
+   const res=await mf.dispatchFetch(at+path,{redirect:'manual'});assert.equal(res.status,308);
+   assert.equal(res.headers.get('location'),canonical+path);assert.equal(new URL(res.headers.get('location')).origin,canonical);
+   assert.equal(res.headers.get('cache-control'),'no-store');assert.equal(res.headers.get('set-cookie'),null);checks++;
+  }
+  const head=await mf.dispatchFetch(at+'/manifest.webmanifest?install=1',{method:'HEAD',redirect:'manual'});
+  assert.equal(head.status,308);assert.equal(head.headers.get('location'),canonical+'/manifest.webmanifest?install=1');assert.equal(await head.text(),'');checks++;
+  for(const [path,method]of [['/api/session','GET'],['/api/website','GET'],['/api/auth/google/callback?code=private&state=private','GET'],['/api','GET'],['/api/profile','PUT'],['/api/setup','POST'],['/','POST'],['/','DELETE'],['/api/session','OPTIONS']]){
+   const res=await callAt(at,path,method,['GET','HEAD'].includes(method)?undefined:{name:'Must not replay'},alice);
+   const data=status(res,409);assert.equal(data.code,'origin_moved');assert.equal(data.origin,canonical);assert.equal(res.headers.get('location'),null);assert.equal(res.headers.get('set-cookie'),null);assert.ok(!data.error.includes('private'));
+  }
+ }
+ for(const at of ['https://unknown.example','http://unknown.example',canonical+':8443','https://form-fire.example.attacker.example']){
+  for(const method of ['GET','POST']){const res=await mf.dispatchFetch(at+'/api/session',{method,redirect:'manual',headers:{Origin:canonical}});assert.equal(res.status,403);assert.equal(res.headers.get('location'),null);checks++;}
+ }
+ assert.equal(status(await call('/api/session','GET',undefined,migratedClient),200).user.name,'New domain saved');
+ // Owner care uses the same strict role, origin, CSRF and durable transaction boundary.
+ status(await call('/api/admin/operations','GET',undefined,migratedClient),403);
+ const carol={};status(await call('/api/auth/register','POST',{name:'Delete fixture',email:'delete@example.test',password:pw}),201);
+ status(await call('/api/auth/login','POST',{email:'delete@example.test',password:pw},carol),200);
+ const carolId=status(await call('/api/session','GET',undefined,carol),200).user.id;
+ status(await call('/api/account/deletion','POST',{},carol),201);
+ const deletionPath='/api/admin/operations/deletion/'+carolId;
+ const review=status(await call(deletionPath,'GET',undefined,migratedAdmin),200);assert.equal(review.blocked,false);
+ status(await call('/api/profile','PUT',{name:'Changed after preview'},carol),200);
+ status(await call(deletionPath,'POST',{revision:review.revision,confirmation:review.confirmation,password:pw,otp:totp(secret),backup_handling_confirmed:true},migratedAdmin),409);
+ const latest=status(await call(deletionPath,'GET',undefined,migratedAdmin),200);
+ const removed=status(await call(deletionPath,'POST',{revision:latest.revision,confirmation:latest.confirmation,password:pw,otp:totp(secret),backup_handling_confirmed:true},migratedAdmin),200);assert.ok(removed.receipt.id);
+ assert.equal(status(await call('/api/session','GET',undefined,carol),200).user,null);
+ status(await call(deletionPath,'GET',undefined,migratedAdmin),404);
+ console.log(`${checks} Cloudflare checks passed, including policy-gated onboarding, guarded deletion, staged domain migration, safe redirects, shared data, client/admin access, MFA, CSRF and persistence across process restart.`);
+}finally{await mf.dispose();await rm(directory,{recursive:true,force:true});}
