@@ -48,6 +48,17 @@ test('Keyboard opening starts at the first menu link and leaving the header clos
  h.listeners.get('focusout')({relatedTarget:inside});assert.equal(h.toggle.attrs.get('aria-expanded'),'true');
  h.listeners.get('focusout')({relatedTarget:{}});assert.equal(h.toggle.attrs.get('aria-expanded'),'false');
 });
+test('The public menu closes from its button or an outside click, but stays open for clicks inside the header',async()=>{
+ const h=harness();
+ await h.click('[data-nav-toggle]',h.toggle);
+ await h.click('.site-header',h.header);
+ assert.equal(h.toggle.attrs.get('aria-expanded'),'true');assert.ok(h.header.classes.has('menu-open'));assert.equal(h.label.textContent,'Close');
+ await h.click('[data-nav-toggle]',h.toggle);
+ assert.equal(h.toggle.attrs.get('aria-expanded'),'false');assert.ok(!h.header.classes.has('menu-open'));assert.equal(h.label.textContent,'Menu');
+ await h.click('[data-nav-toggle]',h.toggle);
+ await h.click('#main',{});
+ assert.equal(h.toggle.attrs.get('aria-expanded'),'false');assert.ok(!h.header.classes.has('menu-open'));assert.equal(h.label.textContent,'Menu');
+});
 test('Cloud sign-in help and connection feedback describe the online account without a fictional local port',async()=>{
  const h=harness();h.c.session={instance:{kind:'cloud',label:'Cloud test workspace'},mode:'cloud-test'};h.c.location.port='';h.c.location.protocol='https:';
  assert.match(runInContext('workspaceIdentity()',h.c),/Your FORM & FIRE space/);
