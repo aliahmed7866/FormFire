@@ -60,3 +60,15 @@ test('Service worker caches only generic help; private reads and every write byp
  handlers.fetch({request:{method:'GET',url:origin+'/',mode:'navigate'},respondWith:(p:Promise<any>)=>pending=p});assert.equal(await pending!,offline);
  assert.deepEqual(cached,['/offline.html','/offline.css']);
 });
+
+function installUI(navigator:any={},standalone=false){
+ const c=createContext({navigator,window:{matchMedia:()=>({matches:standalone}),addEventListener(){}},document:{addEventListener(){},querySelectorAll:()=>[]},location:{search:''},URLSearchParams});
+ runInContext(readFileSync(new URL('../public/app-install.js',import.meta.url),'utf8'),c);return c;
+}
+test('iPhone and touch iPad guidance uses Safari’s supported manual install flow',()=>{
+ for(const nav of [{userAgent:'iPhone'},{userAgent:'iPad'},{userAgent:'Macintosh',platform:'MacIntel',maxTouchPoints:5}]){const c=installUI(nav);assert.equal(runInContext('appleMobileDevice()',c),true);const html=runInContext('installationInstructions()',c);assert.match(html,/<details class="install-instructions" open><summary>iPhone/);assert.match(html,/Add to Home Screen/);assert.match(html,/Open as Web App/);assert.match(html,/Edit Actions/);assert.match(html,/may need to sign in/);}
+});
+test('Installed Apple and standalone apps hide installation instructions; desktop keeps alternatives',()=>{
+ for(const c of [installUI({standalone:true}),installUI({},true)]){assert.equal(runInContext('appInstalled()',c),true);assert.doesNotMatch(runInContext('installationInstructions()',c),/Add to Home Screen/);}
+ const c=installUI({userAgent:'Desktop',platform:'MacIntel',maxTouchPoints:0});assert.equal(runInContext('appleMobileDevice()',c),false);assert.match(runInContext('installationInstructions()',c),/File → Add to Dock/);
+});

@@ -65,3 +65,5 @@ body.has-owner-navigation .nav-account{background:transparent;color:var(--ink);b
  .owner-workspace .studio-welcome h2{font-size:1.75rem}
  .owner-workspace .studio-stats>div{padding:12px 8px}
 }
+
+.plan-library-tools{display:flex;gap:1rem;flex-wrap:wrap;align-items:end}.plan-library-tools label{flex:1 1 11rem;min-width:0}.publication-review{margin-block:1rem}.publication-review .card{min-width:0}.publication-review .notice{overflow-wrap:anywhere}@media(max-width:600px){.plan-library-tools label{flex-basis:100%}.publication-review .card{padding:1rem}.publication-review .prescription{flex-wrap:wrap}}

@@ -276,3 +276,7 @@ Run the optional new rehearsal with `FF_JSDOM_MODULE=/absolute/path/to/jsdom/lib
 ## 0.31.0 · researched presets and nutrition portions
 
 3 December 2026: 399 Node tests passed, two environment-specific tests skipped; 294 Cloudflare checks passed. All seven HTTP/DOM usability scripts passed, including the new preset preview/copy/edit/publish/client journey. Syntax, Cloudflare TypeScript, production build and whitespace checks passed. The official CoFID workbook matched all 13,835 retained nutrient values; the independent audit passed 138 recipes, 828 variations and 6,762 portions with no issues. Browser rendering checks on the isolated preset and published meal-plan fixtures found no page overflow at 320, 390 and 768 CSS pixels. See [preset research and limits](PRESETS_RESEARCH_2026_12.md).
+
+## Admin review and Apple installation — 0.32.0
+
+3 December 2026: 411 Node tests passed, zero failures and two environment-specific skips. 303 Cloudflare checks and 24 workerd backup checks passed, with all seven HTTP/DOM usability scripts passing. The new publication tests cover stale previews, permissions, atomic writes, retry after a lost response and persistence across restart. Syntax, Cloudflare TypeScript, production build and whitespace checks passed. Responsive editor, publication and installation-help fixtures showed no page overflow at 320, 390 and 768 CSS-pixel frame widths. Physical iPhone installation remains unverified. See [the admin refinement and Apple decision](ADMIN_REFINEMENT_2026_12.md).

@@ -70,7 +70,7 @@ test('guide explains connected workflows without implying missing integrations',
   const guide=ownerGuide(true),content=(id:string)=>JSON.stringify(guide.articles.find(a=>a.id===id));
   for(const id of ['activate-coaching','publish-plans','recipe-library','manual-payments','chef-proposals','portfolio','workspace-backups','deletion-requests'])assert.ok(guide.articles.some(a=>a.id===id));
   assert.match(content('activate-coaching'),/approval alone|approved coaching request/i);
-  assert.match(content('publish-plans'),/Publish new client version/);
+  assert.match(content('publish-plans'),/Preview client plan/);
   assert.match(content('recipe-library'),/Saving a recipe makes it available to its selected catalogue audience/);
   assert.match(content('recipe-library'),/no separate Publish recipe button/);
   assert.match(content('recipe-swaps'),/Opening that draft alone saves nothing/);

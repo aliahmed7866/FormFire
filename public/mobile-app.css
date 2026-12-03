@@ -41,3 +41,5 @@ button,.button{min-height:44px;line-height:1.4}
 /* Keep action arrows in the brand colour on every system font. */
 .ui-arrow{display:inline-block;width:1em;height:1em;flex:0 0 1em;vertical-align:-.12em;pointer-events:none}
 .nav-account .ui-arrow{margin-inline-start:.35em}
+
+.install-instructions{margin-block:1rem;padding-block:.5rem}.install-instructions li{margin-block:.75rem}.install-instructions a{overflow-wrap:anywhere}

@@ -145,8 +145,8 @@ export function ownerGuide(cloud:boolean):OwnerGuide {
       ],[destination('Open Check-ins','/admin/checkins'),destination('Open Clients','/admin/clients')],['activate-coaching','request-updates','client-weeks']),
 
       article('plan-studio','plans','Understand the plan library','Build reusable material first, then deliberately publish a copy to each client.',[
-        'Open Plan studio. Plans, Exercise library, Recipes and Publish to clients separate reusable content from assignments.',
-        'Search the relevant library before creating another item. Use Duplicate when an existing item is a useful starting point and give the variation a clear title.',
+        'Open Plan studio. Plans, Preset weeks, Exercise library, Recipes and Publish to clients separate reusable content from assignments.',
+        'Search by plan name and use Plan status and Plan type to narrow the list. Filters stay in this owner tab. Use Duplicate for a variation, or copy a preset and follow Open your draft to its editor.',
         'Review any Starter example label and all content before using it. Only clear the label once the material has actually been reviewed or replaced.',
         'Save the item, then open it again to check the result. To send a plan, continue to Publish to clients; saving a template alone does not assign it.',
         'Archive material you no longer want to select. Before publishing a template, replace any archived exercises or recipes it still uses.',
@@ -208,9 +208,10 @@ export function ownerGuide(cloud:boolean):OwnerGuide {
         'Check that the coaching request is approved and Active service is shown. Open Plan studio → Publish to clients, or choose Assign a plan from the request.',
         'Choose the correct active request and saved template. Check the client’s name, service and plan type before continuing.',
         'Add client adjustments where needed. These are written additions; change the template itself if the structured exercises or meal schedule need to differ.',
-        'Choose Publish new client version. Check the published assignment and ask the client to open My plans or Daily schedule.',
+        'Choose Preview client plan. Check the client’s email, goals and dietary needs, open Read the complete client plan, and review any warnings. Confirm that you have checked the details, then choose Publish to the named client. Open the saved plan to check the result.',
         'For an agreed update, edit or duplicate your library content and publish another version. The newer training or meal version for that request becomes current; older versions remain available in history.',
       ],[
+        'If the plan or client details changed after preview, review a fresh preview. After an uncertain connection, retry the unchanged review or check Published client versions; the same submission will not create a duplicate.',
         'Publication does not send an email, activate a service or take payment. Confirm the handover through your agreed contact method.',
         'Archived library items cannot be used in a new publication. Client-specific recipes must match the recipient. Old assignment snapshots remain readable after later library changes.',
         'A new version has separate activity records. Review version history before treating multiple records as separate sessions.',
@@ -474,7 +475,8 @@ export function ownerGuide(cloud:boolean):OwnerGuide {
       article('connections','help','Understand what is connected','Use App & connection to check the current workspace, and distinguish a website feature from an external integration.',[
         'Open App & connection and check the workspace identity, app version and connection status. Use Check connection when a page is not loading.',
         cloud?'The cloud website saves accounts and records in its persistent cloud workspace. Use the current canonical website address and sign in there; a local demo or Termux account is a separate workspace.':'Keep the local Termux service running and open its exact configured address, normally 127.0.0.1 on port 8085. The local edition is not a client-facing public server; do not expose it through a tunnel.',
-        'A home-screen installation is a shortcut to this web experience. It still needs the service and a connection to load or save account records.',
+        'On iPhone or iPad, open the website in Safari, use Share → Add to Home Screen, leave Open as Web App on if shown, then tap Add. App & connection includes Apple’s instructions. You may need to sign in on first opening.',
+        'A home-screen installation still needs the service and a connection to load or save account records.',
         'Google sign-in appears only when the operator has configured it. It is for client accounts; an existing password account is not automatically linked just because the Google email matches.',
         'Use Contact options for WhatsApp and Instagram links, and Money for manual payment records. Check the separate guide for each before describing it to a client.',
       ],[

@@ -7,14 +7,15 @@ document.addEventListener('submit',e=>{if(pendingFormTasks.has(e.target)){e.prev
 function formTaskView(state){return state.form.isConnected&&state.render===renderVersion&&state.hash===location.hash&&state.owner===session.user?.id;}
 async function saveFormTask(f,{write,destination,success,confirmation,linkLabel,unconfirmed}){
  if(pendingFormTasks.has(f))return;
- if(typeof workspacePath==='function')destination=workspacePath(destination);
+ if(typeof destination!=='function'&&typeof workspacePath==='function')destination=workspacePath(destination);
  formEditVersion++;
  const state={form:f,render:renderVersion,hash:location.hash,owner:session.user?.id,edits:formEditVersion,locked:[]};
  pendingFormTasks.set(f,state);f.setAttribute('aria-busy','true');
  // Callers captured the payload before locking. Preserve each control's prior state for retry.
  for(const control of f.elements){if(control.type==='hidden')continue;const property=control.tagName==='SELECT'||control.tagName==='BUTTON'||['checkbox','radio'].includes(control.type)?'disabled':'readOnly';state.locked.push([control,property,control[property]]);control[property]=true;}
  try{
-  await write();
+  const saved=await write();
+  if(typeof destination==='function'){destination=destination(saved);if(typeof destination!=='function'&&typeof workspacePath==='function')destination=workspacePath(destination);}
   if(state.owner!==session.user?.id)return;
   const sameView=formTaskView(state),untouched=state.edits===formEditVersion;
   toast(success);

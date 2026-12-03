@@ -31,7 +31,7 @@ test('Existing database migrates without replacing client records or repeating s
     const again=openDb(dir);
     assert.equal((again.prepare('SELECT title FROM exercises WHERE id=?').get('starter-squat') as any).title,'Alex edited this');
     assert.equal((again.prepare('SELECT COUNT(*) n FROM exercises').get() as any).n,40);
-    assert.equal((again.prepare('SELECT COUNT(*) n FROM migrations').get() as any).n,19);again.close();
+    assert.equal((again.prepare('SELECT COUNT(*) n FROM migrations').get() as any).n,20);again.close();
   } finally {rmSync(dir,{recursive:true,force:true});}
 });
 
@@ -145,7 +145,7 @@ test('Admin studio renders all library views using the shared app helpers',()=>{
     for(const view of ['templates','exercises','recipes','publish']) {
       (context.location as any).hash='#/admin/plans?view='+view;
       const html=runInContext('planStudioPage(adminData)',context);
-      assert.ok(html.includes('data-form='));assert.ok(html.includes('aria-label="Plan studio views"'));
+      if(view==='publish'){assert.match(html,/A little preparation first/);assert.ok(!html.includes('data-form="assignment"'));}else assert.ok(html.includes('data-form='));assert.ok(html.includes('aria-label="Plan studio views"'));
     }
     const training=runInContext("templateForm(adminData.templates.find(t=>t.kind==='training'))",context);
     const meal=runInContext("templateForm(adminData.templates.find(t=>t.kind==='meal'))",context);

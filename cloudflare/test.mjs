@@ -76,6 +76,18 @@ try{
  assert.ok(!JSON.stringify(status(await call('/api/dashboard','GET',undefined,alice),200)).includes('Cloud private note'));
  for(const state of ['under_review','approved'])status(await call('/api/requests/'+request.id+'/status','POST',{status:state},admin),200);
  status(await call('/api/requests/'+request.id+'/activate','POST',{active:true,package:'Fictional agreed plan'},admin),200);
+ // Preview is read-only, owner-only, and the reviewed version survives retry and restart.
+ const publicationInput={request_id:request.id,template_id:mealCopy.id,customisation:'Fictional reviewed client week'};
+ status(await call('/api/admin/assignments/preview','POST',publicationInput,alice),403);
+ status(await call('/api/admin/assignments/preview','POST',publicationInput,{cookie:admin.cookie}),403);
+ const planPreview=status(await call('/api/admin/assignments/preview','POST',publicationInput,admin),200);
+ assert.equal(planPreview.client.id,ownerClient.id);assert.equal(planPreview.snapshot.meals.length,28);
+ const publicationBody={...publicationInput,idempotency_key:'cloud-reviewed-plan',review_revision:planPreview.revision};
+ status(await call('/api/admin/assignments','POST',{...publicationBody,review_revision:'0'.repeat(64)},admin),409);
+ const publishedPlan=status(await call('/api/admin/assignments','POST',publicationBody,admin),201);
+ assert.equal(status(await call('/api/admin/assignments','POST',publicationBody,admin),201).id,publishedPlan.id);
+ status(await call('/api/admin/assignments','POST',{...publicationBody,customisation:'Different intent'},admin),409);
+ assert.match(status(await call('/plan-workflow.js'),200),/submitPlanPublication/);
  status(await call('/api/checkins','POST',{week:'2026-11-30',progress:'Test week',energy:3,notes:'',measurements:''},alice),201);
  const cloudCheckin=status(await call('/api/admin/dashboard','GET',undefined,admin),200).checkins[0];
  status(await call('/api/admin/checkins/'+cloudCheckin.id,'PUT',{feedback:'Cloud feedback',feedback_revision:cloudCheckin.feedback_revision},admin),200);
@@ -137,6 +149,7 @@ try{
  // Exhaust and persist a rate limit, then restart the actual workerd process.
  for(let i=0;i<12;i++)await call('/api/setup','POST',{});
  await mf.dispose();mf=new Miniflare({...convertV4MiniflareOptions(options),resourcePersistencePath:directory});
+ assert.equal(status(await call('/api/admin/assignments','POST',publicationBody,admin),201).id,publishedPlan.id);
  const session=status(await call('/api/session','GET',undefined,alice),200);assert.equal(session.user.name,'Saved across restarts');
  status(await call('/api/requests/'+request.id,'GET',undefined,alice),200);
  const diary=status(await call('/api/nutrition/diary?day=2026-11-16','GET',undefined,alice),200);assert.equal(diary.entries.length,1);

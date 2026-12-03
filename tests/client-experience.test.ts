@@ -47,7 +47,7 @@ test('Check-in retains real form fields, offers optional disclosure and explains
 });
 test('Publishing shortcut preselects only an eligible active request and never publishes automatically',()=>{
  const c=ui();c.location.hash='#/admin/plans?view=publish&request=second';
- c.data={requests:[{id:'first',active:1,client_name:'First',service_title:'Training'},{id:'second',active:1,client_name:'Second',service_title:'Meals'},{id:'paused',active:0,client_name:'Paused',service_title:'Training'}],templates:[],assignments:[]};
+ c.crypto={randomUUID:()=> 'fixture-key'};c.data={requests:[{id:'first',kind:'coaching',active:1,client_name:'First',service_title:'Training'},{id:'second',kind:'coaching',active:1,client_name:'Second',service_title:'Meals'},{id:'paused',kind:'coaching',active:0,client_name:'Paused',service_title:'Training'}],templates:[{id:'template',title:'Reviewed plan',version:1,archived:0}],assignments:[]};
  let html=runInContext('planStudioPage(data)',c);assert.ok(html.includes('value="second" selected'));assert.ok(html.includes('type="submit"'));assert.ok(!html.includes('value="paused"'));
  c.location.hash='#/admin/plans?view=publish&request=paused';html=runInContext('planStudioPage(data)',c);assert.ok(!html.includes('value="paused"'));assert.ok(!html.includes('value="second" selected'));
 });

@@ -17,6 +17,6 @@ test('Existing dining records survive migration and reopening without changing t
   db.close();db=openDb(dir);const migrated=db.prepare('SELECT * FROM guest_dining WHERE id=?').get('old-guest')!;
   assert.deepEqual({...migrated},{id:'old-guest',name:'Saved guest',email:'guest@example.test',occasion:'Original message',guests:7,created_at:'2026-10-02 08:00:00',status:'new',version:1,updated_at:null});
   db.prepare("UPDATE guest_dining SET status='closed',version=2 WHERE id=?").run('old-guest');db.close();db=openDb(dir);
-  assert.equal(db.prepare('SELECT status FROM guest_dining WHERE id=?').get('old-guest')!.status,'closed');assert.equal(db.prepare('SELECT MAX(version) version FROM migrations').get()!.version,19);
+  assert.equal(db.prepare('SELECT status FROM guest_dining WHERE id=?').get('old-guest')!.status,'closed');assert.equal(db.prepare('SELECT MAX(version) version FROM migrations').get()!.version,20);
  }finally{db.close();rmSync(dir,{recursive:true,force:true});}
 });

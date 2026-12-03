@@ -1,3 +1,4 @@
+import {previewPlanPublication,publishPlan} from './plan-publishing.ts';
 import {mealPresets,copyMealPreset} from './meal-presets.ts';
 import {nutritionGuidance} from './nutrition-guidance.ts';
 import { workbenchSummary, notesRevision, feedbackRevision } from './admin-workbench.ts';
@@ -412,6 +413,7 @@ export function createHandler(options: {
           '/enrichment.js': ['enrichment.js', 'text/javascript'],
           '/daily-plan.js': ['daily-plan.js', 'text/javascript'],
           '/plan-studio.js': ['plan-studio.js', 'text/javascript'],
+          '/plan-workflow.js': ['plan-workflow.js', 'text/javascript'],
           '/fitness.js': ['fitness.js', 'text/javascript'],
           '/fitness.css': ['fitness.css', 'text/css'],
           '/movement.js': ['movement.js', 'text/javascript'],
@@ -1937,45 +1939,8 @@ export function createHandler(options: {
           audit(user.id, 'template.save', tid);
           return send(200, { id: tid });
         }
-        if (p === '/api/admin/assignments' && method === 'POST') {
-          const r = get('SELECT * FROM requests WHERE id=?', text(b.request_id, 'Request', 100)),
-            t = get(
-              'SELECT * FROM templates WHERE id=? AND archived=0',
-              text(b.template_id, 'Template', 100),
-            );
-          check(r && r.active && r.kind === 'coaching', 'Choose an active coaching request.', 409);
-          check(t, 'Choose an available template.');
-          // Keep the instructions the client received. Later template edits must
-          // not rewrite an existing plan or change the meaning of its workout logs.
-          const snapshot = planSnapshot(
-            db,
-            t,
-            text(b.customisation || '', 'Client adjustments', 10000, false),
-            r.user_id,
-          );
-          const aid = id();
-          transaction(db, () => {
-            const version = get(
-              'SELECT COALESCE(MAX(version),0)+1 n FROM assignments WHERE request_id=? AND kind=?',
-              r.id,
-              t.kind,
-            ).n;
-            run(
-              'INSERT INTO assignments(id,user_id,request_id,template_id,template_version,version,title,kind,snapshot) VALUES(?,?,?,?,?,?,?,?,?)',
-              aid,
-              r.user_id,
-              r.id,
-              t.id,
-              t.version,
-              version,
-              t.title,
-              t.kind,
-              JSON.stringify(snapshot),
-            );
-            audit(user.id, 'plan.publish', aid);
-          });
-          return send(201, { id: aid });
-        }
+        if (p === '/api/admin/assignments/preview' && method === 'POST') return send(200,previewPlanPublication(db,b));
+        if (p === '/api/admin/assignments' && method === 'POST') return send(201,publishPlan(db,user.id,b));
         if (p === '/api/admin/invoices' && method === 'POST') {
           const r = get('SELECT * FROM requests WHERE id=?', text(b.request_id, 'Request', 100));
           check(r && r.status === 'approved', 'Choose an approved request.', 409);

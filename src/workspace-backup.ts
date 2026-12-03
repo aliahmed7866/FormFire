@@ -26,6 +26,7 @@ const FORMAT = 'FORMFIRE-WORKSPACE-V1';
 const TABLES = [
   'account_requests',
   'assignments',
+  'plan_publication_submissions',
   'audit',
   'catering_batches',
   'checkins',

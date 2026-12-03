@@ -27,7 +27,7 @@ async function trainingPage(admin=false){
 async function submitTrainingForm(k,b,f){
  if(k==='training-day'){navigate(trainingRoute(b.programme_id,b.session_id,b.day));return;}
  if(k==='training-client'){navigate(trainingRoute('','','',b.client));return;}
- const destination=k==='training-copy'?'/admin/plans?view=templates':location.hash.slice(1);
+ const destination=k==='training-copy'?(saved=>'/admin/plans?view=templates&edit='+encodeURIComponent(saved.id)):location.hash.slice(1);
  return saveFormTask(f,{write:()=>k==='training-copy'?api('/admin/training/'+encodeURIComponent(b.programme_id)+'/template','POST',{idempotency_key:b.idempotency_key}):api('/training/'+encodeURIComponent(b.programme_id)+'/sessions/'+encodeURIComponent(b.session_id),'PUT',{day:b.day,version:Number(b.version),outcome:b.outcome,effort:b.effort===''?null:Number(b.effort),notes:b.notes}),destination,success:k==='training-copy'?'Review draft created in Plan studio.':'Session record saved.',confirmation:'Your session is saved. Your other edits are still here.',linkLabel:k==='training-copy'?'Review draft in Plan studio':'View saved session',unconfirmed:'Session save was not confirmed. Check the record before retrying.'});
 }
 function pauseTrainingTimer(){if(trainingTimer?.running){trainingTimer.remaining=Math.max(0,Math.ceil((trainingTimer.end-Date.now())/1000));trainingTimer.running=false;}clearTimeout(trainingTimerHandle);}

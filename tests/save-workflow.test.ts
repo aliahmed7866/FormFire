@@ -19,3 +19,9 @@ test('An owner save refreshes its common workspace location when the caller supp
  const pending=runInContext("saveFormTask(form,{write,destination:'/admin/fitness?client=one',success:'Saved',confirmation:'Saved safely',linkLabel:'View saved entry',unconfirmed:'Check your entry'})",h.c);
  h.finish();await pending;assert.equal(h.renders,1);assert.equal(h.form.innerHTML,'entered data');
 });
+
+test('Copy workflows can link to the exact saved record without navigating away from other work',async()=>{
+ const h=fixture('rhythm-plan');h.c.location.hash='#/portal/plans?view=presets';h.c.workspacePath=(p:string)=>p.replace('/admin/','/portal/');h.c.write=async()=>({id:'saved-draft'});
+ await runInContext("saveFormTask(form,{write,destination:result=>'/admin/plans?view=templates&edit='+result.id,success:'Copied',confirmation:'Copied safely',linkLabel:'Review draft',unconfirmed:'Check plans'})",h.c);
+ assert.match(h.form.innerHTML,/#\/portal\/plans\?view=templates&edit=saved-draft/);assert.deepEqual(h.moves,[]);
+});
