@@ -13,10 +13,11 @@ const app=createApp({dataDir:dir,origin,requireVerification:false});
 await new Promise(resolve=>app.server.listen(port,'127.0.0.1',resolve));
 const dom=new JSDOM(readFileSync(new URL('../public/index.html',import.meta.url),'utf8'),{url:origin,runScripts:'outside-only',pretendToBeVisual:true});
 const w=dom.window,evaluate=code=>runInContext(code,dom.getInternalVMContext());let cookie='',requestWrites=0;
-w.matchMedia=()=>({matches:true,addEventListener(){},removeEventListener(){}});w.scrollTo=()=>{};w.HTMLElement.prototype.scrollIntoView=function(){};w.crypto.randomUUID=randomUUID;w.structuredClone=structuredClone;
+// This harness delegates transport to Node fetch, which requires Node's AbortSignal.
+w.AbortController=AbortController;w.matchMedia=()=>({matches:true,addEventListener(){},removeEventListener(){}});w.scrollTo=()=>{};w.HTMLElement.prototype.scrollIntoView=function(){};w.crypto.randomUUID=randomUUID;w.structuredClone=structuredClone;
 w.HTMLElement.prototype.setPointerCapture=function(){};w.HTMLElement.prototype.releasePointerCapture=function(){};
 w.fetch=async(path,options={})=>{if(path==='/api/requests'&&options.method==='POST')requestWrites++;const headers={...options.headers,Cookie:cookie};if(options.method&&options.method!=='GET')headers.Origin=origin;const r=await fetch(origin+path,{...options,headers});if(r.headers.get('set-cookie'))cookie=r.headers.get('set-cookie').split(';')[0];return r;};
-const go=async path=>{w.history.replaceState(null,'','#'+path);await evaluate('render()');};
+const go=async path=>{w.history.replaceState(null,'','#'+path);await evaluate('render()');assert.equal(w.document.querySelector('#main [data-error-code]'),null,'Route should render: '+path);};
 const query=s=>w.document.querySelector(s),form=()=>query('form[data-enquiry-flow]');
 const fill=(name,value,f=form())=>{const input=f.elements.namedItem(name);assert.ok(input,name);input.value=value;input.dispatchEvent(new w.Event('input',{bubbles:true}));input.dispatchEvent(new w.Event('change',{bubbles:true}));};
 const step=()=>Number(form().dataset.enquiryStep),next=()=>form().querySelector('[data-enquiry-next]').click(),back=()=>form().querySelector('[data-enquiry-back]').click();

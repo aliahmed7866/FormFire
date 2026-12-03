@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 220" fill="none">
+  <title>Trainers, a rolled mat and a water bottle, ready for a little movement</title>
+  <defs>
+    <pattern id="mat-weave" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M0 2h6M2 0v6" stroke="#fff9e9" stroke-width=".5" opacity=".18"/></pattern>
+    <pattern id="shoe-speckle" width="13" height="11" patternUnits="userSpaceOnUse"><circle cx="3" cy="4" r=".6" fill="#927757" opacity=".24"/><circle cx="10" cy="8" r=".5" fill="#927757" opacity=".2"/></pattern>
+  </defs>
+  <ellipse cx="131" cy="193" rx="110" ry="12" fill="#273a30" opacity=".07"/>
+  <g stroke="#364c39" stroke-linecap="round" stroke-linejoin="round">
+    <path d="m43 62 106-23c22-4 29 34 11 40L54 105Z" fill="#7f9866" stroke-width="1.8"/>
+    <path d="m43 62 106-23c22-4 29 34 11 40L54 105Z" fill="url(#mat-weave)" stroke="none"/>
+    <path d="m54 87 104-25m-99 33 102-24" stroke="#bed0a2" stroke-width="1.1"/>
+    <path d="m114 47 9 41 13-3-10-41Z" fill="#e5d2a7" stroke-width="1.4"/>
+    <path d="m120 50 7 32" stroke="#bfa57c"/>
+    <ellipse cx="49" cy="84" rx="17" ry="23" transform="rotate(-15 49 84)" fill="#c8d6ac" stroke-width="1.8"/>
+    <path d="M48 99c-15-1-17-28-5-28 12-1 18 23 8 24-9 2-13-17-5-17 5 0 8 11 3 11" stroke-width="1.3"/>
+  </g>
+  <g stroke="#3c4c3c" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M190 61v13c0 7-13 12-14 23l-3 68c0 14 43 17 44 2l2-69c1-12-12-17-12-24V61Z" fill="#b5c8b1" stroke-width="1.8"/>
+    <path d="M178 110c14 5 25 6 39 2l-1 47c-11 7-29 5-42-1Z" fill="#d8e1c3" stroke-width="1.1"/>
+    <path d="M182 104c13 4 25 5 34 1M177 163c11 7 24 8 35 3" stroke="#6b8b72" stroke-width="1.1"/>
+    <path d="m187 99-1 12m-2 8-1 29" stroke="#f6f3db" stroke-width="3"/>
+    <path d="M188 58c3-3 18-3 21 1l-1 11c-7 3-14 2-20-1Z" fill="#ba6244" stroke-width="1.6"/>
+    <path d="m192 61-.3 6m5-6-.3 7m5-7-.3 7m4-7v6" stroke="#efb081" stroke-width="1"/>
+    <path d="M194 55v-6c0-7 11-7 11 0v7" stroke-width="2"/>
+  </g>
+  <g stroke="#414b36" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M85 100c4-13 21-13 31-4l17 23c9 11 23 18 33 23 10 5 14 13 9 23-13 13-85-7-104-26-5-6 7-27 14-39Z" fill="#e0cf9d" stroke-width="1.8"/>
+    <path d="M88 103c-1-9 14-12 20-4l8 12c-10 6-24 6-28-8Z" fill="#576c4e" stroke-width="1.4"/>
+    <path d="M76 129c13 9 26 15 42 20 24 7 45 12 59 6l-1 11c-16 14-87-7-105-24Z" fill="#fff9e9" stroke-width="1.7"/>
+    <path d="m83 142 3 5m8-2 3 6m8-2 3 6m8-2 3 5m8-3 3 5m9-3 2 4m10-4 1 4" stroke="#a8ad83" stroke-width="1.1"/>
+    <path d="m110 110 20 23m-16-3 13 12" stroke="#91a66b" stroke-width="6"/>
+    <path d="m108 110 12-3m-7 9 14-3m-8 10 14-3" stroke="#fff9e9" stroke-width="2.5"/>
+    <path d="M145 136c-2 8 3 15 11 19" stroke-width="1.1"/>
+  </g>
+  <g stroke="#414b36" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M50 124c-2-14 13-22 26-15l24 18c12 9 28 12 40 16 14 4 22 13 20 27-6 20-90 17-116 1-7-6 2-29 6-47Z" fill="#f4e6c8" stroke-width="1.9"/>
+    <path d="M50 124c-2-14 13-22 26-15l24 18c12 9 28 12 40 16 14 4 22 13 20 27-6 20-90 17-116 1-7-6 2-29 6-47Z" fill="url(#shoe-speckle)" stroke="none"/>
+    <path d="M53 126c-6-8 4-19 14-13l16 11c-9 9-23 10-30 2Z" fill="#6a8054" stroke-width="1.4"/>
+    <path d="M47 140c7 7 12 9 19 8l-4 22c-10-2-16-5-20-9Z" fill="#ba6244" stroke-width="1.3"/>
+    <path d="M42 159c13 12 37 17 61 18 25 2 47-1 57-13l-1 14c-7 19-90 14-116-1Z" fill="#fff9e9" stroke-width="1.8"/>
+    <path d="M48 173c30 12 75 16 103 5" stroke="#bdc29e" stroke-width="1.3"/>
+    <path d="m57 178 1 6m11-3 1 5m12-2v5m13-3v5m13-4v5m14-5v5m13-6v4m11-7v4" stroke="#a8ad83" stroke-width="1"/>
+    <path d="m83 129 24 17-18 19-12-3 12-16-13-10Z" fill="#9caf72" stroke-width="1.3"/>
+    <path d="M117 139c-4 14 3 25 12 35" stroke-width="1.2"/>
+    <path d="M125 144c14 2 23 6 27 15" stroke="#fff9e9" stroke-width="2.5"/>
+    <path d="m77 128 13-6m-6 13 14-6m-7 13 14-6" stroke="#fff9e9" stroke-width="2.8"/>
+    <path d="M79 128c-16-14-18-4-6 0 7 2 18-3 12-8-6-4-8 4-6 8Zm0 0-6 13m7-11 5 10" stroke="#fff9e9" stroke-width="1.8"/>
+  </g>
+  <g stroke="#8b7950" stroke-width="1.5" stroke-linecap="round">
+    <path d="m30 117-7-2m9-7-3-5m187 78 7 3m-13 4 2 6"/>
+  </g>
+</svg>

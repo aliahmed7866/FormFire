@@ -284,3 +284,7 @@ Run the optional new rehearsal with `FF_JSDOM_MODULE=/absolute/path/to/jsdom/lib
 ## Comfortable everyday use — 0.33.0
 
 3 December 2026: 417 Node tests passed, zero failures and two existing environment-specific skips. All seven HTTP/DOM usability journeys and 306 Cloudflare checks passed. New checks cover complete-week saves while only one day is visible, validation of hidden fields, remembered day views, no writes while browsing a plan, consistent client navigation, slow-route races and preserved keyboard focus. Responsive plan-reader and editor fixtures showed no page overflow at 320, 390 and 768 CSS-pixel widths. See [the usability changes and limits](COMFORTABLE_USE_2026_12.md).
+
+## Mobile refinement 0.34.0 — 3 December 2026
+
+See `docs/MOBILE_REFINEMENT_2026_12.md`. Run `npm test`, `npm run check`, `npm run cloud:check`, `npm run test:cloud`, and `npm run test:usability`. The usability suite includes `scripts/test-mobile-comfort-dom.mjs`; set `FF_JSDOM_MODULE` to an existing jsdom module when it is installed outside the repository. `FF_DOM_VISUAL_DIR` optionally exports self-contained fictional layouts for browser review. These exports are temporary QA inputs, not application routes or live client data.

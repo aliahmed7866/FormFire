@@ -57,8 +57,15 @@ test('Meal-only clients are invited to everyday movement without promising an as
  runInContext("session={user:fixture.user};api=async path=>path.startsWith('/rhythm')?{keys:[],options:{},logs:[],summary:{workouts:0,diary_days:0,habit_moments:0,energy:null,energy_days:0,sleep:null}}:{entries:[]}",c);
  let html=await runInContext('rhythmHome(fixture)',c);assert.ok(html.includes('Movement that feels like you.'));assert.ok(!html.includes('saved workout notes'));
  const actions=html.match(/<nav class="everyday-links"[^>]*>([\s\S]*?)<\/nav>/)?.[1]||'';
- assert.equal((actions.match(/<a href=/g)||[]).length,3,'The illustrated home still offers only three primary choices');
- assert.equal((actions.match(/focusable="false"/g)||[]).length,3,'Decorative illustrations do not add keyboard stops');
+ const destinations=[...actions.matchAll(/<a\b[^>]*\bhref="([^"]+)"/g)].map(match=>match[1]);
+ assert.deepEqual(destinations,['#/portal/movement','#/portal/recipes','#/portal/checkins'],'The three primary choices point to movement, food and support');
+ const illustrations=actions.match(/<(?:svg|img)\b[^>]*>/g)||[];
+ assert.equal(illustrations.length,3,'Each choice retains its decorative illustration');
+ for(const illustration of illustrations){
+  assert.doesNotMatch(illustration,/tabindex=/,'Decorative illustrations do not add keyboard stops');
+  if(illustration.startsWith('<svg'))assert.match(illustration,/focusable="false"/);
+  else assert.match(illustration,/\balt=""/,'Illustrated links already have visible names');
+ }
  c.fixture.assignments.push({id:'training-plan',request_id:'service',kind:'training',version:1,snapshot:{workouts:[]}});
  html=await runInContext('rhythmHome(fixture)',c);assert.ok(html.includes('Training that fits today.'));
 });

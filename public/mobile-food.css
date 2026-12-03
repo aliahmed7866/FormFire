@@ -1,0 +1,24 @@
+/* Keep everyday food actions near the thumb, with the full method and estimates in reach. */
+.recipe-quick-actions{display:flex;flex-wrap:wrap;align-items:stretch;gap:10px;margin:0 0 22px;padding:16px;background:#e8eedb;border:1px solid #cbd6b9;border-radius:18px}
+.recipe-quick-actions>.button,.recipe-quick-actions>button{min-height:50px;flex:1 1 150px;margin:0;font-size:.9rem}
+.recipe-quick-actions>.button:first-child{background:#344a30;border-color:#344a30;color:#fffdf7}
+.recipe-log,.recipe-tools{scroll-margin-block:110px 100px}
+.recipe-log>h3:focus,.recipe-tools>h3:focus{outline:3px solid var(--focus-ring,#99432d);outline-offset:5px;border-radius:3px}
+.recipe-log form{max-width:42rem}
+.nutrition-day-controls{padding:20px;border:1px solid #cbd6b9;border-radius:18px;background:#f0f3e7;margin:0 0 16px}
+.nutrition-day-title{min-width:0}.nutrition-day-title h3{font-size:1.3rem;line-height:1.4;margin:8px 0 16px;font-variant-numeric:tabular-nums}.nutrition-day-title .eyebrow{font-size:.72rem;letter-spacing:.1em}
+.nutrition-day-links{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}.nutrition-day-links>.button{flex:1 1 130px;min-height:48px;margin:0;padding:10px 14px;font-size:.9rem;background:#fffdf7}.nutrition-day-links>.button:last-child:nth-child(3){flex:0 1 auto}
+.nutrition-date-picker{margin:10px 0 0;border:0;padding:0}.nutrition-date-picker>summary{min-height:44px;display:list-item;padding-block:12px;font-size:.9rem}.nutrition-date-picker>form{padding-top:12px;max-width:32rem}.nutrition-date-picker>form>button{width:100%;margin-bottom:0}
+.food-diary-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 22px}
+.food-diary-actions>a{display:grid;grid-template-columns:40px minmax(0,1fr) 16px;align-items:center;gap:12px;min-height:104px;padding:18px;border:1px solid #c2ceab;background:#e7eed4;border-radius:16px;text-decoration:none;line-height:1.4;transition:background-color .15s,border-color .15s}
+.food-diary-actions>a:nth-child(2){background:#f4e7d9;border-color:#dcc6b1}.food-diary-actions>a:hover{border-color:#627a43;background:#dfe9c7}.food-diary-actions>a:nth-child(2):hover{background:#efdecb;border-color:#a97d55}
+.food-action-icon{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#fffdf799;font-size:1.55rem;font-weight:400;color:#354b2b}.food-diary-actions strong{display:block;font-size:1.02rem}.food-diary-actions small{display:block;font-size:.85rem;margin-top:5px;color:#526047;font-weight:400}
+.food-diary-summary{margin:0 0 26px}.food-diary-summary .nutrition-totals{margin:0 0 12px}.food-diary-summary .nutrition-totals .card{margin:0}.food-diary-summary .nutrition-totals small{font-size:.8125rem;line-height:1.5}.food-diary-summary>.micro{line-height:1.6}.food-diary-entries-heading{margin-top:24px}.food-diary-entries-heading h3{margin-bottom:8px}.food-diary-entries-heading p{margin:0;font-size:.9rem}
+@media(max-width:760px){
+ .recipe-quick-actions{padding:12px;border-radius:16px;gap:8px}.recipe-quick-actions>.button:first-child{flex-basis:100%}.recipe-quick-actions>button{flex-basis:calc(50% - 8px);padding-inline:10px;font-size:.875rem}
+ .food-diary-heading{margin:8px 0 22px}.food-diary-heading h2{font-size:2rem;line-height:1.12}.food-diary-heading p{font-size:.95rem;margin-bottom:0}
+ .nutrition-day-controls{padding:16px}.nutrition-day-title h3{font-size:1.16rem;margin-bottom:12px}.nutrition-day-links{gap:7px}.nutrition-day-links>.button{font-size:.85rem;padding:10px;gap:8px;flex-basis:calc(50% - 8px)}.nutrition-day-links>.button:last-child:nth-child(3){flex:1 1 100%}
+ .food-diary-actions{grid-template-columns:1fr;gap:10px;margin-bottom:20px}.food-diary-actions>a{min-height:86px;padding:16px;gap:12px}.food-diary-actions strong{font-size:1rem}.food-diary-actions small{font-size:.85rem}
+ .food-diary-summary .nutrition-totals{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.food-diary-summary .nutrition-totals>.card:first-child{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;align-items:center}.food-diary-summary .nutrition-totals>.card:first-child strong{grid-column:2;grid-row:1/3}.food-diary-summary .nutrition-totals .card{padding:14px}.food-diary-summary .nutrition-totals strong{font-size:1.45rem;line-height:1.3}.food-diary-summary .nutrition-totals span{font-size:.875rem}
+}
+@media(prefers-reduced-motion:reduce){.food-diary-actions>a{transition:none}}

@@ -1,0 +1,115 @@
+/* A pocket-sized workspace: clear type, soft surfaces, and one useful next step. */
+.plan-reader-heading .page-intro{margin-bottom:0}.plan-reader-heading .page-intro h1{margin-bottom:12px}.plan-reader-heading{margin-bottom:16px}
+.daily-priority-art{width:98px;height:84px;object-fit:contain;flex:none}
+.client-workspace .workspace-heading h1{font-size:clamp(1.5rem,2.4vw,2.3rem);letter-spacing:-.04em}
+.mobile-day-lead{border-bottom:1px solid var(--line);padding-block:4px 22px}
+.mobile-day-lead h2{font-size:clamp(2.1rem,3.8vw,3.6rem);letter-spacing:-.045em}
+.mobile-day-lead p{color:var(--muted);line-height:1.6}
+.mobile-day-lead img{width:168px}
+.everyday-links[aria-label="Your next three actions"]>a{border-radius:20px;padding:24px;box-shadow:0 3px 0 #273a3006}
+.everyday-links .daily-priority-0{background:#eaf0d7}
+.everyday-links .daily-priority-1{background:#f9eee1}
+.everyday-links .daily-priority-2{background:#f0eee5}
+.everyday-links .daily-priority-art{margin-bottom:12px}
+.everyday-links[aria-label="Your next three actions"]>a>strong{font-size:.9375rem;border-top:0;padding-top:0}
+.everyday-links[aria-label="Your next three actions"]>a>p{font-size:1rem;line-height:1.6}
+.client-workspace details[data-home-section]{border-radius:16px;box-shadow:none}
+.client-workspace details[data-home-section]>summary{font-size:1rem;font-weight:600;line-height:1.5;padding-block:8px}
+.workspace-content :is(input,select,textarea){border-radius:10px}
+.workspace-content :is(button,.button){border-radius:10px}
+.workspace-content label{line-height:1.5}
+.workspace-content textarea{line-height:1.65}
+.workspace-content :is(input,select,textarea):focus-visible{outline-width:2px;outline-offset:2px}
+.workspace-content :is(.card,.notice,.empty){border-radius:16px}
+@media(max-width:760px){
+ html{scroll-padding-top:82px;scroll-padding-bottom:100px}
+ body.has-client-navigation .site-header .main-menu,body.has-client-navigation .site-header .nav-toggle{display:none}
+ body.has-client-navigation .header-inner{justify-content:space-between;min-height:64px}
+ body.has-client-navigation .header-actions .nav-account{font-size:.8125rem;background:transparent;color:var(--ink);border-color:var(--line)}
+ .wrap.workspace-wrap{padding:18px max(16px,env(safe-area-inset-left)) 32px max(16px,env(safe-area-inset-right))}
+ .client-workspace .workspace-heading{margin:0 0 14px;padding:0;align-items:center;gap:8px;flex-wrap:nowrap}
+ .client-workspace .workspace-heading .eyebrow{display:none}
+ .client-workspace .workspace-heading h1{font-size:1.45rem;margin:0;line-height:1.25;overflow-wrap:anywhere}
+ .client-workspace .workspace-heading .button,.client-workspace .workspace-heading>button{padding:8px 10px;font-size:.875rem;background:transparent;color:var(--muted);border-color:transparent;min-height:44px;flex-shrink:1}
+ .client-workspace .workspace-heading-compact .back{margin:0;display:inline-flex;align-items:center;min-height:44px;font-size:.875rem}
+ .client-workspace .workspace-layout{gap:18px}
+ .client-workspace-nav .section-toggle{min-height:48px;padding:10px 14px;border-radius:12px;gap:8px}
+ .client-workspace-nav .section-toggle small{display:none}
+ .client-workspace-nav .section-toggle strong,.client-workspace-nav .section-toggle-hint{font-size:.875rem;line-height:1.4}
+ .client-workspace-nav .client-primary-link{font-size:.75rem;min-height:56px;border-radius:14px;gap:4px}
+ .client-workspace-nav .client-primary-links{padding-top:6px;background:#fffdf6;box-shadow:0 -3px 18px #273a3008}
+ .client-workspace-nav .client-primary-link.active{background:#e7eecb;border-color:transparent}
+ .client-workspace-nav .client-primary-link .workspace-icon{width:24px;height:24px}
+ .mobile-day-lead{gap:8px;padding:2px 0 18px;margin-bottom:18px;align-items:center}
+ .mobile-day-lead .eyebrow{font-size:.75rem;letter-spacing:.06em;line-height:1.6;display:block}
+ .mobile-day-lead .eyebrow:before{display:none}
+ .mobile-day-lead h2{font-size:2rem;margin:8px 0;line-height:1.1}
+ .mobile-day-lead p{font-size:.9375rem;margin:10px 0 0}
+ .mobile-day-lead img{width:96px;max-width:28%;height:auto}
+ .everyday-links[aria-label="Your next three actions"]{gap:12px;margin-block:0 24px}
+ .everyday-links[aria-label="Your next three actions"]>a{display:grid;grid-template-columns:minmax(0,1fr) 82px;column-gap:8px;padding:18px;border-radius:18px;align-items:start}
+ .everyday-links[aria-label="Your next three actions"] .daily-priority-art{grid-column:2;grid-row:1/4;width:90px;max-width:100%;height:80px;margin:0;align-self:center}
+ .everyday-links[aria-label="Your next three actions"] .client-action-illustration{grid-column:2;grid-row:1/4;justify-self:center;align-self:center;margin:0}
+ .everyday-links[aria-label="Your next three actions"] .eyebrow{font-size:.75rem;letter-spacing:.08em;line-height:1.4;margin:0;gap:6px}
+ .everyday-links[aria-label="Your next three actions"] .eyebrow:before{display:none}
+ .everyday-links[aria-label="Your next three actions"] h3{font-size:1.3rem;line-height:1.25;letter-spacing:-.025em;margin:7px 0 0}
+ .everyday-links[aria-label="Your next three actions"]>a>p{grid-column:1;grid-row:3;font-size:.9375rem;line-height:1.55;margin:10px 0 14px}
+ .everyday-links[aria-label="Your next three actions"]>a>strong{grid-column:1/-1;font-size:.9375rem;margin:0;padding:0;color:#334e31;line-height:1.5}
+ .workspace-content :is(.card,.notice,.empty){padding:18px;border-radius:16px}
+ .workspace-content :is(.micro,.muted){font-size:.875rem;line-height:1.6}
+ .workspace-content label{font-size:.9375rem}
+ .workspace-content :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select){min-height:50px;padding:12px;font-size:1rem}
+ .workspace-content textarea{min-height:118px;padding:12px;font-size:1rem}
+ .workspace-content :is(.eyebrow,.pill){font-size:.75rem;line-height:1.5}
+ .workspace-content .actions{gap:10px}
+ .workspace-content .actions>:is(button,.button){min-height:48px;font-size:.875rem;padding:11px 14px;flex:1 1 128px}
+ .workspace-content form>button[type=submit]{min-height:50px;width:100%;font-size:.9375rem}
+ .workspace-content summary{font-size:.9375rem;line-height:1.5;min-height:48px}
+ .workspace-content .checkin-prompts li{font-size:.8125rem}
+ .workspace-content .checkin-history .pill{font-size:.8125rem}
+ .workspace-content .training-lead h2,.workspace-content>.rhythm-page-heading h2{font-size:2rem;line-height:1.15}
+ .workspace-content .training-exercise dl,.workspace-content .cooking-ingredient{font-size:1rem;line-height:1.6}
+ .workspace-content .cooking-instruction{font-size:1.2rem;line-height:1.7}
+ .plan-reader .exercise-card,.plan-reader [data-plan-day]{border-radius:16px}
+ .plan-reader .prescription{gap:8px;line-height:1.6}
+ .mobile-keyboard-open .client-primary-links,.mobile-keyboard-open .owner-mobile-dock{display:none!important}
+ body.mobile-keyboard-open #toast{bottom:12px}
+ .mobile-keyboard-open .site-header{position:relative}
+ .mobile-keyboard-open{scroll-padding-bottom:20px}
+ .site-footer{padding:28px 20px;gap:16px}
+ .site-footer>p,.site-footer>small{font-size:.875rem;line-height:1.6}
+}
+@media(max-width:360px){
+ .everyday-links[aria-label="Your next three actions"]>a{grid-template-columns:minmax(0,1fr) 65px;padding:16px;column-gap:5px}
+ .everyday-links[aria-label="Your next three actions"] h3{font-size:1.2rem}
+ .mobile-day-lead img{width:72px;max-width:25%}
+ .mobile-day-lead h2{font-size:1.8rem}
+}
+@media print{.daily-priority-art{max-width:80px}.mobile-day-lead{break-inside:avoid}}
+/* A short owner header leaves the first useful action on screen. */
+@media(max-width:760px){
+ .owner-workspace .owner-workspace-title{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ .owner-workspace .workspace-heading{justify-content:flex-end;margin:0 0 8px;padding:0;border:0}
+ .owner-workspace .owner-utilities{gap:6px}
+ .owner-workspace .owner-utilities :is(a.button,button){font-size:.8125rem;min-height:44px;padding:8px 10px}
+ .owner-workspace .section-toggle{min-height:50px;padding:10px 14px}
+ .owner-workspace .section-toggle small{display:none}
+ .owner-workspace .section-toggle strong,.owner-workspace .section-toggle-hint{font-size:.875rem}
+ .owner-workspace .workspace-layout{gap:16px}
+ .owner-workspace .mobile-workspace-jumps{padding:0;margin:0 0 20px;border:0;gap:0}
+ .mobile-workspace-jump-label{display:none}
+ .mobile-workspace-jump-actions .secondary.small{font-size:.875rem}
+ .owner-mobile-dock .owner-mobile-link{font-size:.75rem}
+ .owner-workspace .owner-today{padding-block:0 18px}
+ .owner-workspace .owner-today h2{font-size:1.8rem;line-height:1.18;margin:10px 0 14px}
+ .owner-workspace .owner-today .eyebrow{font-size:.75rem;letter-spacing:.06em}
+ .workspace-content .nutrition-macros dt{font-size:.875rem}
+ .workspace-content .nutrition-macros dd{font-size:.9375rem;line-height:1.5}
+ .workspace-content .nutrition-macros{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ .food-diary-heading .eyebrow{display:none}
+ .food-diary-heading h2{font-size:1.8rem;margin:0 0 10px}
+ .food-diary-heading p{font-size:.9375rem;line-height:1.6;margin:0}
+ .food-diary-heading{margin:0 0 18px}
+ .everyday-links[aria-label="Your next three actions"]>.daily-priority-1{background:#f9eee1}
+ .everyday-links[aria-label="Your next three actions"]>.daily-priority-2{background:#f0eee5}
+}
