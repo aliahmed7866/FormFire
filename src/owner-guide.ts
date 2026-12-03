@@ -39,7 +39,7 @@ export function ownerGuide(cloud:boolean):OwnerGuide {
       article('daily-workspace','start','Work through your daily queue','A single list brings saved work together without sending messages or publishing automatically.',[
         'Open Your space. The next useful steps combine unanswered check-ins, requests, missing plans, guest dining enquiries, outstanding invoices, unpublished content and deletion requests.',
         'Use Find a task and Show together to narrow the queue. Each action opens the relevant record. Refresh tasks fetches the latest saved state; this page does not poll in the background.',
-        'Use Clients to filter Everyone, Waiting for feedback, Missing a plan or Active coaching. Searching and filtering keep your unsaved notes and profile edits in place.',
+        'Use Clients to filter Everyone, Waiting for feedback, Missing a plan or Active coaching. Searching and filtering keep your unsaved notes and profile edits in place. Your task, client, enquiry and invoice filters stay in this signed-in tab as you move between pages; signing out clears them.',
         'Private notes, check-in feedback and request replies keep a draft in this browser tab. Signing out clears these drafts. Save or send to keep your changes on the server.',
         'If a save reports that a record changed, choose Reload saved version and compare draft. Read the latest text and your local draft, then explicitly choose which words to keep.',
       ],[
@@ -343,7 +343,7 @@ export function ownerGuide(cloud:boolean):OwnerGuide {
         'Open Website mode in Your website. Choose Portfolio to introduce your studies, food and training, or Business to show coaching services.',
         'Choose whether to show your creations, accept private dining enquiries and allow new accounts. Each mode remembers its own switches.',
         'Select Apply to website. Open the homepage in a signed-out window to check the result.',
-        'When guest dining is open, find Guest dining enquiries under Requests. Reply opens your email app. Remove enquiry deletes the saved guest contact details and message.',
+        'When guest dining is open, find Guest dining enquiries under Requests. Reply opens your email app. Mark contacted after replying and Close enquiry when finished. Reopen for review brings it back to the action list. These labels do not confirm a booking or send messages. Remove contact details contains the permanent delete action.',
       ],[
         'Existing accounts keep their sign-in, recovery and records when you close registration.',
         'Guest dining needs a published private dining service. On the cloud website, publish your policies before collecting guest enquiries or opening registration.',

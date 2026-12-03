@@ -38,6 +38,16 @@ try{
  status(await call('/api/admin/operations/settings','PUT',{version:care.settings.version,action:'publish',document:policy,approved:true,password:pw,otp:totp(secret)},admin),200);
  assert.equal(status(await call('/api/policies'),200).document.business_name,policy.business_name);
  assert.equal(status(await call('/api/session'),200).onboarding.open,true);
+ const modes=status(await call('/api/admin/site-mode','GET',undefined,admin),200);
+ status(await call('/api/admin/site-mode','PUT',{version:modes.version,active:'business',options:{...modes.business,registration:false}},admin),200);
+ const guestId=crypto.randomUUID(),guestPath='/api/admin/guest-dining/'+guestId;
+ status(await call('/api/guest-dining','POST',{id:guestId,name:'Cloud guest',email:'guest@example.test',occasion:'Fictional gathering',guests:4}),201);
+ status(await call(guestPath,'PUT',{version:1,status:'contacted'}),401);
+ const guestSave=status(await call(guestPath,'PUT',{version:1,status:'contacted'},admin),200);assert.equal(guestSave.entry.version,2);
+ status(await call(guestPath,'PUT',{version:1,status:'closed'},admin),409);
+ status(await call(guestPath,'DELETE',{version:1},admin),409);
+ assert.equal(status(await call('/api/admin/dashboard','GET',undefined,admin),200).workbench.guest_contacted_count,1);
+ status(await call('/api/admin/site-mode','PUT',{version:modes.version+1,active:'business',options:modes.business},admin),200);
  const alice={},bob={};for(const [name,client] of [['alice',alice],['bob',bob]]){status(await call('/api/auth/register','POST',{name,email:name+'@example.test',password:pw}),201);status(await call('/api/auth/login','POST',{email:name+'@example.test',password:pw},client),200);}
  status(await call('/api/admin/dashboard','GET',undefined,alice),403);
  status(await call('/api/admin/guide','GET',undefined,alice),403);
@@ -155,6 +165,9 @@ try{
  status(await call('/api/profile','PUT',{name:'Cross-origin rejected'},alice,{Origin:canonical}),403);
  status(await callAt(canonical,'/api/profile','PUT',{name:'Missing CSRF rejected'},{cookie:migratedClient.cookie}),403);
  const migratedAdmin={};status(await callAt(canonical,'/api/auth/login','POST',{email:'owner@example.test',password:pw,otp:totp(secret)},migratedAdmin),200);
+ assert.equal(status(await callAt(canonical,'/api/admin/guest-dining','GET',undefined,migratedAdmin),200).entries.find(e=>e.id===guestId).status,'contacted');
+ status(await callAt(canonical,guestPath,'PUT',{version:2,status:'closed'},migratedAdmin),200);
+ status(await callAt(canonical,guestPath,'PUT',{version:3,status:'new'},migratedAdmin),200);
  status(await callAt(canonical,'/api/admin/portfolio/'+entry.id,'PUT',{version:3,action:'publish',document:doc,rights_confirmed:true},migratedAdmin),200);
  for(const at of [legacy,canonical]){const r=await mf.dispatchFetch(at+'/api/portfolio/media/'+media.id);assert.equal(r.status,200);assert.deepEqual(Buffer.from(await r.arrayBuffer()),publishedPhoto);checks++;}
 

@@ -603,9 +603,23 @@ export function createHandler(options: {
           entries: all('SELECT * FROM guest_dining ORDER BY created_at DESC,id'),
         });
       const guestRecord = p.match(/^\/api\/admin\/guest-dining\/([a-f0-9-]{36})$/);
-      if (guestRecord && method === 'DELETE') {
-        run('DELETE FROM guest_dining WHERE id=?', guestRecord[1]);
-        return send(200, { ok: true });
+      if (guestRecord && ['PUT', 'DELETE'].includes(method)) {
+        if (method === 'PUT') check(['new', 'contacted', 'closed'].includes(b.status), 'Choose a valid enquiry status.');
+        const result = transaction(db, () => {
+          const entry = get('SELECT * FROM guest_dining WHERE id=?', guestRecord[1]);
+          check(entry, 'This guest enquiry is no longer available.', 404);
+          check(integer(b.version, 'Saved enquiry version', 1, Number.MAX_SAFE_INTEGER) === entry.version,
+            'This enquiry changed in another tab. Refresh enquiries to see its saved status.', 409);
+          if (method === 'DELETE') {
+            run('DELETE FROM guest_dining WHERE id=?', entry.id);
+            audit(user.id, 'guest-dining.remove', entry.id);
+          } else if (b.status !== entry.status) {
+            run('UPDATE guest_dining SET status=?,version=version+1,updated_at=CURRENT_TIMESTAMP WHERE id=?', b.status, entry.id);
+            audit(user.id, 'guest-dining.' + b.status, entry.id);
+          }
+          return method === 'DELETE' ? { ok: true } : { entry: get('SELECT * FROM guest_dining WHERE id=?', entry.id) };
+        });
+        return send(200, result);
       }
       if (p === '/api/guest-dining' && method === 'POST') {
         const site = liveMode(db);

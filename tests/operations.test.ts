@@ -180,7 +180,41 @@ test('Website modes remember independent options and enforce registration, guest
   assert.equal((await call('sam','/requests','POST',{idempotency_key:'hidden-dining',service_id:'chef',details:{}})).status,409);
   assert.equal((await call('','/session')).data.onboarding.open,true);
   assert.deepEqual((await call('alex',settings)).data.portfolio,options);
-  assert.equal((await call('alex',guests+'/'+input.id,'DELETE',{})).status,200);
+  assert.equal((await call('alex',guests+'/'+input.id,'DELETE',{version:1})).status,200);
   assert.equal((await call('alex',guests)).data.entries.length,0);
+ }finally{await f.close();}
+});
+
+
+test('Guest follow-up is owner-only, versioned, reversible and distinct from booking or messaging',async()=>{
+ const f=await fixture(),{call,db}=f;
+ try{
+  await f.login('alex');await f.login('other-admin');await f.login('sam');
+  const id=crypto.randomUUID(),path='/admin/guest-dining/'+id;
+  db.prepare('INSERT INTO guest_dining(id,name,email,occasion,guests) VALUES(?,?,?,?,?)').run(id,'Guest','private@example.test','An evening gathering',5);
+  const change={version:1,status:'contacted'};
+  assert.equal((await call('',path,'PUT',change)).status,401);
+  assert.equal((await call('sam',path,'PUT',change)).status,403);
+  assert.equal((await call('alex',path,'PUT',change,{'X-CSRF-Token':'wrong'})).status,403);
+  assert.equal((await call('alex',path,'PUT',change,{Origin:'https://elsewhere.example'})).status,403);
+  assert.equal((await call('alex',path,'PUT',{status:'contacted'})).status,400);
+  assert.equal((await call('alex',path,'PUT',{version:1,status:'confirmed'})).status,400);
+  assert.equal((await call('alex','/admin/dashboard')).data.workbench.guest_count,1);
+  const saved=await call('alex',path,'PUT',change);assert.equal(saved.status,200);assert.equal(saved.data.entry.version,2);assert.ok(saved.data.entry.updated_at);
+  assert.equal((await call('other-admin',path,'PUT',{version:1,status:'closed'})).status,409);
+  assert.equal((await call('other-admin',path,'DELETE',{version:1})).status,409);
+  assert.equal((await call('alex',path,'PUT',{version:2,status:'contacted'})).data.entry.version,2,'Repeated same-state save must not create another audit event');
+  let summary=(await call('alex','/admin/dashboard')).data.workbench;assert.equal(summary.guest_count,0);assert.equal(summary.guest_contacted_count,1);
+  assert.equal((await call('alex',path,'PUT',{version:2,status:'closed'})).data.entry.version,3);
+  summary=(await call('alex','/admin/dashboard')).data.workbench;assert.equal(summary.guest_count,0);assert.equal(summary.guest_contacted_count,0);
+  assert.equal(db.prepare('SELECT email FROM guest_dining WHERE id=?').get(id)!.email,'private@example.test','Closing must preserve the record');
+  assert.equal((await call('alex',path,'PUT',{version:3,status:'new'})).data.entry.version,4);
+  assert.equal((await call('alex','/admin/dashboard')).data.workbench.guest_count,1);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM requests').get()!.n,0);assert.equal(db.prepare('SELECT COUNT(*) n FROM outbox').get()!.n,0);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM audit WHERE entity_id=?').get(id)!.n,3);
+  assert.equal((await call('sam',path,'DELETE',{version:4})).status,403);
+  assert.equal((await call('alex',path,'DELETE',{version:4})).status,200);
+  assert.equal((await call('alex',path,'PUT',{version:4,status:'new'})).status,404);
+  assert.equal(db.prepare('SELECT action FROM audit WHERE entity_id=? ORDER BY rowid DESC LIMIT 1').get(id)!.action,'guest-dining.remove');
  }finally{await f.close();}
 });

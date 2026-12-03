@@ -17,6 +17,7 @@ function database(seed=false){
 }
 function fixture(){
  const db=database(true);
+ db.prepare('INSERT INTO guest_dining(id,name,email,occasion,guests,status,version,updated_at) VALUES(?,?,?,?,?,?,?,?)').run('guest','Guest','guest@example.test','Private gathering',5,'contacted',2,'2026-12-03 10:00:00');
  db.prepare('INSERT INTO users(id,email,name,password,role,totp_secret,profile) VALUES(?,?,?,?,?,?,?)').run('owner','owner@example.test','Owner','stored-owner-hash','admin','encrypted-in-archive-only','{}');
  db.prepare('INSERT INTO users(id,email,name,password,role,profile) VALUES(?,?,?,?,?,?)').run('client','private@example.test','Private client','stored-client-hash','client','{"goal":"Enjoy movement"}');
  db.prepare('INSERT INTO requests(id,user_id,service_id,kind,details,idempotency_key) VALUES(?,?,?,?,?,?)').run('request','client','both','coaching','{"private":"Preferences"}','request-key');
@@ -44,7 +45,8 @@ test('encrypted snapshot restores complete records, binary photos, credentials a
   const serialized=frames.map(f=>JSON.stringify(f)+'\n').join('');assert.equal(Buffer.byteLength(serialized),info.total_bytes);
   for(const secret of ['private@example.test','stored-owner-hash','encrypted-in-archive-only','plaintext-code',key])assert.ok(!serialized.includes(secret));
   source.prepare('UPDATE users SET name=? WHERE id=?').run('Changed after backup','client');
-  const report=restoreWorkspaceBackup(target,frames,key);assert.equal(report.schema_version,18);assert.ok(report.restored_rows>100);
+  const report=restoreWorkspaceBackup(target,frames,key);assert.equal(report.schema_version,19);assert.ok(report.restored_rows>100);
+  assert.deepEqual({...target.prepare('SELECT status,version,updated_at FROM guest_dining WHERE id=?').get('guest')},{status:'contacted',version:2,updated_at:'2026-12-03 10:00:00'});
   assert.equal(target.prepare('SELECT name FROM users WHERE id=?').get('client')!.name,'Private client');
   assert.equal(target.prepare('SELECT password FROM users WHERE id=?').get('owner')!.password,'stored-owner-hash');
   assert.equal(target.prepare('SELECT totp_secret FROM users WHERE id=?').get('owner')!.totp_secret,'encrypted-in-archive-only');

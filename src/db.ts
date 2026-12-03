@@ -34,6 +34,7 @@ export function openDb(dir: string) {
     [16, '016_operations.sql'],
     [17, '017_site_modes.sql'],
     [18, '018_photo_capacity.sql'],
+    [19, '019_guest_followup.sql'],
   ] as const) {
     if (db.prepare('SELECT version FROM migrations WHERE version=?').get(version)) continue;
     db.exec('BEGIN IMMEDIATE');

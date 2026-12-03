@@ -123,3 +123,37 @@ regressions, all six DOM usability suites, Cloudflare/workerd suite (272 checks)
 syntax checks, generated Worker types and TypeScript. Desktop browser review covered
 sign-in, the overview, task filtering and Money. A phone-sized iframe preview was
 blocked by the app's anti-framing headers; a physical-phone visual check remains useful.
+
+## Admin follow-up refinement 0.30.0
+
+Guest dining enquiries now move explicitly between To review, Contacted and Closed.
+Closing preserves the message and contact details; reopening returns the record to
+review. Email remains a handoff to the owner's mail app. These states neither send
+messages nor create or confirm bookings. The owner queue counts only To review and
+links contacted records separately. Direct guest links focus on that record without
+the unrelated account-request list. Permanent removal sits inside its own disclosure.
+
+SQL migration 019 adds status, version and updated_at plus an index. Existing enquiries
+start as To review with their original details preserved. Status saves and removal
+require the version read by the owner and commit with an audit event in one transaction.
+An old tab receives a conflict; a failed/unconfirmed save requires a refresh before
+retry. Preserve WORKSPACE/PHOTOS bindings and use immediate Durable Object code update.
+Do not roll back to a release which ignores guest status: it would show closed records
+as outstanding. Encrypted archives require their matching trusted source schema.
+
+Task, client, invoice, request and guest filters now survive in-app navigation and
+explicit refresh. Private search text stays in account-scoped memory, cleared on sign
+out/account change and full browser reload. Filter changes preserve unsaved client
+fields. Mobile guest actions have a 48px target without inherited oversized flex bases.
+The embedded owner guide describes these workflows.
+
+Validation: 394 Node tests passed, two existing skips; all six DOM usability suites;
+284 Cloudflare/workerd checks; 24 encrypted backup roundtrip checks (workerd to Node
+and isolated workerd); syntax, Worker type generation and TypeScript. Focused checks
+cover upgrade from migration 018, existing records and restart, guest state/audit
+restore, authentication/MFA, CSRF/Origin, stale edits/removal, close/reopen, delayed
+save with a changed filter, failed save/retry, and account cleanup. Desktop browser
+interaction verified a real save in isolated data. Rendered fixture layouts were
+reviewed at 320/390/768px using the production styles; a mobile flex-spacing bug was
+found and corrected. This is browser layout coverage, not physical-device coverage.
+Live client records were not used for test mutations.

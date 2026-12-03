@@ -13,11 +13,13 @@ export function workbenchSummary(db: DatabaseSync) {
   const policies = db.prepare('SELECT draft,published FROM workspace_settings WHERE id=1').get() as any;
   const pending = db.prepare('SELECT COUNT(*) count FROM portfolio_entries WHERE archived=0 AND (published IS NULL OR draft<>published)').get() as any;
   const creations = db.prepare('SELECT id,draft,updated_at FROM portfolio_entries WHERE archived=0 AND (published IS NULL OR draft<>published) ORDER BY updated_at,id LIMIT 8').all() as any[];
-  const guests = db.prepare('SELECT COUNT(*) count FROM guest_dining').get() as any;
+  const guests = db.prepare("SELECT COUNT(*) count FROM guest_dining WHERE status='new'").get() as any;
+  const contacted = db.prepare("SELECT COUNT(*) count FROM guest_dining WHERE status='contacted'").get() as any;
   return {
     generated_at: new Date().toISOString(),
     guest_count: guests.count,
-    guests: db.prepare('SELECT id,name,guests,created_at FROM guest_dining ORDER BY created_at,id LIMIT 8').all(),
+    guests: db.prepare("SELECT id,name,guests,created_at FROM guest_dining WHERE status='new' ORDER BY created_at,id LIMIT 8").all(),
+    guest_contacted_count: contacted.count,
     website_draft: Boolean(website && website.draft !== website.published),
     policies_draft: Boolean(policies && policies.draft !== policies.published),
     creation_count: pending.count,
