@@ -114,7 +114,7 @@ test('Upgrading the 24-motion v5 library preserves all existing fields, old pack
     assert.equal(db.prepare('SELECT COUNT(*) n FROM migrations').get()?.n,19);
     for(const row of before) assert.deepEqual(db.prepare('SELECT * FROM exercises WHERE id=?').get(row.id),row);
     for(const row of oldPacks) assert.deepEqual(db.prepare('SELECT * FROM content_packs WHERE id=?').get(row.id),row);
-    assert.equal(db.prepare('SELECT COUNT(*) n FROM content_packs').get()?.n,5);
+    assert.equal(db.prepare('SELECT COUNT(*) n FROM content_packs').get()?.n,6);
     assert.equal(db.prepare('SELECT id FROM exercises WHERE id=?').get('starter-push'),undefined);
     assert.equal(db.prepare('SELECT id FROM exercises WHERE id=?').get('starter-dead-bug'),undefined);
     for(const [eid,title,category,equipment,instructions,animation] of expandedStarterExercises) {

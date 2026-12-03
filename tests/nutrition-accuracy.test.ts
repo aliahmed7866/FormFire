@@ -11,7 +11,7 @@ import {passwordHash} from '../src/auth.ts';
 
 test('Official catalogue, every recipe and all supported variations pass independent arithmetic',()=>{
  const dir=mkdtempSync(join(tmpdir(),'ff-macros-')),db=openDb(dir);
- try{const report=auditNutrition(db);assert.equal(report.foods,2767);assert.equal(report.official_nutrient_values_checked,13835);assert.equal(report.recipes,132);assert.equal(report.variants,792);assert.equal(report.portion_checks,6468);assert.deepEqual(report.issues,[]);}finally{db.close();rmSync(dir,{recursive:true,force:true});}
+ try{const report=auditNutrition(db);assert.equal(report.foods,2767);assert.equal(report.official_nutrient_values_checked,13835);assert.equal(report.recipes,138);assert.equal(report.variants,828);assert.equal(report.portion_checks,6762);assert.deepEqual(report.issues,[]);}finally{db.close();rmSync(dir,{recursive:true,force:true});}
 });
 
 test('Duplicate source code cannot substitute watercress macros for roasted aubergine',()=>{

@@ -193,12 +193,13 @@ export function ownerGuide(cloud:boolean):OwnerGuide {
       ],[destination('Open Recipes','/admin/plans?view=recipes'),destination('Review Nutrition','/admin/nutrition')],['meal-plans','recipe-swaps','food-diary','privacy']),
 
       article('meal-plans','plans','Build a meal plan and shopping list','Give the client clear meals, serving notes and a shopping list you have checked.',[
-        'Open Plan studio → Plans and create or duplicate a meal plan. Add a title and the overall structure or guidance.',
-        'Add scheduled meals with a day label, meal name, selected recipe and serving notes. Use Additional recipe collection for recipes that are useful beyond the schedule.',
+        'Open Plan studio → Preset weeks to preview a mixed, vegetarian or plant-based seven-day menu. Copy a week to Plans as a review draft, or create your own meal plan.',
+        'Add scheduled meals with a day label, recipe and serving notes. Enter numeric Recipe servings for daily estimates; a recipe serving is the batch divided by its yield. Leave it blank when only words describe the portion.',
         'Write the template shopping list one item per line. Check its quantities against the intended servings yourself; this written list is not automatically rebuilt from the schedule.',
         'Check the recipes, preparation and substitutions, save the template, then open Publish to clients.',
         'After publication, the client can read the plan and use Shop & prepare to tick or download its list. They can reset ticks for another shop. A new published version has its own checklist.',
       ],[
+        'Preset menus are general adult ideas, not calorie targets, allergy-safe diets or complete micronutrient assessments. Read Food principles & trusted sources and tailor the draft before publishing.',
         'Scheduled recipes are included in the published plan snapshot. Editing a recipe later does not update that snapshot; publish a new client version when changes are agreed.',
         'The client’s personal Meal planner and Group quantities tools are separate from your written template shopping list. Their calculations do not alter this plan automatically.',
       ],[destination('Open Plans','/admin/plans'),destination('Recipe library','/admin/plans?view=recipes'),destination('Publish to clients','/admin/plans?view=publish')],['recipe-library','publish-plans','meal-planner','recipe-swaps']),

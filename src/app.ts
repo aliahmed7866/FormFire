@@ -1,3 +1,5 @@
+import {mealPresets,copyMealPreset} from './meal-presets.ts';
+import {nutritionGuidance} from './nutrition-guidance.ts';
 import { workbenchSummary, notesRevision, feedbackRevision } from './admin-workbench.ts';
 import { storePhoto, photoBytes, removePhoto, type PhotoStore } from './photo-storage.ts';
 import { decorateExercise } from './exercise-guidance.ts';
@@ -373,6 +375,7 @@ export function createHandler(options: {
           '/icons/app-512.png': ['icons/app-512.png', 'image/png'],
           '/icons/maskable-512.png': ['icons/maskable-512.png', 'image/png'],
           '/training.js': ['training.js', 'text/javascript'],
+          '/preset-plans.js': ['preset-plans.js', 'text/javascript'],
           '/training.css': ['training.css', 'text/css'],
           '/ui-refinement.css': ['ui-refinement.css', 'text/css'],
           '/navigation-experience.css': ['navigation-experience.css', 'text/css'],
@@ -1096,6 +1099,7 @@ export function createHandler(options: {
         });
         return send(200, { ok: true });
       }
+      if (p === '/api/nutrition/guidance' && method === 'GET') { signed(); return send(200,nutritionGuidance); }
       if (p === '/api/nutrition/foods' && method === 'GET') {
         signed();
         const term = (url.searchParams.get('q') || '').toLowerCase();
@@ -1652,6 +1656,9 @@ export function createHandler(options: {
             );
           return send(200, trainingData(db, client || user.id));
         }
+        if (p === '/api/admin/meal-presets' && method === 'GET') return send(200,mealPresets(db));
+        const mealPresetCopy = p.match(/^\/api\/admin\/meal-presets\/([^/]+)\/template$/);
+        if (mealPresetCopy && method === 'POST') return send(201,copyMealPreset(db,mealPresetCopy[1],user.id,b));
         const trainingTemplate = p.match(/^\/api\/admin\/training\/([^/]+)\/template$/);
         if (trainingTemplate && method === 'POST')
           return send(

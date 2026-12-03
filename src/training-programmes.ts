@@ -1,9 +1,10 @@
 import {guidanceForExerciseId} from './exercise-guidance.ts';
-export const trainingReviewedOn='2026-11-19';
+export const trainingReviewedOn='2026-12-03';
 // Original programme presentation and strength templates; source-linked factual timings.
 // Keep versioned programmes stable so saved session snapshots remain interpretable.
 export const trainingSources={
  nhsRun:{title:'NHS Couch to 5K schedule',url:'https://www.nhs.uk/better-health/get-active/get-running-with-couch-to-5k/couch-to-5k-running-plan/'},
+ acsmSummary:{title:'ACSM: putting the 2026 resistance-training guidance into practice',url:'https://acsm.org/resistance-training-guidelines-update-2026/'},
  acsm:{title:'ACSM 2026 resistance-training position stand',url:'https://pubmed.ncbi.nlm.nih.gov/41843416/'},
  aceRow:{title:'ACE single-arm row technique reference',url:'https://www.acefitness.org/resources/everyone/exercise-library/126/single-arm-row/'},
  aceSquat:{title:'ACE goblet squat technique reference',url:'https://www.acefitness.org/resources/everyone/exercise-library/362/goblet-squat/'},
@@ -32,8 +33,8 @@ const homeA=[exercise('squat'),exercise('push'),exercise('row','8–12 each side
 const homeB=[exercise('squat'),exercise('row','8–12 each side'),exercise('push'),exercise('bridge'),exercise('calf','10–15'),exercise('bird','5–8 each side')];
 const gymA=[exercise('goblet','8–12',120),exercise('press','8–12',120),exercise('row','8–12 each side',120),exercise('hinge','8–12',120),exercise('shoulder'),exercise('core','5–8 each side')];
 const gymB=[exercise('split','8–12 each side',120),exercise('pulldown','8–12',120),exercise('press','8–12',120),exercise('bridge'),exercise('calf','10–15'),exercise('bird','5–8 each side')];
-const strengthProgression='First learn the movements with a light load; one set is enough to practise. Work towards the listed two sets when manageable. Finish with roughly 2–3 good repetitions still possible. When every set reaches the top of the range comfortably in two sessions, discuss a small load increase with Alex and return to the lower end. Repeat or reduce work when needed; the calendar does not increase your weights.';
-function strength(id:string,title:string,kit:string,a:any[],b:any[]){return {id,version:2,kind:'strength',title,weeks:6,sessions_per_week:2,equipment:kit,summary:'A repeatable full-body foundation with time to learn and recover.',evidence:'Original FORM & FIRE template informed by resistance-training evidence. This exact routine has not been tested in a clinical trial; Alex should review suitability and technique.',sources:['acsm','cmo','nhsStrength','aceRow','aceSquat'],progression:strengthProgression,recovery:'Leave at least one rest day between strength sessions. Start with 5–10 minutes of easy movement and lighter practice sets. Rest longer than listed if you need it.',sessions:Array.from({length:6},(_,w)=>[a,b].map((items,i)=>({id:`w${w+1}s${i+1}`,week:w+1,number:i+1,title:`Full body ${i===0?'A':'B'}`,exercises:items,intervals:[]}))).flat()};}
+const strengthProgression='First learn the movements with a light load; one set is enough to practise. Work towards the listed working sets when manageable. Finish with roughly 2–3 good repetitions still possible. When every set reaches the top of the range comfortably in two sessions, discuss a small load increase with Alex and return to the lower end. Repeat or reduce work when needed; the calendar does not increase your weights.';
+function strength(id:string,title:string,kit:string,a:any[],b:any[]){return {id,version:3,kind:'strength',title,weeks:6,sessions_per_week:2,equipment:kit,summary:'A repeatable full-body foundation with time to learn and recover.',evidence:'Original FORM & FIRE template informed by resistance-training evidence. This exact routine has not been tested in a clinical trial; Alex should review suitability and technique.',sources:['acsm','acsmSummary','cmo','nhsStrength','aceRow','aceSquat'],progression:strengthProgression,recovery:'Leave at least one rest day between strength sessions. Start with 5–10 minutes of easy movement and lighter practice sets. Rest longer than listed if you need it.',sessions:Array.from({length:6},(_,w)=>[a,b].map((items,i)=>({id:`w${w+1}s${i+1}`,week:w+1,number:i+1,title:`Full body ${i===0?'A':'B'}`,exercises:items,intervals:[]}))).flat()};}
 const repeat=(count:number,...values:number[])=>Array.from({length:count},()=>values).flat();
 // Alternating run/walk seconds, beginning and ending with a run. Warm/cool walks added below.
 const runWeeks=[
@@ -47,3 +48,37 @@ export const trainingProgrammes:any[]=[
  strength('strength-home-6','Find your strength · home','Chair, mat, dumbbell or a suitable band setup',homeA,homeB),
  strength('strength-gym-6','Build a foundation · gym','Dumbbells, mat and lat pulldown machine',gymA,gymB)
 ];
+
+
+// These are starting structures, not promises of a particular rate of progress.
+const strengthStages=[
+ {stages:'1–2 · Learn',advice:'Practise each movement with a manageable load. Use one working set if that is enough today; stop while several controlled repetitions still feel possible.'},
+ {stages:'3–4 · Settle in',advice:'Build towards the listed sets only if technique and recovery are comfortable. Keep the same load while adding a repetition within the range.'},
+ {stages:'5–6 · Review',advice:'If every set reaches the upper repetition target with 2–3 good reps still possible on two sessions, agree the smallest practical load increase. Return to the lower end of the range. Otherwise repeat or reduce the work.'}
+];
+for(const p of trainingProgrammes.filter(p=>p.kind==='strength')){
+ p.suitable_for='Adults starting or returning to strength training who can use the listed equipment comfortably. Review recent injury, symptoms and technique with Alex.';
+ p.estimated_minutes='Approximately 35–50 minutes, including practice; take longer rests when needed.';
+ p.schedule='Two non-consecutive sessions per week. Repeat A/B, leaving at least one rest day between sessions. Review after six stages.';
+ p.stage_guidance=strengthStages;
+}
+function strengthOption(id:string,title:string,kit:string,days:any[][],summary:string,minutes:string,suitable:string){
+ const p=strength(id,title,kit,days[0],days[1]);p.version=1;p.summary=summary;
+ return {...p,sessions_per_week:days.length,suitable_for:suitable,estimated_minutes:minutes,stage_guidance:strengthStages,
+ schedule:days.length===3?'Three non-consecutive sessions per week, for example Monday, Wednesday and Friday. Keep a rest day between sessions. Repeat A/B/C and review after six stages.':'Two non-consecutive sessions per week. Repeat A/B with at least one rest day between sessions. Review after six stages.',
+ sessions:Array.from({length:6},(_,w)=>days.map((items,i)=>({id:`w${w+1}s${i+1}`,week:w+1,number:i+1,title:`Full body ${String.fromCharCode(65+i)}`,exercises:items,intervals:[]}))).flat()};
+}
+const threeSets=(key:string,reps='8–12',rest=120)=>({...exercise(key,reps,rest),sets:3});
+trainingProgrammes.push(
+ strengthOption('strength-short-6','Short & steady · two days','Dumbbell(s), mat and stable support',[
+  [exercise('goblet'),exercise('press'),exercise('row','8–12 each side'),exercise('hinge')],
+  [exercise('split','8–12 each side'),exercise('push'),exercise('row','8–12 each side'),exercise('bridge')]
+ ],'Four movements per session, covering legs, pushing, pulling and hips. A manageable starting structure for a busy week.','Approximately 25–35 minutes including warm-up; this is an estimate, not a countdown.','Adults with limited training time. Learn the hinge and split-squat setup first; use the easier alternatives if needed.'),
+ strengthOption('strength-builder-6','Full-body builder · three days','Dumbbells, mat, stable support and lat pulldown machine',[
+  [threeSets('goblet'),threeSets('press'),threeSets('row','8–12 each side'),exercise('hinge','8–12',120),exercise('core','5–8 each side')],
+  [threeSets('split','8–12 each side'),threeSets('pulldown'),exercise('shoulder','8–12',120),exercise('bridge','10–15'),exercise('calf','10–15')],
+  [threeSets('hinge'),threeSets('press'),threeSets('row','8–12 each side'),exercise('goblet','8–12',120),exercise('bird','5–8 each side')]
+ ],'A repeatable A/B/C week for building general strength and muscle, with more practice across the week.','Approximately 45–65 minutes, including warm-up and rest.','Adults already comfortable with a two-day foundation who can recover between three sessions. This is not an advanced, maximal-strength or rehabilitation plan.')
+);
+const builder=trainingProgrammes.find(p=>p.id==='strength-builder-6');
+builder.progression=strengthProgression.replace('listed working sets','listed two or three sets');

@@ -29,7 +29,7 @@ test('Programme records are private, retry-safe, versioned, persistent and linke
  try{
   assert.equal((await call('','/training')).status,401);
   for(const who of ['alex','sam','robin']){const r=await call('','/auth/login','POST',{email:who+'@training.test',password});assert.equal(r.status,200);sessions[who]={Cookie:r.response.headers.get('set-cookie')!.split(';')[0],'X-CSRF-Token':r.data.csrf};}
-  assert.equal((await call('sam','/training')).data.programmes.length,3);assert.equal((await call('alex','/admin/training')).data.programmes.length,3);assert.equal((await call('sam','/training')).data.entries.length,0);
+  assert.equal((await call('sam','/training')).data.programmes.length,5);assert.equal((await call('alex','/admin/training')).data.programmes.length,5);assert.equal((await call('sam','/training')).data.entries.length,0);
   assert.equal((await call('sam',path,'PUT',{...body,user_id:'robin'})).status,200);
   assert.equal((await call('sam',path,'PUT',body)).data.duplicate,true);
   assert.equal((await call('sam',path,'PUT',{...body,notes:'Changed stale version'})).status,409);

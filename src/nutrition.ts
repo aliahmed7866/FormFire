@@ -107,3 +107,8 @@ export function saveTargets(db:DatabaseSync,userId:string,b:any) {
   return {ok:true};
 }
 export function nutritionExport(db:DatabaseSync,userId:string) {return {diary:db.prepare('SELECT * FROM food_diary WHERE user_id=? ORDER BY day').all(userId).map((r:any)=>({...r,snapshot:JSON.parse(r.snapshot)})),favourites:db.prepare('SELECT recipe_id FROM recipe_favourites WHERE user_id=?').all(userId),targets:db.prepare('SELECT * FROM nutrition_targets WHERE user_id=?').all(userId).map((r:any)=>({...r,targets:JSON.parse(r.targets)}))};}
+
+// Explicit numeric quantities only: legacy serving notes cannot establish a total.
+export function mealDayNutrition(meals:any[]){
+ return [...new Set(meals.map(m=>m.day))].map(day=>{const entries=meals.filter(m=>m.day===day),complete=entries.every(m=>Number.isFinite(m.quantity)&&m.quantity>0&&m.recipe?.nutrition);return {day,complete,meals:entries.length,nutrition:complete?sumNutrition(entries.map(m=>({nutrition:m.recipe.nutrition,quantity:m.quantity}))):Object.fromEntries(nutrients.map(n=>[n,null]))};});
+}

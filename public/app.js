@@ -161,7 +161,7 @@ async function adminPage(){if(!session.user)return authPage();if(session.user.ro
  if(tab==='fitness')content=await fitnessProgressPage(true,d);
  if(tab==='nutrition')content=await adminNutritionPage(d);
  if(tab==='plans'&&query().get('view')==='recipes')await ensureNutritionFoods();
- if(tab==='plans')content=`<div class="studio-heading"><div><span class="eyebrow">Made with a little care</span><h2>Good weeks <span class="serif">start here.</span></h2><p class="muted">Build the workouts, recipes and plans your clients will make their own.</p></div>${artwork('eat')}</div>`+planStudioPage(d);
+ if(tab==='plans')content=`<div class="studio-heading"><div><span class="eyebrow">Made with a little care</span><h2>Good weeks <span class="serif">start here.</span></h2><p class="muted">Build the workouts, recipes and plans your clients will make their own.</p></div>${artwork('eat')}</div>`+planStudioPage(d,query().get('view')==='presets'?await presetPlansPage():'');
  if(tab==='progress')content=await adminProgressPage();
  if(tab==='contact')content=await contactSettingsPage();
  if(tab==='setup')content=await ownerSetupPage(d.services);
@@ -231,6 +231,7 @@ document.addEventListener('submit',async e=>{const f=e.target;if(!f.dataset.form
  if(k==='contact-settings')await api('/admin/contact','PUT',{...b,version:Number(b.version)});
  if(k==='profile')await api('/profile','PUT',profilePayload(b,fd));
  if(k==='checkin'){await api('/checkins','POST',{...b,energy:Number(b.energy)});message='Your check-in is saved. Alex can now take a look.';if(standardSaveIsCurrent(saveState)){history.replaceState(null,'','#/portal/checkins?week='+encodeURIComponent(b.week));saveState.hash=location.hash;}}
+ if(k==='meal-preset-copy'){await submitMealPreset(b,f);return;}
  if(k.startsWith('training-')){await submitTrainingForm(k,b,f);return;}
  if(k==='reply')await api('/requests/'+b.request_id+'/reply','POST',b);
  if(k==='activate')await api('/requests/'+b.request_id+'/activate','POST',{...b,active:b.active==='true'});

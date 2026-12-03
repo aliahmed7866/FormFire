@@ -1,11 +1,13 @@
 import type {DatabaseSync} from 'node:sqlite';
 import {installStarterContent} from './starter-content.ts';
 import {installRecipeCatalogue} from './recipe-catalogue.ts';
+import {installPresetRecipes} from './preset-recipes.ts';
 import {installKitchenRecipes} from './kitchen-recipes.ts';
 export function seedContent(db:DatabaseSync){
   installStarterContent(db);
   installRecipeCatalogue(db);
   installKitchenRecipes(db);
+  installPresetRecipes(db);
   // Confirmed service categories; no fabricated prices or client/financial seed data.
   const services = [
     ['train','Online personal training','train','Build strength at your pace, with support that fits your life.','Online coaching · A programme built around you · Weekly check-ins'],

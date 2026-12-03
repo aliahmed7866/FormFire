@@ -27,6 +27,16 @@ try{
  status(await call('/api/setup','POST',{key,email:'owner2@example.test',password:pw,totpSecret:secret,otp:totp(secret)}),409);
  const admin={};status(await call('/api/auth/login','POST',{email:'owner@example.test',password:pw},admin),401);
  const login=await call('/api/auth/login','POST',{email:'owner@example.test',password:pw,otp:totp(secret)},admin);status(login,200);assert.match(login.headers.get('set-cookie'),/Secure/);assert.match(login.headers.get('set-cookie'),/HttpOnly/);
+ status(await call('/api/admin/meal-presets'),401);
+ const presets=status(await call('/api/admin/meal-presets','GET',undefined,admin),200);assert.equal(presets.presets.length,3);assert.equal(presets.presets[0].meals.length,28);
+ const mealPreset=presets.presets[0],mealCopyPath='/api/admin/meal-presets/'+mealPreset.id+'/template',mealCopyBody={idempotency_key:'cloud-meal-preset',revision:mealPreset.revision};
+ status(await call(mealCopyPath,'POST',mealCopyBody,{cookie:admin.cookie}),403);
+ const mealCopy=status(await call(mealCopyPath,'POST',mealCopyBody,admin),201);assert.equal(status(await call(mealCopyPath,'POST',mealCopyBody,admin),201).id,mealCopy.id);
+ status(await call(mealCopyPath,'POST',{...mealCopyBody,idempotency_key:'cloud-stale',revision:'stale'},admin),409);
+ assert.equal(status(await call('/api/nutrition/guidance','GET',undefined,admin),200).topics.length,6);
+ const training=status(await call('/api/admin/training','GET',undefined,admin),200);assert.equal(training.programmes.length,5);
+ status(await call('/api/admin/training/strength-builder-6/template','POST',{idempotency_key:'cloud-three-days'},admin),201);
+ assert.match(status(await call('/preset-plans.js'),200),/presetPlansPage/);
  const pending=status(await call('/api/policies'),200);assert.equal(pending.published,false);
  assert.equal(status(await call('/api/session'),200).onboarding.open,false);
  status(await call('/api/auth/register','POST',{name:'Closed signup',email:'closed@example.test',password:pw}),409);

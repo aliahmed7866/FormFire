@@ -57,8 +57,8 @@ water changes and uneven serving division can differ from the model.
 ## Repeatable checks
 
 `npm run audit:nutrition` builds a disposable seeded catalogue and independently
-checks ingredient arithmetic for all 132 recipes, 792 supported dietary/protein
-variants and 6,468 portion cases. It verifies food IDs, finite non-negative
+checks ingredient arithmetic for all 138 recipes, 828 supported dietary/protein
+variants and 6,762 portion cases. It verifies food IDs, finite non-negative
 nutrients, source hash, ingredient identities, recipe nutrition and quantity
 scaling. It does not simply call the recipe calculator to obtain expected values.
 The audit now runs in CI as well as in the normal test suite.

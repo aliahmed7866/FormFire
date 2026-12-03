@@ -1,0 +1,40 @@
+// Isolated real HTTP + DOM journey: preview, copy, edit portions, publish and read as client.
+import assert from 'node:assert/strict';
+import {runInContext} from 'node:vm';
+import {readFileSync,mkdtempSync,rmSync,mkdirSync,writeFileSync} from 'node:fs';
+import {join,resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {randomUUID} from 'node:crypto';
+import {createApp} from '../src/server.ts';
+import {setupAdminTest} from '../src/admin-test.ts';
+import {passwordHash} from '../src/auth.ts';
+const {JSDOM}=await import(process.env.FF_JSDOM_MODULE?pathToFileURL(resolve(process.env.FF_JSDOM_MODULE)).href:'jsdom');
+const dir=mkdtempSync('/tmp/ff-preset-dom-'),origin='http://127.0.0.1:8149',app=createApp({dataDir:dir,origin,requireVerification:false}),admin=setupAdminTest(app.db);
+const client=app.db.prepare("SELECT * FROM users WHERE email='example-sam@form-fire.example'").get(),password='Fictional preset client password';
+app.db.prepare('UPDATE users SET password=? WHERE id=?').run(passwordHash(password),client.id);
+app.db.prepare("UPDATE requests SET active=1,status='approved' WHERE user_id=?").run(client.id);
+await new Promise(r=>app.server.listen(8149,'127.0.0.1',r));
+const dom=new JSDOM(readFileSync(new URL('../public/index.html',import.meta.url),'utf8'),{url:origin,runScripts:'outside-only',pretendToBeVisual:true}),w=dom.window,evaluate=code=>runInContext(code,dom.getInternalVMContext());let cookie='';
+w.AbortController=AbortController;w.structuredClone=structuredClone;w.crypto.randomUUID=randomUUID;w.confirm=()=>true;w.matchMedia=()=>({matches:true,addEventListener(){},removeEventListener(){}});w.scrollTo=()=>{};w.HTMLElement.prototype.scrollIntoView=function(){};
+w.fetch=async(path,options={})=>{const headers={...options.headers,Cookie:cookie};if(options.method&&options.method!=='GET')headers.Origin=origin;const r=await fetch(origin+path,{...options,headers});if(r.headers.get('set-cookie'))cookie=r.headers.get('set-cookie').split(';')[0];return r;};
+const q=selector=>w.document.querySelector(selector),all=selector=>[...w.document.querySelectorAll(selector)];
+const go=async path=>{w.history.replaceState(null,'','#'+path);await evaluate('render()');assert.equal(q('#main [data-error-code]'),null,path);};
+const submit=f=>new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('Form did not finish')),10000);w.document.addEventListener('ff:form-result',function listener(e){if(e.detail.form===f){clearTimeout(timer);w.document.removeEventListener('ff:form-result',listener);resolve(e.detail);}});f.requestSubmit();});
+const change=(el,v)=>{el.value=v;el.dispatchEvent(new w.Event('input',{bubbles:true}));el.dispatchEvent(new w.Event('change',{bubbles:true}));};
+const snapshot=name=>{if(!process.env.FF_DOM_VISUAL_DIR)return;mkdirSync(process.env.FF_DOM_VISUAL_DIR,{recursive:true});const doc=w.document.cloneNode(true);for(const el of doc.querySelectorAll('script'))el.remove();writeFileSync(join(process.env.FF_DOM_VISUAL_DIR,name+'.html'),'<!doctype html>'+doc.documentElement.outerHTML);};
+try{
+ for(const el of all('script[src]'))evaluate(readFileSync(new URL('../public/'+el.getAttribute('src').slice(1),import.meta.url),'utf8').replace(/\nrender\(\);\s*$/,'\n'));
+ await evaluate(`api('/auth/login','POST',${JSON.stringify({email:admin.email,password:admin.password})})`);
+ await go('/admin/plans?view=presets');assert.equal(all('form[data-form="meal-preset-copy"]').length,3);assert.ok(q('.nutrition-principles'));snapshot('presets');
+ let f=q('form[data-form="meal-preset-copy"]'),result=await submit(f);assert.equal(result.ok,true);assert.match(f.textContent,/Meal week copied/);assert.ok(f.querySelector('a').getAttribute('href').endsWith('/plans?view=templates'));
+ const template=app.db.prepare("SELECT * FROM templates WHERE title LIKE 'Everyday mix%'").get();assert.ok(template);
+ await go('/admin/plans?view=templates');q('[data-action="edit-template"][data-id="'+template.id+'"]').click();f=q('form[data-form="template"]');assert.equal(all('[data-meal-row]').length,28);assert.equal(f.querySelector('[name="quantity"]').value,'1');
+ change(f.querySelector('[name="quantity"]'),'1.25');change(f.querySelector('[name="servings"]'),'Agreed breakfast portion');result=await submit(f);assert.equal(result.ok,true);
+ const saved=JSON.parse(app.db.prepare('SELECT content FROM templates WHERE id=?').get(template.id).content);assert.equal(saved.meals[0].quantity,1.25);
+ await go('/admin/plans?view=publish');f=q('form[data-form="assignment"]');change(f.elements.template_id,template.id);const request=app.db.prepare('SELECT id FROM requests WHERE user_id=? AND active=1').get(client.id);change(f.elements.request_id,request.id);change(f.elements.customisation,'Fictional client review completed');result=await submit(f);assert.equal(result.ok,true);
+ const assigned=app.db.prepare('SELECT * FROM assignments WHERE template_id=? ORDER BY created_at DESC').get(template.id);assert.ok(assigned);
+ await evaluate("api('/auth/logout','POST',{})");await evaluate('session={}');await evaluate(`api('/auth/login','POST',${JSON.stringify({email:client.email,password})})`);
+ await go('/plan/'+assigned.id);assert.match(q('#main').textContent,/Daily meal estimates/);assert.match(q('#main').textContent,/1.25 recipe serving/);assert.match(q('#main').textContent,/Agreed breakfast portion/);snapshot('meal-plan');
+ await go('/portal/nutrition');assert.ok(q('.nutrition-principles'));assert.match(q('.nutrition-principles').textContent,/Rice has a shorter rule/);
+ console.log('Preset journey passed: preview, safe copy, 28-slot edit, quantity persistence, publication, client totals and source guidance.');
+}finally{dom.window.close();await new Promise(r=>app.server.close(r));app.db.close();rmSync(dir,{recursive:true,force:true});}

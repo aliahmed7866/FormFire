@@ -37,7 +37,7 @@ test('Every calculated recipe and supported substitution has exact-ID preparatio
     }
    }
   }
-  assert.equal(originals,132);assert.equal(variants,792);
+  assert.equal(originals,138);assert.equal(variants,828);
   assert.deepEqual([...used].sort(),reviewedIngredientIds.sort());
  }finally{f.close();}
 });
@@ -74,7 +74,7 @@ test('All 40 movements and every strength session have setup, counting, breathin
  assert.deepEqual(Object.keys(exerciseGuidance).sort(),[...exerciseAnimationKeys].sort());
  for(const key of exerciseAnimationKeys){const g=exerciseGuidance[key];for(const field of ['setup','common_mistakes','easier','counting','breathing','pattern'])assert.ok((g as any)[field].length>0,key+' '+field);assert.match(g.review_status,/not a reviewed personal prescription/);}
  for(const programme of trainingProgrammes.filter(p=>p.kind==='strength')){
-  assert.equal(programme.version,2);
+  assert.equal(programme.version,programme.id==='strength-home-6'||programme.id==='strength-gym-6'?3:1);
   for(const session of programme.sessions)for(const exercise of session.exercises)assert.ok(exercise.guidance,exercise.id);
  }
  assert.match(exerciseGuidance['side-plank'].counting,/each side/);

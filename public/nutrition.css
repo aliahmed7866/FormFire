@@ -5,3 +5,6 @@
 
 /* Content notes stay readable and collapse on small screens. */
 .recipe-guidance{margin-block:1.5rem;overflow-wrap:anywhere}.recipe-guidance details,.movement-guidance{margin-block:1rem}.recipe-guidance summary,.movement-guidance summary{font-weight:650;cursor:pointer;padding-block:.65rem}.ingredient-checks{padding-left:1.25rem}.ingredient-checks li{margin-block:1rem}.ingredient-checks p{margin-block:.4rem}.movement-guidance dt{font-weight:650;margin-top:1rem}.movement-guidance dd{margin:.3rem 0 0}.recipe-guidance .notice p{margin-block:.5rem}
+
+/* Preset weeks stay readable in a narrow coaching workspace. */
+.preset-plan-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr));gap:1rem}.preset-plan{min-width:0}.preset-plan details{margin-block:1rem}.preset-menu-day{border-top:1px solid var(--line,#d6d8ce);padding-block:.5rem}.preset-plan .nutrition-macros{flex-wrap:wrap}.nutrition-principles section{margin-block:1.5rem}.nutrition-principles a{overflow-wrap:anywhere}.preset-day-totals section+section{border-top:1px solid var(--line,#d6d8ce);padding-top:.5rem}

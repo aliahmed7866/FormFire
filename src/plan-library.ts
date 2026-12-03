@@ -1,5 +1,5 @@
 import { decorateExercise } from './exercise-guidance.ts';
-import { decorateRecipe } from './nutrition.ts';
+import { decorateRecipe, mealDayNutrition } from './nutrition.ts';
 import type { DatabaseSync } from 'node:sqlite';
 import { exerciseAnimationKeys } from './exercise-catalog.ts';
 
@@ -118,11 +118,13 @@ export function planContent(db: DatabaseSync, kind: string, input: any) {
     }),
     meals: meals.map((raw: any) => {
       const m = object(raw, 'Scheduled meal');
+      requireValue(m.quantity == null || (typeof m.quantity === 'number' && Number.isFinite(m.quantity) && m.quantity >= 0.25 && m.quantity <= 20), 'Recipe servings must be a number from 0.25 to 20, or left blank.');
       return {
         day: string(m.day, 'Meal day', 100),
         slot: string(m.slot, 'Meal name / time', 100),
         recipe_id: exists('recipes', m.recipe_id, 'Recipe'),
         servings: string(m.servings, 'Serving notes', 300),
+        quantity: m.quantity ?? null,
         notes: string(m.notes ?? '', 'Meal notes', 2000, true),
       };
     }),
@@ -177,15 +179,14 @@ export function planSnapshot(
     ...new Set<string>([...(c.recipe_ids || []), ...(c.meals || []).map((m: any) => m.recipe_id)]),
   ];
   const recipes = recipeIds.map(recipe);
+  const meals = (c.meals || []).map((m:any) => ({...m, recipe: recipes.find(r => r.id === m.recipe_id)}));
   return {
     ...c,
+    nutrition_days: mealDayNutrition(meals),
     recipe_ids: undefined,
     workouts,
     recipes,
-    meals: (c.meals || []).map((m: any) => ({
-      ...m,
-      recipe: recipes.find((r) => r.id === m.recipe_id),
-    })),
+    meals,
     customisation,
     is_demo: isDemo,
   };
