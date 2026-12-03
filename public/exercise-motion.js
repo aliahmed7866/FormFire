@@ -12,7 +12,18 @@ function exerciseArt(exercise,{compact=false}={}) {
   if(!item)return '';
   const esc=exerciseMotionEngine.escape;
   const title=typeof exercise==='object'&&exercise.title?exercise.title:item.title;
-  return `<figure class="exercise-motion${compact?' exercise-motion--compact':''}" data-exercise-motion="${esc(key)}" data-motion-state="paused" data-motion-title="${esc(title)}"><figcaption class="exercise-motion-heading"><span>${esc(item.group)} <span aria-hidden="true">/</span> <strong>Movement guide</strong></span><span class="exercise-motion-format">${esc(item.viewLabel||(item.view==='front'?'Front view':'Side view'))}</span></figcaption><div class="exercise-motion-stage" data-motion-stage>${exerciseIllustration(key)}</div><div class="exercise-motion-caption"><span class="exercise-motion-step" data-motion-step>01 / 02</span><p data-motion-cue>${esc(item.phases[0])}</p></div><div class="exercise-motion-track" aria-hidden="true"><span data-motion-progress></span></div><label class="exercise-motion-scrub"><span>Explore the movement <output data-motion-position aria-live="off">0%</output></span><input type="range" min="0" max="100" step="1" value="0" data-motion-scrub aria-label="Movement position for ${esc(title)}" aria-valuetext="Start position"><span class="exercise-motion-range-labels"><span>Start</span><span>${item.hold?'Hold':'Finish'}</span></span></label><div class="exercise-motion-controls"><button type="button" class="small" data-motion-action="play" aria-pressed="false" aria-label="Play ${esc(title)} illustration"><span data-motion-play-label>Play movement</span></button><button type="button" class="small secondary" data-motion-action="next" aria-label="Show next pose for ${esc(title)}">Next pose <span aria-hidden="true">↗</span></button><label class="exercise-motion-speed"><span class="exercise-motion-sr-only">Playback speed for ${esc(title)}</span><select data-motion-speed aria-label="Playback speed for ${esc(title)}"><option value="1">1× speed</option><option value="0.5">½× speed</option><option value="0.25">¼× speed</option></select></label></div><p class="exercise-motion-note">Illustrated example. Follow Alex’s written cues and demonstration video.</p><p class="exercise-motion-status exercise-motion-sr-only" data-motion-status role="status" aria-live="polite"></p></figure>`;
+  const poses=exerciseMotionEngine.poseSteps(item);
+  const initialCue=poses[0].cue;
+  return `<figure class="exercise-motion${compact?' exercise-motion--compact':''}" data-exercise-motion="${esc(key)}" data-motion-state="paused" data-motion-title="${esc(title)}">
+    <figcaption class="exercise-motion-heading"><span>${esc(item.group)} <span aria-hidden="true">/</span> <strong>Movement guide</strong></span><span class="exercise-motion-format">${esc(item.viewLabel||(item.view==='front'?'Front view':'Side view'))}</span></figcaption>
+    <div class="exercise-motion-stage" data-motion-stage>${exerciseIllustration(key)}</div>
+    <div class="exercise-motion-caption"><span class="exercise-motion-step"><span data-motion-step>01 / ${String(poses.length).padStart(2,'0')}</span><span class="exercise-motion-direction" data-motion-direction>${item.hold?'Setup':'Still pose'}</span></span><p data-motion-cue>${esc(initialCue)}</p></div>
+    <div class="exercise-motion-poses" role="group" aria-label="Choose a still pose for ${esc(title)}">${poses.map((pose,index)=>`<button type="button" class="exercise-motion-pose" data-motion-action="pose" data-motion-pose="${index}" aria-pressed="${index===0}" aria-label="Show ${esc(pose.label.toLowerCase())} pose for ${esc(title)}"><span aria-hidden="true">${String(index+1).padStart(2,'0')}</span>${esc(pose.label)}</button>`).join('')}</div>
+    <div class="exercise-motion-track" aria-hidden="true"><span data-motion-progress></span></div>
+    <label class="exercise-motion-scrub"><span>${item.hold?'Explore the hold':'Explore the movement'} <output data-motion-position aria-live="off">0%</output></span><input type="range" min="0" max="100" step="1" value="0" data-motion-scrub aria-label="${item.hold?'Hold':'Movement'} position for ${esc(title)}" aria-valuetext="${esc(poses[0].label)} position"><span class="exercise-motion-range-labels"><span>${esc(poses[0].label)}</span><span>${esc(poses.at(-1).label)}</span></span></label>
+    <div class="exercise-motion-controls"><button type="button" class="small" data-motion-action="play" aria-pressed="false" aria-label="Play ${esc(title)} illustration"><span data-motion-play-label>Play movement</span></button><button type="button" class="small secondary" data-motion-action="next" aria-label="Show next pose for ${esc(title)}">Next pose</button><label class="exercise-motion-speed"><span>Playback speed</span><select data-motion-speed aria-label="Playback speed for ${esc(title)}"><option value="1">1× speed</option><option value="0.5">½× speed</option><option value="0.25">¼× speed</option></select></label></div>
+    <p class="exercise-motion-note">Illustrated example. Follow Alex’s written cues and demonstration video.</p><p class="exercise-motion-status exercise-motion-sr-only" data-motion-status role="status" aria-live="polite"></p>
+  </figure>`;
 }
 
 const exerciseMotionEngine=(() => {
@@ -31,21 +42,31 @@ const exerciseMotionEngine=(() => {
   const add=(a,b)=>[a[0]+b[0],a[1]+b[1]];
   const vec=(angle,length)=>[Math.sin(angle*Math.PI/180)*length,Math.cos(angle*Math.PI/180)*length];
   const mix=(a,b,t)=>a+(b-a)*t;
-  function interpolate(a,b,t) {
-    if(Array.isArray(a)&&Array.isArray(b))return a.map((v,i)=>interpolate(v,b[i],t));
-    if(typeof a==='number'&&typeof b==='number')return mix(a,b,t);
+  const angularChannels=new Set(['lean','headAngle','elbowAngles','forearmAngles','upperLegAngles','lowerLegAngles','shoeAngles']);
+  const clampProgress=value=>Number.isFinite(Number(value))?Math.max(0,Math.min(1,Number(value))):0;
+  function interpolate(a,b,t,angular=false) {
+    if(Array.isArray(a)&&Array.isArray(b))return a.map((v,i)=>interpolate(v,b[i],t,angular));
+    if(typeof a==='number'&&typeof b==='number'){
+      if(t===0)return a;if(t===1)return b;
+      // Equivalent angles straddling +/-180 degrees must not spin a joint
+      // through the opposite side of the body between two sensible poses.
+      let delta=angular?((b-a+540)%360+360)%360-180:b-a;
+      if(angular&&delta===-180&&b-a>0)delta=180;
+      return a+delta*t;
+    }
     return a??b;
   }
   function currentPose(entry,t) {
+    if(entry.poses.length===1)return entry.poses[0];
     const position=t*(entry.poses.length-1),index=Math.min(Math.floor(position),entry.poses.length-2);
     const a=entry.poses[index],b=entry.poses[index+1],segment=position-index;
-    return Object.fromEntries([...new Set([...Object.keys(a),...Object.keys(b)])].map(key=>[key,['elbows','knees'].includes(key)?(a[key]??b[key]):interpolate(a[key]??0,b[key]??0,segment)]));
+    return Object.fromEntries([...new Set([...Object.keys(a),...Object.keys(b)])].map(key=>[key,['elbows','knees'].includes(key)?(segment===1?b[key]??a[key]:a[key]??b[key]):interpolate(a[key]??(typeof b[key]==='number'?0:b[key]),b[key]??(typeof a[key]==='number'?0:a[key]),segment,angularChannels.has(key))]));
   }
   /* Solve a two-segment chain from a fixed root towards a target. */
   function joint(root,target,length1,length2,bend=1) {
-    const delta=[target[0]-root[0],target[1]-root[1]],distance=Math.hypot(...delta)||.001;
-    const d=Math.min(length1+length2-.01,Math.max(Math.abs(length1-length2)+.01,distance));
-    const axis=delta.map(v=>v/distance),reach=axis.map((v,i)=>root[i]+v*d);
+    const delta=[target[0]-root[0],target[1]-root[1]],distance=Math.hypot(...delta);
+    const d=Math.min(length1+length2,Math.max(Math.abs(length1-length2),distance,.001));
+    const axis=distance>.000001?delta.map(v=>v/distance):[0,1],reach=axis.map((v,i)=>root[i]+v*d);
     const along=(length1*length1-length2*length2+d*d)/(2*d);
     const height=Math.sqrt(Math.max(0,length1*length1-along*along))*bend;
     return {mid:[root[0]+axis[0]*along-axis[1]*height,root[1]+axis[1]*along+axis[0]*height],end:reach};
@@ -63,13 +84,15 @@ const exerciseMotionEngine=(() => {
   }
   function geometry(entry,t) {
     const p=currentPose(entry,t),front=entry.view==='front',angle=p.lean||0;
-    const hip=p.shoulderAnchor?add(p.shoulderAnchor,vec(-angle,p.torso||66)):p.hip;
+    const hip=p.shoulderAnchor?add(p.shoulderAnchor,vec(-angle,p.torso||66)):p.bodyAnchor?add(p.bodyAnchor,vec(180-angle,p.bodyLength??entry.bodyLength??101.5)):p.hip;
     const shoulder=p.shoulderAnchor||add(hip,vec(180-angle,p.torso||66));
     const normal=[Math.cos(angle*Math.PI/180),Math.sin(angle*Math.PI/180)];
     const hips=[-1,1].map((sign,i)=>add(hip,front?normal.map(x=>x*12*sign):[i*7-3,i?-1:-3]));
     const shoulders=[-1,1].map((sign,i)=>add(shoulder,front?normal.map(x=>x*19*sign):[i*7-3,i?-1:-3]));
+    const targets={hands:[],feet:[]};
     const arms=shoulders.map((root,i)=>{
       if(p.elbowAngles&&p.elbowAngles[i]!==null){const mid=add(root,vec(p.elbowAngles[i],36));return {mid,end:add(mid,vec(p.forearmAngles[i],35))};}
+      targets.hands[i]=p.hands[i];
       return joint(root,p.hands[i],36,35,p.elbows?.[i]??(front?(i?-1:1):-1));
     });
     const [thighLength,shinLength]=entry.legLengths||[52,50];
@@ -83,6 +106,7 @@ const exerciseMotionEngine=(() => {
         // Keep the forefoot fixed while the ankle follows the shoe's rotation.
         target=[baseline[0]+flip*(27-(27*Math.cos(angle)-8*Math.sin(angle))),baseline[1]+8-(27*Math.sin(angle)+8*Math.cos(angle))];
       }
+      targets.feet[i]=target;
       return joint(root,target,thighLength,shinLength,p.knees?.[i]??(front?(i?-1:1):-1));
     });
     // A clamshell rotates the upper leg away from the viewer; project the knee's
@@ -91,7 +115,17 @@ const exerciseMotionEngine=(() => {
       const closed=legs[1].mid,open=joint(hips[1],p.feet[1],thighLength,shinLength,-1).mid;
       legs[1].mid=[mix(closed[0],open[0],p.topKneeOpen),mix(closed[1],open[1],p.topKneeOpen)];
     }
-    return {p,hip,shoulder,hips,shoulders,arms,legs,front,normal};
+    // In a reverse clamshell the hip rotates while the knee stays bent. A
+    // projected ellipse foreshortens the shin instead of depicting knee
+    // extension; the underlying limb length is unchanged in three dimensions.
+    if(p.topFootOpen&&legs[1]){
+      const knee=legs[1].mid,q=legs[1].end.map((value,i)=>value-knee[i]);
+      const angle=Math.max(0,Math.min(1,p.topFootOpen))*Math.PI/2;
+      const scale=Math.max(0,Math.min(1,entry.footRotationScale??.55));
+      const direction=entry.footRotationDirection??-1;
+      legs[1].end=[knee[0]+q[0]*Math.cos(angle)-q[1]*Math.sin(angle)*scale*direction,knee[1]+q[1]*Math.cos(angle)+q[0]*Math.sin(angle)*scale*direction];
+    }
+    return {p,hip,shoulder,hips,shoulders,arms,legs,front,normal,targets};
   }
   function equipment(entry,g) {
     let html='';
@@ -103,7 +137,7 @@ const exerciseMotionEngine=(() => {
       html+=`<path d="M328 94v76" stroke="${sage}" stroke-width="9" stroke-linecap="round"/><circle cx="324" cy="136" r="6" fill="${ink}"/>`;
       g.arms.forEach(a=>{html+=line(a.end,[325,136],'#a46c42',3);});
     }
-    return html+(typeof extraExerciseEquipment==='function'?extraExerciseEquipment(entry,g):'');
+    return html+(typeof extraExerciseEquipment==='function'?extraExerciseEquipment(entry,g):'')+(typeof expandedExerciseEquipment==='function'?expandedExerciseEquipment(entry,g):'');
   }
   function figure(entry,t) {
     const c=styles[entry.variant],g=geometry(entry,t),{p,hip,shoulder,hips,shoulders,arms,legs,front,normal}=g;
@@ -132,14 +166,39 @@ const exerciseMotionEngine=(() => {
     if(entry.weights==='near')html+=weight(arms[1].end,entry.grip);
     if(entry.weights==='centre')html+=weight([(arms[0].end[0]+arms[1].end[0])/2,(arms[0].end[1]+arms[1].end[1])/2],'hammer');
     if(typeof extraExerciseForeground==='function')html+=extraExerciseForeground(entry,g);
+    if(typeof expandedExerciseForeground==='function')html+=expandedExerciseForeground(entry,g);
     if(entry.hold)html+=`<circle cx="324" cy="121" r="${n(19+t*6)}" fill="none" stroke="${sage}" stroke-width="1.5" opacity=".7"/><circle cx="324" cy="121" r="4" fill="${sage}"/>`;
     return html;
   }
   function illustration(key,progress=0) {
     const entry=Object.hasOwn(exerciseMotionCatalog,key)?exerciseMotionCatalog[key]:null;if(!entry)return '';
-    const t=Number.isFinite(Number(progress))?Math.max(0,Math.min(1,Number(progress))):0;
+    const t=clampProgress(progress);
     const number=String(Object.keys(exerciseMotionCatalog).indexOf(key)+1).padStart(2,'0');
     return `<svg class="exercise-motion-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 320" role="img" aria-label="${escape(entry.title)}: illustrated movement guide" focusable="false"><rect width="400" height="320" rx="16" fill="#e8eddd"/><path d="M0 214Q150 151 400 232V320H0Z" fill="#dce4ca"/><circle cx="313" cy="75" r="40" fill="${lime}" opacity=".55"/><path d="M29 243Q183 126 371 205M31 259Q188 146 372 222" fill="none" stroke="#f7f7e9" stroke-width="1.2" opacity=".7"/><text x="22" y="29" fill="#536548" font-family="Arial,sans-serif" font-size="10" font-weight="700" letter-spacing="1.8">FORM &amp; FIRE / ${number}</text><text x="378" y="29" text-anchor="end" fill="#536548" font-family="Arial,sans-serif" font-size="9">${escape(entry.viewLabel||(entry.view==='front'?'Front view':'Side view'))}</text><path d="M46 285H354" stroke="#83966d" stroke-width="2" stroke-linecap="round"/>${entry.mat?`<path d="M63 273H334L359 290H38Z" fill="#7d916d"/><path d="M63 276H333" stroke="#a7b891" stroke-width="2"/>`:''}<ellipse cx="211" cy="286" rx="99" ry="6" fill="#536548" opacity=".12"/><g data-motion-figure="">${figure(entry,t)}</g><text x="200" y="309" text-anchor="middle" fill="#425637" font-family="Arial,sans-serif" font-size="10.5">${escape(entry.cue)}</text></svg>`;
+  }
+  function poseSteps(entry) {
+    const count=entry.poses.length,phases=entry.phases||[];
+    return entry.poses.map((_,index)=>{
+      const label=entry.poseLabels?.[index]||(index===0?(entry.hold?'Setup':'Start'):index===count-1?(entry.hold?'Hold':'Finish'):count===3?'Midpoint':`Pose ${index+1}`);
+      // Older entries have only start/end copy. Never substitute the end cue
+      // for an unlabelled intermediate position in a longer sequence.
+      const cue=phases.length===count?phases[index]:index===0?phases[0]:index===count-1?phases.at(-1):'Move smoothly between the shown positions.';
+      return {label,cue:cue||entry.cue||'Move with control.',progress:count>1?index/(count-1):0};
+    });
+  }
+  function timeAtProgress(entry,progress) {
+    if(!entry.cycle)return Math.acos(1-2*progress)*entry.duration/(2*Math.PI);
+    const segments=Math.max(1,entry.poses.length-1),position=progress*segments;
+    const segment=Math.min(Math.floor(position),segments-1),fraction=position-segment;
+    return (segment+Math.acos(1-2*fraction)/Math.PI)/segments*entry.duration;
+  }
+  function progressAtTime(entry,elapsed) {
+    if(!entry.cycle)return (1-Math.cos((elapsed/entry.duration)*Math.PI*2))/2;
+    // A closed alternating sequence already includes both sides and resets.
+    // Play it forwards once; ping-pong would repeat a side at each boundary.
+    const segments=Math.max(1,entry.poses.length-1),position=((elapsed%entry.duration)/entry.duration)*segments;
+    const segment=Math.floor(position),fraction=position-segment;
+    return (segment+(1-Math.cos(fraction*Math.PI))/2)/segments;
   }
   const states=new WeakMap(),playing=new Map();
   let frameId=0,observer=null,reduced=null;
@@ -152,10 +211,18 @@ const exerciseMotionEngine=(() => {
   function draw(element,s) {
     const entry=exerciseMotionCatalog[element.dataset.exerciseMotion];if(!entry)return;
     const art=element.querySelector('[data-motion-figure]');if(art)art.innerHTML=figure(entry,s.progress);
-    const phase=s.progress>=.5?1:0;
+    const poses=poseSteps(entry),phase=Math.round(s.progress*(poses.length-1));
+    const returning=s.playing&&!entry.hold&&!entry.cycle&&(s.elapsed%entry.duration)>entry.duration/2;
+    const instruction=returning?(entry.returnPhases?.[phase]||entry.returnCue||'Return to the starting position with control.'):poses[phase].cue;
     const cue=element.querySelector('[data-motion-cue]'),step=element.querySelector('[data-motion-step]');
-    if(cue&&cue.textContent!==entry.phases[phase])cue.textContent=entry.phases[phase];
-    if(step)step.textContent=`0${phase+1} / 02`;
+    if(cue&&cue.textContent!==instruction)cue.textContent=instruction;
+    if(step)step.textContent=`${String(phase+1).padStart(2,'0')} / ${String(poses.length).padStart(2,'0')}`;
+    const direction=element.querySelector('[data-motion-direction]');
+    if(direction)direction.textContent=entry.hold?(s.playing?'Hold · breathe':poses[phase].label):s.playing?(entry.cycle?'In sequence':returning?'Returning':'Moving out'):'Still pose';
+    if(typeof element.querySelectorAll==='function')for(const button of element.querySelectorAll('[data-motion-action="pose"]')){
+      const selected=Number(button.dataset.motionPose)===phase;
+      button.setAttribute('aria-pressed',String(selected));
+    }
     const bar=element.querySelector('[data-motion-progress]');if(bar)bar.style.width=`${n(s.progress*100)}%`;
     const scrub=element.querySelector('[data-motion-scrub]');
     if(scrub){scrub.value=String(Math.round(s.progress*100));scrub.setAttribute('aria-valuetext',Math.round(s.progress*100)+'% through the movement');}
@@ -180,6 +247,9 @@ const exerciseMotionEngine=(() => {
   function pause(element,message='') {
     const s=state(element);s.playing=false;s.last=0;playing.delete(element);observer?.unobserve(element);buttonState(element,false);
     if(message)tell(element,message);
+    const entry=exerciseMotionCatalog[element.dataset.exerciseMotion],poses=entry?poseSteps(entry):[];
+    const direction=element.querySelector('[data-motion-direction]');if(direction)direction.textContent=entry?.hold?(poses[s.phase]?.label||'Hold'):'Still pose';
+    const cue=element.querySelector('[data-motion-cue]');if(cue&&poses[s.phase])cue.textContent=poses[s.phase].cue;
     if(!playing.size&&frameId&&typeof cancelAnimationFrame==='function'){cancelAnimationFrame(frameId);frameId=0;}
   }
   function tick(now) {
@@ -192,14 +262,14 @@ const exerciseMotionEngine=(() => {
       if(s.last)s.elapsed+=Math.min(now-s.last,80)*s.speed;
       s.last=now;
       // Cosine easing gives a deliberate turn at each pose without a jump cut.
-      s.progress=(1-Math.cos((s.elapsed/entry.duration)*Math.PI*2))/2;
+      s.progress=progressAtTime(entry,s.elapsed);
       draw(element,s);
     }
     if(playing.size&&typeof requestAnimationFrame==='function')frameId=requestAnimationFrame(tick);
   }
   function reducedNote(element,isReduced) {
     const note=element.querySelector('.exercise-motion-note');
-    if(note)note.textContent=isReduced?'Reduced motion is on. Use Next pose to explore the still illustrations.':'Illustrated example. Follow Alex’s written cues and demonstration video.';
+    if(note)note.textContent=isReduced?'Reduced motion is on. Choose a pose, use Next pose or move the slider to explore the still illustrations.':'Illustrated example. Follow Alex’s written cues and demonstration video.';
   }
   function play(element) {
     const s=state(element);
@@ -213,18 +283,26 @@ const exerciseMotionEngine=(() => {
     if(!frameId)frameId=requestAnimationFrame(tick);
   }
   function next(element) {
-    pause(element);
     const s=state(element),entry=exerciseMotionCatalog[element.dataset.exerciseMotion];if(!entry)return;
-    s.progress=s.progress<.5?1:0;s.elapsed=s.progress*entry.duration/2;draw(element,s);
-    tell(element,`Pose ${s.progress+1} of 2. ${entry.phases[s.progress]}`);
+    const count=entry.poses.length,current=Math.round(s.progress*(count-1));
+    showPose(element,(current+1)%count);
+  }
+  function showPose(element,index) {
+    const entry=exerciseMotionCatalog[element.dataset.exerciseMotion];if(!entry)return;
+    const poses=poseSteps(entry);
+    if(!Number.isInteger(index)||index<0||index>=poses.length)return;
+    pause(element);
+    const s=state(element),pose=poses[index];s.progress=pose.progress;
+    s.elapsed=timeAtProgress(entry,s.progress);draw(element,s);
+    tell(element,`Pose ${index+1} of ${poses.length}. ${pose.label}. ${pose.cue}`);
   }
   function seek(element,value) {
     const entry=exerciseMotionCatalog[element.dataset.exerciseMotion];if(!entry)return;
     const parsed=Number(value);if(!Number.isFinite(parsed))return;
     pause(element);
     const s=state(element);s.progress=Math.max(0,Math.min(1,parsed/100));
-    s.elapsed=Math.acos(1-2*s.progress)*entry.duration/(2*Math.PI);
-    draw(element,s);tell(element,Math.round(s.progress*100)+'% through the movement. '+entry.phases[s.phase]);
+    s.elapsed=timeAtProgress(entry,s.progress);
+    draw(element,s);tell(element,Math.round(s.progress*100)+'% through the movement. '+poseSteps(entry)[s.phase].cue);
   }
   function init() {
     if(typeof document==='undefined'||typeof document.addEventListener!=='function')return;
@@ -235,6 +313,7 @@ const exerciseMotionEngine=(() => {
       const element=button.closest('[data-exercise-motion]');if(!element)return;
       if(button.dataset.motionAction==='play')play(element);
       if(button.dataset.motionAction==='next')next(element);
+      if(button.dataset.motionAction==='pose')showPose(element,Number(button.dataset.motionPose));
     });
     document.addEventListener('change',event=>{
       const input=event.target?.closest?.('[data-motion-speed]');if(!input)return;
@@ -254,5 +333,11 @@ const exerciseMotionEngine=(() => {
     else if(typeof reduced?.addListener==='function')reduced.addListener(reducedChange);
   }
   init();
-  return {escape,illustration};
+  // Shared with catalogue checks: expose solved joints and intended contact
+  // targets so unreachable supports cannot hide behind plausible SVG output.
+  function sample(key,progress=0) {
+    const entry=Object.hasOwn(exerciseMotionCatalog,key)?exerciseMotionCatalog[key]:null;
+    return entry?geometry(entry,clampProgress(progress)):null;
+  }
+  return {escape,illustration,sample,poseSteps};
 })();

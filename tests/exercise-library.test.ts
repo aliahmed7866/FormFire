@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { request } from 'node:http';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -10,14 +10,15 @@ import { openDb, id } from '../src/db.ts';
 import { digest } from '../src/auth.ts';
 import { animations, exerciseInput } from '../src/plan-library.ts';
 import { installStarterContent } from '../src/starter-content.ts';
-import { additionalStarterExercises, exerciseAnimationKeys, expandedStarterExercises } from '../src/exercise-catalog.ts';
+import { exerciseGuidance } from '../src/exercise-guidance.ts';
+import { additionalStarterExercises, exerciseAnimationKeys, expandedStarterExercises, movementExpansionExercises } from '../src/exercise-catalog.ts';
 
-test('All 40 exercise motions pass API and database validation; unrecognised keys fail both',()=>{
+test('All 52 exercise motions pass API and database validation; unrecognised keys fail both',()=>{
   const dir=mkdtempSync(join(tmpdir(),'ff-motion-keys-')),db=openDb(dir);
   try {
-    assert.equal(exerciseAnimationKeys.length,40);
-    assert.equal(new Set(exerciseAnimationKeys).size,40);
-    assert.equal((db.prepare('SELECT COUNT(*) n FROM exercises WHERE is_demo=1').get() as any).n,40);
+    assert.equal(exerciseAnimationKeys.length,52);
+    assert.equal(new Set(exerciseAnimationKeys).size,52);
+    assert.equal((db.prepare('SELECT COUNT(*) n FROM exercises WHERE is_demo=1').get() as any).n,52);
     assert.deepEqual(new Set(db.prepare('SELECT animation FROM exercises').all().map((e:any)=>e.animation)),new Set(exerciseAnimationKeys));
     assert.equal((db.prepare('SELECT COUNT(*) n FROM assignments').get() as any).n,0);
     const insert=db.prepare('INSERT INTO exercises(id,title,category,instructions,animation) VALUES(?,?,?,?,?)');
@@ -32,6 +33,80 @@ test('All 40 exercise motions pass API and database validation; unrecognised key
     assert.equal(db.prepare('PRAGMA foreign_keys').get()?.foreign_keys,1);
     assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
   } finally {db.close();rmSync(dir,{recursive:true,force:true});}
+});
+
+test('The twelve new movement references have matching source-specific guidance and neutral demo status',()=>{
+  assert.equal(movementExpansionExercises.length,12);
+  assert.equal(new Set(movementExpansionExercises.map(e=>e[5])).size,12);
+  for(const [eid,,category,equipment,instructions,key] of movementExpansionExercises){
+    const guidance=exerciseGuidance[key];
+    assert.equal(eid,'starter-'+key);
+    assert.ok(category.length>0&&equipment.length>0&&instructions.length>30);
+    assert.ok(exerciseAnimationKeys.includes(key));
+    assert.equal(guidance.checked_on,'2026-12-03');
+    assert.ok(guidance.sources.some(s=>!/mayoclinic/.test(s.url)),key+' needs its movement-specific reference');
+    assert.ok(guidance.sources.every(s=>s.url.startsWith('https://')));
+    assert.doesNotMatch(instructions,/certified|clinically proven|rehabilitation programme/i);
+  }
+  assert.match(exerciseGuidance['heel-slide'].setup,/both knees bent/);
+  assert.match(exerciseGuidance['reverse-clamshell'].setup,/knees bent and together/);
+  assert.match(exerciseGuidance['single-leg-bridge'].setup,/both hands/);
+  assert.match(exerciseGuidance['straight-leg-raise'].setup,/elbows under shoulders/);
+});
+
+test('The 40-motion v20 upgrade preserves edits, deleted examples, colliding IDs and assigned snapshots',()=>{
+  const dir=mkdtempSync(join(tmpdir(),'ff-motion-v20-upgrade-'));
+  let db:DatabaseSync|undefined;
+  try{
+    const previous=new DatabaseSync(join(dir,'form-fire.sqlite'));
+    previous.exec('PRAGMA foreign_keys=ON; CREATE TABLE migrations(version INTEGER PRIMARY KEY)');
+    const files=readdirSync(new URL('../migrations/',import.meta.url)).filter(file=>/^\d+_.*\.sql$/.test(file)&&Number(file.split('_')[0])<=20).sort();
+    assert.equal(files.length,20);
+    for(const file of files){
+      previous.exec(readFileSync(new URL('../migrations/'+file,import.meta.url),'utf8'));
+      previous.prepare('INSERT INTO migrations VALUES(?)').run(Number(file.split('_')[0]));
+    }
+    for(const pack of ['plan-library-v1','exercise-motions-v2','exercise-expansion-v3']) previous.prepare('INSERT INTO content_packs(id,installed_at) VALUES(?,?)').run(pack,'2026-11-19 12:34:56');
+    const insert=previous.prepare('INSERT INTO exercises(id,title,category,equipment,instructions,animation,is_demo) VALUES(?,?,?,?,?,?,1)');
+    for(const [eid,animation] of [['starter-squat','squat'],['starter-push','wall-push'],['starter-hinge','hinge'],['starter-row','row']]) insert.run(eid,'Original '+eid,'Original category','Original equipment','Original cues',animation);
+    for(const exercise of [...additionalStarterExercises,...expandedStarterExercises]) insert.run(...exercise);
+    previous.prepare('DELETE FROM exercises WHERE id IN (?,?)').run('starter-dead-bug','starter-donkey-kick');
+    previous.prepare('UPDATE exercises SET title=?,category=?,equipment=?,instructions=?,video_url=?,video_caption=?,is_demo=0,archived=1,version=15,updated_at=? WHERE id=?').run('Alex’s reviewed cable pull','Personal category','Personal equipment','Personal cues','https://videos.example.org/personal.mp4','Personal video caption','2026-11-29 12:30:00','starter-band-row');
+    previous.prepare('INSERT INTO exercises(id,title,category,equipment,instructions,video_url,video_caption,animation,is_demo,archived,version,updated_at) VALUES(?,?,?,?,?,?,?,?,0,1,4,?)').run('starter-heel-slide','Existing owner movement','Personal category','Personal equipment','Owner-approved instructions','https://videos.example.org/owner.mp4','Owner caption','hinge','2026-12-01 09:10:11');
+    const before=previous.prepare('SELECT * FROM exercises ORDER BY id').all() as any[];
+    const packs=previous.prepare('SELECT * FROM content_packs ORDER BY id').all() as any[];
+    const snapshot=JSON.stringify({is_demo:false,workouts:[{name:'Existing session',day:'Monday',exercises:[{exercise_id:'starter-band-row',sets:2,reps:'8',exercise:{title:'Previously published row',instructions:'Previously approved cues',animation:'band-row',version:3}}]}]});
+    previous.prepare('INSERT INTO users(id,email,name,password) VALUES(?,?,?,?)').run('motion-client-v20','motion-v20@example.test','Fictional test client','unused');
+    previous.prepare('INSERT INTO services(id,title,kind,description,inclusions) VALUES(?,?,?,?,?)').run('motion-service-v20','Existing service','train','Existing','Existing');
+    previous.prepare('INSERT INTO requests(id,user_id,service_id,kind,details,idempotency_key) VALUES(?,?,?,?,?,?)').run('motion-request-v20','motion-client-v20','motion-service-v20','coaching','{}','motion-key-v20');
+    previous.prepare('INSERT INTO templates(id,title,kind,content) VALUES(?,?,?,?)').run('motion-template-v20','Existing plan','training','{}');
+    previous.prepare('INSERT INTO assignments(id,user_id,request_id,template_id,template_version,version,title,kind,snapshot) VALUES(?,?,?,?,1,1,?,?,?)').run('motion-assignment-v20','motion-client-v20','motion-request-v20','motion-template-v20','Existing assignment','training',snapshot);
+    const assignment=previous.prepare('SELECT * FROM assignments WHERE id=?').get('motion-assignment-v20');
+    previous.close();
+
+    db=openDb(dir);
+    assert.equal(db.prepare('SELECT COUNT(*) n FROM exercises').get()?.n,50);
+    assert.equal(db.prepare('SELECT MAX(version) n FROM migrations').get()?.n,21);
+    for(const row of before) assert.deepEqual(db.prepare('SELECT * FROM exercises WHERE id=?').get(row.id),row);
+    for(const pack of packs) assert.deepEqual(db.prepare('SELECT * FROM content_packs WHERE id=?').get(pack.id),pack);
+    for(const key of ['starter-dead-bug','starter-donkey-kick']) assert.equal(db.prepare('SELECT id FROM exercises WHERE id=?').get(key),undefined);
+    for(const [eid,title,category,equipment,instructions,animation] of movementExpansionExercises){
+      if(eid==='starter-heel-slide') continue;
+      assert.deepEqual(db.prepare('SELECT title,category,equipment,instructions,animation,is_demo,archived,version FROM exercises WHERE id=?').get(eid),Object.assign(Object.create(null),{title,category,equipment,instructions,animation,is_demo:1,archived:0,version:1}));
+    }
+    assert.deepEqual(db.prepare('SELECT * FROM assignments WHERE id=?').get('motion-assignment-v20'),assignment);
+    const marker=db.prepare('SELECT * FROM content_packs WHERE id=?').get('exercise-motion-expansion-v4');
+    assert.ok(marker);
+    db.prepare('DELETE FROM exercises WHERE id=?').run('starter-knee-push-up');
+    db.prepare('UPDATE exercises SET instructions=?,version=9,is_demo=0 WHERE id=?').run('Alex’s tailored seated march','starter-seated-march');
+    const after= db.prepare('SELECT * FROM exercises ORDER BY id').all();
+    installStarterContent(db);
+    db.close();db=openDb(dir);
+    assert.deepEqual(db.prepare('SELECT * FROM exercises ORDER BY id').all(),after);
+    assert.deepEqual(db.prepare('SELECT * FROM content_packs WHERE id=?').get('exercise-motion-expansion-v4'),marker);
+    assert.deepEqual(db.prepare('SELECT * FROM assignments WHERE id=?').get('motion-assignment-v20'),assignment);
+    assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
+  } finally{db?.close();rmSync(dir,{recursive:true,force:true});}
 });
 
 test('Upgrading a v4 library and rerunning seeds preserve edits, flags, versions and removals',()=>{
@@ -58,10 +133,10 @@ test('Upgrading a v4 library and rerunning seeds preserve edits, flags, versions
     previous.prepare('INSERT INTO assignments(id,user_id,request_id,template_id,template_version,version,title,kind,snapshot) VALUES(?,?,?,?,1,1,?,?,?)').run('original-assignment','original-client','original-request','original-template','Original plan','training',previousSnapshot);
     previous.close();
     db=openDb(dir);
-    assert.equal((db.prepare('SELECT COUNT(*) n FROM exercises').get() as any).n,40);
+    assert.equal((db.prepare('SELECT COUNT(*) n FROM exercises').get() as any).n,52);
     for(const row of before as any[]) assert.deepEqual(db.prepare('SELECT * FROM exercises WHERE id=?').get(row.id),row);
-    assert.equal((db.prepare('SELECT COUNT(*) n FROM exercises WHERE is_demo=1').get() as any).n,35);
-    assert.equal((db.prepare('SELECT COUNT(*) n FROM migrations').get() as any).n,20);
+    assert.equal((db.prepare('SELECT COUNT(*) n FROM exercises WHERE is_demo=1').get() as any).n,47);
+    assert.equal((db.prepare('SELECT COUNT(*) n FROM migrations').get() as any).n,21);
     assert.equal(db.prepare('SELECT user_id FROM google_identities WHERE subject=?').get('existing-google-subject')?.user_id,'original-client');
     assert.equal((db.prepare('SELECT COUNT(*) n FROM assignments').get() as any).n,1);
     assert.equal(db.prepare('SELECT snapshot FROM assignments WHERE id=?').get('original-assignment')?.snapshot,previousSnapshot);
@@ -110,11 +185,11 @@ test('Upgrading the 24-motion v5 library preserves all existing fields, old pack
     previous.close();
 
     db=openDb(dir);
-    assert.equal(db.prepare('SELECT COUNT(*) n FROM exercises').get()?.n,38);
-    assert.equal(db.prepare('SELECT COUNT(*) n FROM migrations').get()?.n,20);
+    assert.equal(db.prepare('SELECT COUNT(*) n FROM exercises').get()?.n,50);
+    assert.equal(db.prepare('SELECT COUNT(*) n FROM migrations').get()?.n,21);
     for(const row of before) assert.deepEqual(db.prepare('SELECT * FROM exercises WHERE id=?').get(row.id),row);
     for(const row of oldPacks) assert.deepEqual(db.prepare('SELECT * FROM content_packs WHERE id=?').get(row.id),row);
-    assert.equal(db.prepare('SELECT COUNT(*) n FROM content_packs').get()?.n,6);
+    assert.equal(db.prepare('SELECT COUNT(*) n FROM content_packs').get()?.n,7);
     assert.equal(db.prepare('SELECT id FROM exercises WHERE id=?').get('starter-push'),undefined);
     assert.equal(db.prepare('SELECT id FROM exercises WHERE id=?').get('starter-dead-bug'),undefined);
     for(const [eid,title,category,equipment,instructions,animation] of expandedStarterExercises) {
@@ -157,7 +232,7 @@ test('Expanded motion publication retains the assigned copy and keeps client acc
     });
   }
   try {
-    const exercise={title:'Alex reviewed bench press',category:'Chest',equipment:'Two dumbbells and stable bench',instructions:'Reviewed original cues',animation:'bench-press',video_url:'https://videos.example.org/bench-press.mp4',video_caption:'Alex demonstrates the movement.',is_demo:false};
+    const exercise={title:'Alex reviewed seated cable row',category:'Back',equipment:'Seated cable row machine',instructions:'Reviewed original cues',animation:'seated-cable-row',video_url:'https://videos.example.org/seated-row.mp4',video_caption:'Alex demonstrates the movement.',is_demo:false};
     const countBefore=app.db.prepare('SELECT COUNT(*) n FROM exercises').get()?.n;
     assert.equal((await call(client,'/admin/exercises','POST',exercise)).status,403);
     assert.equal((await call('', '/admin/exercises','POST',exercise)).status,401);
@@ -171,7 +246,7 @@ test('Expanded motion publication retains the assigned copy and keeps client acc
     const published=await publish();assert.equal(published.status,201);
     const path='/assignments/'+published.data.id;
     const assigned=(await call(client,path)).data;
-    assert.equal(assigned.snapshot.workouts[0].exercises[0].exercise.animation,'bench-press');
+    assert.equal(assigned.snapshot.workouts[0].exercises[0].exercise.animation,'seated-cable-row');
     assert.equal(assigned.snapshot.workouts[0].exercises[0].exercise.version,1);
     assert.equal(assigned.snapshot.is_demo,false);
     assert.equal((await call(other,path)).status,404);

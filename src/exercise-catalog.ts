@@ -12,7 +12,27 @@ export const exerciseAnimationKeys = [
   'incline-push-up', 'bench-press', 'lat-pulldown', 'front-raise',
   'concentration-curl', 'lying-triceps-extension', 'side-plank', 'mountain-climber',
   'bodyweight-squat', 'goblet-squat', 'split-squat', 'step-up', 'standing-leg-curl',
-  'donkey-kick', 'sumo-squat', 'single-leg-calf-raise'
+  'donkey-kick', 'sumo-squat', 'single-leg-calf-raise',
+  'knee-push-up', 'seated-cable-row', 'seated-biceps-curl', 'seated-knee-extension',
+  'standing-hip-extension', 'side-lying-leg-raise', 'single-leg-bridge', 'heel-slide',
+  'seated-march', 'supported-mini-squat', 'reverse-clamshell', 'straight-leg-raise'
+] as const;
+
+// A new, separately tracked pack. Original movement descriptions draw on the
+// references in exercise-guidance.ts; no rehabilitation dosage is prescribed.
+export const movementExpansionExercises = [
+  ['starter-knee-push-up', 'Knees-down press-up', 'Chest', 'Exercise mat', 'Place your hands just wider than your shoulders with knees supported on a mat. Keep a steady line from your knees through your hips to your head as you lower your chest between your hands, then press back up. Move your hips and chest together; choose a comfortable depth with Alex.', 'knee-push-up'],
+  ['starter-seated-cable-row', 'Seated cable row', 'Back', 'Seated cable row machine with foot supports', 'Sit tall with feet on the machine supports and knees softly bent. Hold the handle with arms extended, then draw it towards your abdomen while keeping your torso still and elbows near your sides. Let your arms extend again with control. Ask Alex to help set the machine and load.', 'seated-cable-row'],
+  ['starter-seated-biceps-curl', 'Seated dumbbell biceps curl', 'Biceps', 'Two light dumbbells and a stable chair', 'Sit upright on a stable chair with feet flat on the floor and arms by your sides, palms facing forwards. Bend your elbows to bring the weights towards your shoulders, then lower slowly. Keep your upper arms still and avoid swinging your body.', 'seated-biceps-curl'],
+  ['starter-seated-knee-extension', 'Seated knee extension', 'Legs', 'A stable chair', 'Sit upright with thighs supported and feet on the floor. Slowly straighten one knee to lift your foot forwards without lifting your thigh off the chair. Lower the foot with control, then repeat on the other side. Use a comfortable range without forcing the knee.', 'seated-knee-extension'],
+  ['starter-standing-hip-extension', 'Supported standing hip extension', 'Glutes', 'A stable chair or fixed support', 'Stand upright and hold a stable support. Move one straight leg a short distance backwards while keeping your pelvis facing forwards and trunk still. Return the foot slowly and repeat on the other side. Stop before your lower back arches or your body tips forwards.', 'standing-hip-extension'],
+  ['starter-side-lying-leg-raise', 'Side-lying leg raise', 'Glutes', 'Exercise mat', 'Lie on your side with your head supported, hips stacked and top leg straight. Lift the top leg a comfortable distance upwards without rolling your pelvis or turning the toes towards the ceiling. Lower slowly and repeat on the other side. Keep the movement small enough to stay steady.', 'side-lying-leg-raise'],
+  ['starter-single-leg-bridge', 'Single-leg bridge with knee held', 'Glutes', 'Exercise mat', 'Lie on your back with one foot planted and the other knee drawn towards your chest, held gently with your hands. Press through the planted foot to lift your hips while keeping your pelvis level, then lower slowly. Use a comfortable lift without arching your back and repeat on the other side.', 'single-leg-bridge'],
+  ['starter-heel-slide', 'Supine heel slide', 'Legs', 'Exercise mat and a surface that allows a smooth heel slide', 'Lie on your back with knees bent and feet on the surface. Keeping one heel in contact, slide it away to lengthen that leg, then slide it back. Keep the other foot planted and your pelvis still. Repeat on the other side using a comfortable range.', 'heel-slide'],
+  ['starter-seated-march', 'Seated march', 'Legs', 'A stable chair', 'Sit upright with feet flat on the floor, holding the sides of the chair if helpful. Lift one bent knee a comfortable distance without leaning backwards, then lower that foot. Repeat with the other knee at a steady pace. Keep breathing and choose a small, controlled lift.', 'seated-march'],
+  ['starter-supported-mini-squat', 'Supported mini squat', 'Legs', 'A stable chair or fixed support', 'Stand with feet about hip-width apart and hold a stable support. Bend your knees a little while keeping your back steady and heels down, then stand smoothly. Let your knees follow your toes. This is a shallow squat; choose a comfortable range with Alex.', 'supported-mini-squat'],
+  ['starter-reverse-clamshell', 'Reverse clamshell', 'Glutes', 'Exercise mat', 'Lie on your side with hips and knees bent and your head supported. Keep your knees together and pelvis still as you lift the top foot away from the lower foot, then lower slowly. Use a small, comfortable range and repeat on the other side without rolling backwards.', 'reverse-clamshell'],
+  ['starter-straight-leg-raise', 'Supported straight-leg raise', 'Legs', 'Exercise mat', 'Sit on the mat with your upper body supported on elbows beneath your shoulders. Keep one knee bent with that foot planted and the other leg straight. Tighten the front of the straight thigh and lift that leg a small, comfortable distance. Lower slowly without bending the working knee or arching your back, then repeat on the other side.', 'straight-leg-raise']
 ] as const;
 
 // A separate content pack adds new examples without replacing earlier records.

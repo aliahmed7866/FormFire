@@ -1,8 +1,27 @@
 // Original coaching notes. Sources support the general technique principles;
 // they do not certify these illustrations or an individual's exercise selection.
-export const exerciseGuidanceReviewedOn='2026-11-19';
+export const exerciseGuidanceReviewedOn='2026-12-03';
 const generalSource={title:'Mayo Clinic: strength technique and breathing',url:'https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/strength-training/art-20046031'};
 const homeSource={title:'NHS: home strength exercises',url:'https://www.nhs.uk/live-well/exercise/strength-exercises/'};
+// Exercise-specific references support the selected movement variant only.
+// Rehabilitation schedules, ankle weights and clinical progression are not imported.
+const sittingSource={title:'NHS: sitting exercises',url:'https://www.nhs.uk/live-well/exercise/sitting-exercises/'};
+const kneeSource={title:'AAOS: knee exercise movement references',url:'https://www.orthoinfo.org/bodypart/kneelower-leg/knee-conditioning-program/'};
+const hipSource={title:'AAOS: hip exercise movement references',url:'https://www.orthoinfo.org/bodypart/hip-thigh/hip-conditioning-program/'};
+const expansionSources:Record<string,{title:string;url:string}[]>={
+ 'knee-push-up':[{title:'ACE: bent-knee push-up',url:'https://www.acefitness.org/resources/everyone/exercise-library/13/bent-knee-push-up/'}],
+ 'seated-cable-row':[{title:'ACE: seated cable row',url:'https://www.acefitness.org/resources/everyone/exercise-library/48/seated-row/'}],
+ 'seated-biceps-curl':[homeSource],
+ 'seated-knee-extension':[kneeSource],
+ 'standing-hip-extension':[homeSource],
+ 'side-lying-leg-raise':[hipSource],
+ 'single-leg-bridge':[{title:'ACE: single-leg bridge progression',url:'https://www.acefitness.org/resources/everyone/exercise-library/145/glute-bridge-single-leg-progression/'}],
+ 'heel-slide':[{title:'NHS Fife: heel-slide movement reference',url:'https://www.nhsfife.org/services/all-services/patient-advice/stage-two-exercises-for-your-tummy-muscles/'}],
+ 'seated-march':[sittingSource],
+ 'supported-mini-squat':[homeSource],
+ 'reverse-clamshell':[hipSource],
+ 'straight-leg-raise':[kneeSource]
+};
 const rows=[
  ['wall-push','Push','Set hands around chest height on a solid wall; move feet back only as far as you can keep a steady body line.','Avoid dropping your hips or reaching your chin forwards.','Stand closer to the wall.','reps'],
  ['incline-push-up','Push','Use a fixed surface that cannot tip or slide; lower your chest between your hands with your trunk steady.','Avoid using an unstable chair or letting the lower back sag.','Use a higher secure surface or a wall.','reps'],
@@ -43,14 +62,26 @@ const rows=[
  ['standing-leg-curl','Knee flexion','Hold stable support; bend one knee to bring the heel behind you without moving the thigh forwards.','Avoid swinging the leg or arching the lower back.','Use a smaller movement without resistance.','each side'],
  ['calf-raise','Ankle extension','Hold stable support; rise onto the balls of both feet and lower slowly.','Avoid bouncing or rolling ankles outwards.','Use a smaller lift or a seated calf raise.','reps'],
  ['seated-calf-raise','Ankle extension','Sit on a stable chair with feet planted; raise and lower heels while keeping the forefeet down.','Avoid bouncing or placing loose weights where they can roll off.','Practise without added weight.','reps'],
- ['single-leg-calf-raise','Ankle extension','Hold stable support and stand on one foot; raise the heel and lower with control.','Avoid losing balance or rolling the ankle outwards.','Use both feet for a supported calf raise.','each side']
+ ['single-leg-calf-raise','Ankle extension','Hold stable support and stand on one foot; raise the heel and lower with control.','Avoid losing balance or rolling the ankle outwards.','Use both feet for a supported calf raise.','each side'],
+ ['knee-push-up','Push','Support knees on a mat and keep head, hips and knees in one line as the elbows bend and straighten.','Avoid folding at the hips, flaring elbows straight out or letting the lower back sag.','Use a wall or a higher secure surface.','reps'],
+ ['seated-cable-row','Pull','Sit upright on the machine with feet supported; draw the handle towards the abdomen with elbows beside the trunk.','Avoid leaning backwards to pull, shrugging or letting the weight stack drop.','Reduce the load and ask Alex to check the seat and foot supports.','reps'],
+ ['seated-biceps-curl','Elbow flexion','Sit on a stable chair with feet flat; keep upper arms at your sides as the forearms lift and lower.','Avoid rocking the torso, moving the elbows forwards or bending the wrists.','Use lighter weights or practise the movement without weights.','reps'],
+ ['seated-knee-extension','Knee extension','Sit with thighs supported; straighten one knee while keeping its thigh still, then lower with control.','Avoid swinging the whole leg, lifting the thigh or forcing a painful range.','Use a smaller comfortable range without added resistance.','each side'],
+ ['standing-hip-extension','Hip extension','Hold fixed support; move one straight leg a short distance backwards while keeping the pelvis and trunk still.','Avoid arching the lower back, leaning forwards or turning the pelvis.','Use a smaller lift with both hands supported.','each side'],
+ ['side-lying-leg-raise','Hip abduction','Lie with head supported and hips stacked, lower leg bent and top leg straight; lift the top leg without rolling.','Avoid turning the toes towards the ceiling or rolling the pelvis backwards.','Use a smaller lift without resistance.','each side'],
+ ['single-leg-bridge','Hip extension','Plant one foot and gently hold the other knee towards your chest with both hands; lift the pelvis without losing shoulder contact.','Avoid twisting the pelvis, pushing into a back arch or pulling hard on the held knee.','Use a two-leg bridge or a smaller lift.','each side'],
+ ['heel-slide','Knee movement','Start on your back with both knees bent; slide one heel away and back while keeping it on the surface.','Avoid hovering the heel, arching the lower back or moving the planted foot.','Shorten the slide and use a smooth, comfortable surface.','each side'],
+ ['seated-march','Hip flexion','Sit upright and hold the chair sides; lift one bent knee, lower its foot and then change sides.','Avoid leaning backwards, lifting both feet together or gripping your breath.','Use a smaller lift and a slow return.','each side'],
+ ['supported-mini-squat','Squat','Hold a stable support with both hands; keep feet planted while bending knees a little and standing again.','Avoid letting heels lift, knees fall inwards or the chair slide.','Use a shallower bend and agree the support with Alex.','reps'],
+ ['reverse-clamshell','Hip rotation','Lie on your side with knees bent and together; lift the top foot while keeping the pelvis still.','Avoid opening the top knee like a clamshell or rolling the pelvis backwards.','Use a smaller foot lift without resistance.','each side'],
+ ['straight-leg-raise','Hip flexion','Support the trunk on elbows under shoulders; keep one foot planted and lift the other leg a little with its knee straight.','Avoid bending the working knee, arching your back or forcing a large lift.','Use a smaller lift, or ask Alex for another movement if the supported position is uncomfortable.','each side']
 ] as const;
 export const exerciseGuidance=Object.fromEntries(rows.map(([key,pattern,setup,mistakes,easier,count])=>[key,{
- version:1,checked_on:'2026-11-19',pattern,setup,common_mistakes:mistakes,easier,
+ version:1,checked_on:Object.hasOwn(expansionSources,key)?exerciseGuidanceReviewedOn:'2026-11-19',pattern,setup,common_mistakes:mistakes,easier,
  counting:count==='seconds'?'Use the hold duration in your plan; a hold is timed, not counted as repetitions.':count==='seconds each side'?'Use the hold duration for each side and complete both sides.':count==='each side'?'Where your plan says “each side”, complete that number on each side. Ask Alex to clarify any ambiguous total.':'One controlled outward movement and return counts as one repetition; follow the sets and reps in your plan.',
  breathing:count.startsWith('seconds')?'Keep breathing throughout the hold.':'Keep breathing; try breathing out during the harder part and in during the return. Avoid straining while holding your breath.',
  review_status:'Original movement reference, not a reviewed personal prescription or a certified demonstration. Alex should check setup, technique and suitability.',
- sources:['wall-push','squat','calf-raise','standing-hip-abduction'].includes(key)?[generalSource,homeSource]:[generalSource]
+ sources:expansionSources[key]?[generalSource,...expansionSources[key]]:['wall-push','squat','calf-raise','standing-hip-abduction'].includes(key)?[generalSource,homeSource]:[generalSource]
 }]));
 export function guidanceForExerciseId(id:string){const key=id==='starter-push'?'wall-push':id.replace(/^starter-/,'');return exerciseGuidance[key]||null;}
 export function decorateExercise(e:any){return {...e,guidance:exerciseGuidance[e.animation]||null};}

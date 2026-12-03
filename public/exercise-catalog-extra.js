@@ -7,8 +7,8 @@ function extraExerciseMotions({pose,standing,side}) {
       phases:['Start in a long line, hands on the support','Bend your elbows and bring your chest closer'],
       cue:'Move your chest and hips together',
       poses:[
-        pose(side,{hip:[211,181],lean:22.5,feet:[[169,272],[176,274]],hands:[[278,172],[285,174]],elbows:[1,1],knees:[1,1]}),
-        pose(side,{hip:[235,196],lean:38.6,feet:[[169,272],[176,274]],hands:[[278,172],[285,174]],elbows:[1,1],knees:[1,1]})
+        pose(side,{bodyAnchor:[172,275],lean:22.5,feet:[[169,272],[176,274]],hands:[[278,172],[285,174]],elbows:[1,1],knees:[1,1]}),
+        pose(side,{bodyAnchor:[172,275],lean:38.6,feet:[[169,272],[176,274]],hands:[[278,172],[285,174]],elbows:[1,1],knees:[1,1]})
       ]
     },
     'bench-press': {
@@ -61,19 +61,21 @@ function extraExerciseMotions({pose,standing,side}) {
       phases:['Stack your hips and support yourself on one forearm','Keep the hold steady and breathe comfortably'],
       cue:'A steady hold; then change sides',
       poses:[
-        {hip:[220,252],lean:-74,feet:[[316,273],[323,275]],knees:[-1,-1],elbowAngles:[180,0],forearmAngles:[180,-90]},
-        {hip:[220,252],lean:-74,feet:[[316,273],[323,275]],knees:[-1,-1],elbowAngles:[180,0],forearmAngles:[180,-90]}
+        {bodyAnchor:[319,276],lean:-77.8,feet:[[316,273],[323,275]],knees:[-1,-1],elbowAngles:[180,0],forearmAngles:[180,-90]},
+        {bodyAnchor:[319,276],lean:-77.8,feet:[[316,273],[323,275]],knees:[-1,-1],elbowAngles:[180,0],forearmAngles:[180,-90]}
       ]
     },
     'mountain-climber': {
-      title:'Slow mountain climber',group:'Core',equipment:'Mat',view:'side',mat:true,prone:true,duration:4800,
-      phases:['Start in a high plank with your arms long','Bring one knee forwards beneath your body'],
+      title:'Slow mountain climber',group:'Core',equipment:'Mat',view:'side',mat:true,prone:true,cycle:true,duration:10000,
+      phases:['Start in a high plank with your arms long','Draw one knee beneath your torso','Return that foot to the starting position','Draw the other knee beneath your torso','Return to your steady high plank'],
+      poseLabels:['Set up','Knee in','Reset','Switch legs','Reset'],
       cue:'Keep your shoulders steady; switch legs',
       poses:[
-        {hip:[220,229],lean:-70,feet:[[305,273],[315,273]],hands:[[156,273],[163,273]],knees:[-1,1],elbows:[-1,-1],upperLegAngles:[null,60],lowerLegAngles:[null,68]},
-        // A small pelvis lift makes room for the knee; the planted hand/foot targets stay fixed.
-        {hip:[236,208],lean:-89,feet:[[305,273],[275,260]],hands:[[156,273],[163,273]],knees:[-1,1],elbows:[-1,-1],upperLegAngles:[null,-17],lowerLegAngles:[null,86]},
-        {hip:[224,219],lean:-79,feet:[[305,273],[215,261]],hands:[[156,273],[163,273]],knees:[-1,1],elbows:[-1,-1],upperLegAngles:[null,-78],lowerLegAngles:[null,50]}
+        {hip:[224.275136,232.716231],lean:-66,hands:[[161,273],[168,275]],feet:[[314,271],[321,273]],elbows:[-1,-1],knees:[1,1]},
+        {hip:[239,213],lean:-85,hands:[[161,273],[168,275]],feet:[[314,271],[229,230]],elbows:[-1,-1],knees:[1,1]},
+        {hip:[224.275136,232.716231],lean:-66,hands:[[161,273],[168,275]],feet:[[314,271],[321,273]],elbows:[-1,-1],knees:[1,1]},
+        {hip:[239,213],lean:-85,hands:[[161,273],[168,275]],feet:[[222,228],[321,273]],elbows:[-1,-1],knees:[1,1]},
+        {hip:[224.275136,232.716231],lean:-66,hands:[[161,273],[168,275]],feet:[[314,271],[321,273]],elbows:[-1,-1],knees:[1,1]}
       ]
     },
     'bodyweight-squat': {
@@ -104,12 +106,18 @@ function extraExerciseMotions({pose,standing,side}) {
       ]
     },
     'step-up': {
-      title:'Low step-up',group:'Legs',equipment:'Stable low step',view:'side',prop:'low-step',footArc:[0,48],duration:5200,
-      phases:['Place your whole leading foot on the step','Press through that foot and step up tall'],
+      title:'Low step-up',group:'Legs',equipment:'Stable low step',view:'side',prop:'low-step',duration:11000,
+      phases:['Stand close to a stable low step','Lift your leading foot clear of the edge','Place your whole leading foot on the step','Press through that foot and lift the trailing foot','Bring the trailing foot over the step','Stand tall with both feet supported'],
+      poseLabels:['Stand','Lift foot','Place foot','Step up','Bring feet together','Stand tall'],
       cue:'Step up with control; then switch sides',
+      returnCue:'Lower the trailing foot to the floor, then bring the leading foot down',
       poses:[
-        pose(side,{hip:[204,181],lean:10,feet:[[259,235],[205,273]],hands:[[218,167],[228,170]],knees:[-1,-1]}),
-        pose(side,{hip:[251,137],lean:0,feet:[[259,235],[274,235]],hands:[[270,126],[279,129]],knees:[-1,-1]})
+        pose(side,{hip:[194,177],lean:5,feet:[[191,273],[205,275]],hands:[[210,162],[220,165]],knees:[-1,-1]}),
+        pose(side,{hip:[199,177],lean:7,feet:[[209,224],[205,275]],hands:[[214,163],[224,166]],knees:[-1,-1]}),
+        pose(side,{hip:[204,181],lean:10,feet:[[259,235],[205,275]],hands:[[218,167],[228,170]],knees:[-1,-1]}),
+        pose(side,{hip:[216,173],lean:8,feet:[[259,235],[206,228]],hands:[[231,159],[241,162]],knees:[-1,-1]}),
+        pose(side,{hip:[239,147],lean:3,feet:[[259,235],[248,218]],hands:[[254,135],[264,138]],knees:[-1,-1]}),
+        pose(side,{hip:[258,137],lean:0,feet:[[259,235],[274,235]],hands:[[273,126],[283,129]],knees:[-1,-1]})
       ]
     },
     'standing-leg-curl': {
@@ -153,6 +161,8 @@ function extraExerciseMotions({pose,standing,side}) {
 
 /* Fixed, trusted SVG only: these props never interpolate user-authored markup. */
 function extraExerciseEquipment(entry,g) {
+  if(entry.key==='reverse-fly')return '<g aria-hidden="true"><rect x="293" y="51" width="88" height="111" rx="10" fill="#f6f3e8" stroke="#d5dac7"/><text x="337" y="66" text-anchor="middle" font-family="inherit" font-size="9" fill="#4a5946">Side setup</text><path d="M312 144h53" stroke="#d5dac7" stroke-width="2"/><path d="M324 101l25-17m-25 17 8 19-4 19m-4-38 14 18 4 20m7-55 0 35" fill="none" stroke="#748264" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="359" cy="78" r="8" fill="#bd815f"/><path d="M324 101l25-17" stroke="#28372b" stroke-width="9" stroke-linecap="round"/><path d="M343 119h12" stroke="#28372b" stroke-width="4" stroke-linecap="round"/><text x="337" y="156" text-anchor="middle" font-family="inherit" font-size="8" fill="#4a5946">Hips back · soft knees</text></g>';
+
   if(entry.prop==='incline-support')return '<path d="M269 183h71" fill="none" stroke="#28372b" stroke-width="16" stroke-linecap="round"/><path d="M277 192v86m54-86v86M277 245h54" fill="none" stroke="#748264" stroke-width="7" stroke-linecap="round"/><path d="M271 177h67" stroke="#d4e575" stroke-width="4" stroke-linecap="round"/>';
   if(entry.prop==='weight-bench')return '<path d="M77 237h150" fill="none" stroke="#28372b" stroke-width="17" stroke-linecap="round"/><path d="M91 246l-7 32m127-32 8 32" fill="none" stroke="#748264" stroke-width="8" stroke-linecap="round"/><path d="M78 230h148" stroke="#d4e575" stroke-width="4" stroke-linecap="round"/>';
   if(entry.prop==='pulldown')return '<path d="M118 277V61h164v216M118 61h-8m172 0h8" fill="none" stroke="#748264" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M174 237h52M182 241v35m36-35v35" fill="none" stroke="#28372b" stroke-width="10" stroke-linecap="round"/><path d="M160 215h80" stroke="#748264" stroke-width="12" stroke-linecap="round"/><circle cx="144" cy="64" r="7" fill="#d4e575" stroke="#28372b" stroke-width="2"/><circle cx="256" cy="64" r="7" fill="#d4e575" stroke="#28372b" stroke-width="2"/>';

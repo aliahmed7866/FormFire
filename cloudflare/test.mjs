@@ -27,6 +27,12 @@ try{
  status(await call('/api/setup','POST',{key,email:'owner2@example.test',password:pw,totpSecret:secret,otp:totp(secret)}),409);
  const admin={};status(await call('/api/auth/login','POST',{email:'owner@example.test',password:pw},admin),401);
  const login=await call('/api/auth/login','POST',{email:'owner@example.test',password:pw,otp:totp(secret)},admin);status(login,200);assert.match(login.headers.get('set-cookie'),/Secure/);assert.match(login.headers.get('set-cookie'),/HttpOnly/);
+ const movementLibrary=status(await call('/api/admin/dashboard','GET',undefined,admin),200).exercises;
+ assert.equal(movementLibrary.length,52);assert.equal(new Set(movementLibrary.map(e=>e.animation)).size,52);checks+=2;
+ for(const animation of ['knee-push-up','seated-cable-row','seated-biceps-curl','seated-knee-extension','standing-hip-extension','side-lying-leg-raise','single-leg-bridge','heel-slide','seated-march','supported-mini-squat','reverse-clamshell','straight-leg-raise']){
+  const exercise=movementLibrary.find(e=>e.animation===animation);assert.ok(exercise?.guidance?.sources?.length,animation+' has connected guidance');checks++;
+ }
+ assert.match(status(await call('/exercise-catalog-expanded.js'),200),/expandedExerciseMotions/);
  status(await call('/api/admin/meal-presets'),401);
  const presets=status(await call('/api/admin/meal-presets','GET',undefined,admin),200);assert.equal(presets.presets.length,3);assert.equal(presets.presets[0].meals.length,28);
  const mealPreset=presets.presets[0],mealCopyPath='/api/admin/meal-presets/'+mealPreset.id+'/template',mealCopyBody={idempotency_key:'cloud-meal-preset',revision:mealPreset.revision};

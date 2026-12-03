@@ -394,6 +394,7 @@ export function createHandler(options: {
           '/contact.css': ['contact.css', 'text/css'],
           '/exercise-catalog.js': ['exercise-catalog.js', 'text/javascript'],
           '/exercise-catalog-extra.js': ['exercise-catalog-extra.js', 'text/javascript'],
+          '/exercise-catalog-expanded.js': ['exercise-catalog-expanded.js', 'text/javascript'],
           '/exercise-motion.js': ['exercise-motion.js', 'text/javascript'],
           '/exercise-motion.css': ['exercise-motion.css', 'text/css'],
           '/experience.js': ['experience.js', 'text/javascript'],

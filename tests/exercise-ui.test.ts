@@ -13,7 +13,7 @@ function ui() {
     querySelectorAll(selector:string) { return nodes.get(selector)||[]; }
   };
   const context=createContext({document,window:{addEventListener(){}},location:{hash:'#/admin/plans?view=exercises'},URLSearchParams});
-  for(const file of ['exercise-catalog-extra.js','exercise-catalog.js','exercise-motion.js','plan-studio.js','navigation.js','app.js']) {
+  for(const file of ['exercise-catalog-extra.js','exercise-catalog-expanded.js','exercise-catalog.js','exercise-motion.js','plan-studio.js','navigation.js','app.js']) {
     runInContext(readFileSync(new URL('../public/'+file,import.meta.url),'utf8').replace(/\nrender\(\);\s*$/,'\n'),context);
   }
   function fire(type:string,target:any) { for(const listener of listeners.get(type)||[])listener({target}); }
@@ -144,7 +144,7 @@ function motionPlayer(initialReduced=false) {
     requestAnimationFrame(callback:(now:number)=>void){const id=nextFrame++;frames.set(id,callback);return id;},
     cancelAnimationFrame(id:number){frames.delete(id);}
   });
-  for(const file of ['exercise-catalog-extra.js','exercise-catalog.js','exercise-motion.js'])runInContext(readFileSync(new URL('../public/'+file,import.meta.url),'utf8'),context);
+  for(const file of ['exercise-catalog-extra.js','exercise-catalog-expanded.js','exercise-catalog.js','exercise-motion.js'])runInContext(readFileSync(new URL('../public/'+file,import.meta.url),'utf8'),context);
   function guide(key='biceps-curl') {
     const nodes=new Map<string,any>();
     for(const selector of ['[data-motion-figure]','[data-motion-cue]','[data-motion-step]','[data-motion-status]','[data-motion-play-label]','[data-motion-position]','.exercise-motion-note'])nodes.set(selector,{innerHTML:'',textContent:''});

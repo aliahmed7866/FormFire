@@ -14,8 +14,8 @@ const exerciseMotionCatalog = (() => {
       phases: ["Start with your arms nearly straight","Bend your elbows and bring your chest closer"],
       cue: "Keep a steady line from head to heels",
       poses: [
-        {"hip":[198,183],"lean":27,"feet":[[155,273],[162,275]],"hands":[[294,124],[294,131]],"knees":[-1,-1],"elbows":[1,1]},
-        {"hip":[213,191],"lean":35,"feet":[[155,273],[162,275]],"hands":[[294,124],[294,131]],"knees":[-1,-1],"elbows":[1,1]}
+        {"bodyAnchor":[158,276],"lean":24.2,"feet":[[155,273],[162,275]],"hands":[[294,124],[294,131]],"knees":[-1,-1],"elbows":[1,1]},
+        {"bodyAnchor":[158,276],"lean":38,"feet":[[155,273],[162,275]],"hands":[[294,124],[294,131]],"knees":[-1,-1],"elbows":[1,1]}
       ],
       duration: 5000,
     },
@@ -29,8 +29,8 @@ const exerciseMotionCatalog = (() => {
       phases: ["Arms long, body in a line","Lower your chest with control"],
       cue: "Lower together, then press the floor away",
       poses: [
-        {"hip":[224,233],"lean":-66,"feet":[[314,271],[321,273]],"hands":[[161,273],[168,275]],"elbows":[-1,-1],"knees":[-1,-1]},
-        {"hip":[218,254],"lean":-78,"feet":[[314,271],[321,273]],"hands":[[161,273],[168,275]],"elbows":[-1,-1],"knees":[-1,-1]}
+        {"bodyAnchor":[317,274],"lean":-66,"feet":[[314,271],[321,273]],"hands":[[161,273],[168,275]],"elbows":[-1,-1],"knees":[-1,-1]},
+        {"bodyAnchor":[317,274],"lean":-79,"feet":[[314,271],[321,273]],"hands":[[161,273],[168,275]],"elbows":[-1,-1],"knees":[-1,-1]}
       ],
       duration: 5000,
     },
@@ -87,10 +87,10 @@ const exerciseMotionCatalog = (() => {
       phases: ["Hold a hip hinge with arms below your chest","Open your arms outwards, with soft elbows"],
       cue: "Keep the hinge still as the arms open",
       poses: [
-        {"hip":[200,176],"lean":0,"feet":[[169,273],[231,273]],"hands":[[163,177],[237,177]],"torso":46,"elbowAngles":[-8,8],"forearmAngles":[-12,12]},
-        {"hip":[200,176],"lean":0,"feet":[[169,273],[231,273]],"hands":[[163,177],[237,177]],"torso":46,"elbowAngles":[-86,86],"forearmAngles":[-70,70]}
+        {"hip":[200,176],"lean":0,"feet":[[169,273],[231,273]],"hands":[[163,177],[237,177]],"torso":30,"elbowAngles":[-8,8],"forearmAngles":[-12,12]},
+        {"hip":[200,176],"lean":0,"feet":[[169,273],[231,273]],"hands":[[163,177],[237,177]],"torso":30,"elbowAngles":[-86,86],"forearmAngles":[-70,70]}
       ],
-      viewLabel: "Front · hip hinge",
+      viewLabel: "Front · see side setup for hinge",
       duration: 5000,
     },
     'shoulder-press': {
@@ -180,33 +180,32 @@ const exerciseMotionCatalog = (() => {
       duration: 4800,
     },
     'dead-bug': {
-      view: "side",
-      title: "Dead bug",
-      group: "Core",
-      equipment: "Mat",
-      mat: true,
-      phases: ["Arms up, knees over your hips","Reach one arm and the opposite leg"],
+      view: "side", cycle: true, title: "Dead bug", group: "Core", equipment: "Mat", mat: true,
+      phases: ["Arms up, knees over your hips","Reach one arm and the opposite leg","Return to the starting position","Reach with the other arm and opposite leg","Return with your back and hips steady"],
+      poseLabels: ["Set up","Reach","Reset","Switch sides","Reset"],
       cue: "Keep your back steady; switch sides after each rep",
       poses: [
-        {"hip":[203,258],"lean":-90,"feet":[[250,203],[257,205]],"hands":[[134,184],[141,186]],"elbowAngles":[180,180],"forearmAngles":[180,180],"upperLegAngles":[180,180],"lowerLegAngles":[90,90]},
-        {"hip":[203,258],"lean":-90,"feet":[[301,244],[257,205]],"hands":[[134,184],[77,227]],"elbowAngles":[180,245],"forearmAngles":[180,245],"upperLegAngles":[96,180],"lowerLegAngles":[96,90]}
+        {hip:[203,258],lean:-90,elbowAngles:[180,180],forearmAngles:[180,180],upperLegAngles:[180,180],lowerLegAngles:[90,90]},
+        {hip:[203,258],lean:-90,elbowAngles:[180,245],forearmAngles:[180,245],upperLegAngles:[96,180],lowerLegAngles:[96,90]},
+        {hip:[203,258],lean:-90,elbowAngles:[180,180],forearmAngles:[180,180],upperLegAngles:[180,180],lowerLegAngles:[90,90]},
+        {hip:[203,258],lean:-90,elbowAngles:[245,180],forearmAngles:[245,180],upperLegAngles:[180,96],lowerLegAngles:[90,96]},
+        {hip:[203,258],lean:-90,elbowAngles:[180,180],forearmAngles:[180,180],upperLegAngles:[180,180],lowerLegAngles:[90,90]}
       ],
-      duration: 5600,
+      duration: 10000,
     },
     'bird-dog': {
-      view: "side",
-      title: "Bird dog",
-      group: "Core",
-      equipment: "Mat",
-      mat: true,
-      prone: true,
-      phases: ["Start on your hands and knees","Reach the opposite arm and leg"],
+      view: "side", cycle: true, title: "Bird dog", group: "Core", equipment: "Mat", mat: true, prone: true,
+      phases: ["Start on your hands and knees","Reach one arm and the opposite leg","Return your hand and knee to the mat","Reach with the other arm and opposite leg","Return with your hips and shoulders steady"],
+      poseLabels: ["Set up","Reach","Reset","Switch sides","Reset"],
       cue: "Reach long while keeping your hips level",
       poses: [
-        {"hip":[215,219],"lean":-77,"feet":[[262,268],[269,270]],"hands":[[148,272],[157,273]],"elbowAngles":[0,null],"forearmAngles":[0,null],"upperLegAngles":[0,0],"lowerLegAngles":[90,90],"elbows":[1,1]},
-        {"hip":[215,219],"lean":-77,"feet":[[262,268],[320,232]],"hands":[[79,185],[157,273]],"elbowAngles":[-103,null],"forearmAngles":[-103,null],"upperLegAngles":[0,82],"lowerLegAngles":[90,82],"elbows":[1,1]}
+        {hip:[215,219],lean:-77,elbowAngles:[0,0],forearmAngles:[0,0],upperLegAngles:[0,0],lowerLegAngles:[90,90]},
+        {hip:[215,219],lean:-77,elbowAngles:[-90,0],forearmAngles:[-90,0],upperLegAngles:[0,90],lowerLegAngles:[90,90]},
+        {hip:[215,219],lean:-77,elbowAngles:[0,0],forearmAngles:[0,0],upperLegAngles:[0,0],lowerLegAngles:[90,90]},
+        {hip:[215,219],lean:-77,elbowAngles:[0,-90],forearmAngles:[0,-90],upperLegAngles:[90,0],lowerLegAngles:[90,90]},
+        {hip:[215,219],lean:-77,elbowAngles:[0,0],forearmAngles:[0,0],upperLegAngles:[0,0],lowerLegAngles:[90,90]}
       ],
-      duration: 5600,
+      duration: 10000,
     },
     'plank': {
       view: "side",
@@ -219,8 +218,8 @@ const exerciseMotionCatalog = (() => {
       phases: ["Find a steady forearm hold","Keep breathing comfortably"],
       cue: "A steady body line; keep breathing naturally",
       poses: [
-        {"hip":[220,249],"lean":-76,"feet":[[314,273],[321,275]],"hands":[[118,269],[125,271]],"knees":[-1,-1],"elbowAngles":[0,0],"forearmAngles":[-90,-90]},
-        {"hip":[220,249],"lean":-76,"feet":[[314,273],[321,275]],"hands":[[118,269],[125,271]],"knees":[-1,-1],"elbowAngles":[0,0],"forearmAngles":[-90,-90]}
+        {"bodyAnchor":[317,276],"lean":-77.8,"feet":[[314,273],[321,275]],"hands":[[118,269],[125,271]],"knees":[-1,-1],"elbowAngles":[0,0],"forearmAngles":[-90,-90]},
+        {"bodyAnchor":[317,276],"lean":-77.8,"feet":[[314,273],[321,275]],"hands":[[118,269],[125,271]],"knees":[-1,-1],"elbowAngles":[0,0],"forearmAngles":[-90,-90]}
       ],
       duration: 5600,
     },
@@ -233,8 +232,8 @@ const exerciseMotionCatalog = (() => {
       phases: ["Lie back with feet comfortably close","Lift until your shoulders, hips and knees align"],
       cue: "Lift smoothly without arching your back",
       poses: [
-        {"hip":[196,255],"lean":-90,"headAngle":-90,"shoulderAnchor":[130,255],"feet":[[243,271],[250,273]],"hands":[[166,271],[176,268]],"knees":[-1,-1],"elbowAngles":[80,80],"forearmAngles":[90,90]},
-        {"hip":[193,235],"lean":-108,"headAngle":-90,"shoulderAnchor":[130,255],"feet":[[243,271],[250,273]],"hands":[[166,271],[176,268]],"knees":[-1,-1],"elbowAngles":[80,80],"forearmAngles":[90,90]}
+        {"hip":[196,255],"lean":-90,"headAngle":-90,"shoulderAnchor":[130,255],"feet":[[243,271],[250,273]],"hands":[[166,271],[176,268]],"knees":[-1,-1],"elbowAngles":[60,60],"forearmAngles":[90,90]},
+        {"hip":[193,238],"lean":-105.2081426521986,"headAngle":-90,"shoulderAnchor":[130,255],"feet":[[243,271],[250,273]],"hands":[[166,271],[176,268]],"knees":[-1,-1],"elbowAngles":[60,60],"forearmAngles":[90,90]}
       ],
       duration: 5200,
     },
@@ -283,17 +282,18 @@ const exerciseMotionCatalog = (() => {
       duration: 5400,
     },
     'reverse-lunge': {
-      view: "side",
-      title: "Reverse lunge",
-      group: "Legs",
-      equipment: "Bodyweight",
-      phases: ["Begin in a comfortable standing stance","Step back and bend both knees"],
+      view: "side", title: "Reverse lunge", group: "Legs", equipment: "Bodyweight",
+      phases: ["Begin in a comfortable standing stance","Lift one foot and step backwards","Place the rear toes down before lowering","Bend both knees with the front foot planted"],
+      poseLabels: ["Stand","Step back","Set stance","Lower"],
       cue: "Front foot stays planted; step back with control",
+      returnCue: "Press through your front foot, then bring the rear foot forwards",
       poses: [
-        {"hip":[246,176],"lean":0,"feet":[[250,273],[257,275]],"hands":[[260,152],[267,154]],"knees":[-1,-1],"heelSides":[0,0]},
-        {"hip":[206,216],"lean":5,"feet":[[168,260],[257,275]],"hands":[[225,189],[232,191]],"knees":[-1,-1],"heelSides":[0.8,0]}
+        {hip:[246,176],lean:0,feet:[[250,273],[257,275]],hands:[[260,152],[267,154]],knees:[-1,-1],heelSides:[0,0]},
+        {hip:[232,184],lean:3,feet:[[205,247],[257,275]],hands:[[249,161],[256,163]],knees:[-1,-1],heelSides:[0.5,0]},
+        {hip:[216,190],lean:4,feet:[[168,260],[257,275]],hands:[[232,165],[239,167]],knees:[-1,-1],heelSides:[0.8,0]},
+        {hip:[206,216],lean:5,feet:[[168,260],[257,275]],hands:[[225,189],[232,191]],knees:[-1,-1],heelSides:[0.8,0]}
       ],
-      duration: 5600,
+      duration: 7200,
     },
     'hinge': {
       view: "side",
@@ -331,8 +331,8 @@ const exerciseMotionCatalog = (() => {
       phases: ["Heels rest on the floor","Rise onto the balls of your feet"],
       cue: "Rise smoothly; keep the balls of your feet down",
       poses: [
-        {"hip":[200,172],"lean":0,"feet":[[178,273],[222,273]],"hands":[[127,143],[238,164]],"heels":0},
-        {"hip":[200,160],"lean":0,"feet":[[178,273],[222,273]],"hands":[[127,143],[238,152]],"heels":0.72}
+        {"hip":[197,172],"lean":0,"feet":[[178,273],[222,273]],"hands":[[127,143],[238,164]],"heels":0},
+        {"hip":[197,161],"lean":0,"feet":[[178,273],[222,273]],"hands":[[127,143],[238,152]],"heels":0.72}
       ],
       toePivot: [true,true],
       duration: 5000,
@@ -353,5 +353,5 @@ const exerciseMotionCatalog = (() => {
       duration: 5000,
     },
   };
-  return Object.freeze(Object.fromEntries(Object.entries({...entries,...extraExerciseMotions({pose,standing,side})}).map(([key,entry],index)=>[key,Object.freeze({key,view:'front',duration:4400,variant:index%6,...entry})])));
+  return Object.freeze(Object.fromEntries(Object.entries({...entries,...extraExerciseMotions({pose,standing,side}),...(typeof expandedExerciseMotions==='function'?expandedExerciseMotions({pose,standing,side}):{})}).map(([key,entry],index)=>[key,Object.freeze({key,view:'front',duration:4400,variant:index%6,...entry})])));
 })();

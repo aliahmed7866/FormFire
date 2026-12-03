@@ -288,3 +288,16 @@ Run the optional new rehearsal with `FF_JSDOM_MODULE=/absolute/path/to/jsdom/lib
 ## Mobile refinement 0.34.0 — 3 December 2026
 
 See `docs/MOBILE_REFINEMENT_2026_12.md`. Run `npm test`, `npm run check`, `npm run cloud:check`, `npm run test:cloud`, and `npm run test:usability`. The usability suite includes `scripts/test-mobile-comfort-dom.mjs`; set `FF_JSDOM_MODULE` to an existing jsdom module when it is installed outside the repository. `FF_DOM_VISUAL_DIR` optionally exports self-contained fictional layouts for browser review. These exports are temporary QA inputs, not application routes or live client data.
+
+## Movement refinement 0.35.0 — 3 December 2026
+
+- `npm test`: 459 passed, 2 Termux-only skips, 0 failures (461 tests).
+- `npm run test:cloud`: 322 checks passed on the final workerd bundle with 99 assets and 21 migrations.
+- `npm run check` and `npm run cloud:check`: passed.
+- All eight existing DOM usability scripts passed; `npm run test:motion` passed interactive-control checks for all 52 guides.
+- The 15 original/additional geometry tests also passed after the final contact adjustment, sampling 101 positions per exercise. The complete suite includes these tests.
+- Cloud browser review: 320, 390 and 768 CSS-pixel layouts had no horizontal overflow. Checked direct poses, final step support, quarter-speed playback, alternating sides, revised hinge setup and new floor exercises.
+- SQLite v20 upgrade tests preserved exact existing fields, deleted examples, owner collisions and immutable published snapshots. New exercise publication and source guidance passed Node HTTP and Cloudflare integration checks.
+- Physical-device Safari and in-person exercise technique validation were not available; the guides are illustrative and retain written coaching/video support.
+
+See `docs/MOVEMENT_REFINEMENT_2026_12.md` and `docs/exercise-motion-review-2026-12-03.md` for scope and references.
