@@ -1,3 +1,4 @@
+import { workbenchSummary, notesRevision, feedbackRevision } from './admin-workbench.ts';
 import { storePhoto, photoBytes, removePhoto, type PhotoStore } from './photo-storage.ts';
 import { decorateExercise } from './exercise-guidance.ts';
 import { publicDocument, publicDocumentPaths } from './public-site.ts';
@@ -345,6 +346,8 @@ export function createHandler(options: {
           '/website-studio.js': ['website-studio.js', 'text/javascript'],
           '/website-studio.css': ['website-studio.css', 'text/css'],
           '/owner-mobile.css': ['owner-mobile.css', 'text/css'],
+          '/owner-workbench.js': ['owner-workbench.js', 'text/javascript'],
+          '/owner-workbench.css': ['owner-workbench.css', 'text/css'],
           '/art-spices.svg': ['art-spices.svg', 'image/svg+xml'],
           '/art-strength.svg': ['art-strength.svg', 'image/svg+xml'],
           '/art-business.svg': ['art-business.svg', 'image/svg+xml'],
@@ -1690,9 +1693,11 @@ export function createHandler(options: {
           return send(200, adminActivity(db, activityRange(url.searchParams)));
         if (p === '/api/admin/dashboard' && method === 'GET')
           return send(200, {
+            workbench: workbenchSummary(db),
             clients: all('SELECT * FROM users WHERE role=?', 'client').map((u) => ({
               ...safeUser(u),
               admin_notes: u.admin_notes,
+              notes_revision: notesRevision(u),
             })),
             requests: all(
               'SELECT r.*,u.name client_name,s.title service_title FROM requests r JOIN users u ON u.id=r.user_id JOIN services s ON s.id=r.service_id ORDER BY r.created_at DESC',
@@ -1709,7 +1714,7 @@ export function createHandler(options: {
             ),
             checkins: all(
               'SELECT c.*,u.name client_name FROM checkins c JOIN users u ON u.id=c.user_id ORDER BY week DESC',
-            ),
+            ).map(c => ({...c, feedback_revision: feedbackRevision(c)})),
             invoices: all(
               'SELECT i.*,u.name client_name FROM invoices i JOIN users u ON u.id=i.user_id ORDER BY i.created_at DESC',
             ).map(decorateInvoice),
@@ -1776,24 +1781,26 @@ export function createHandler(options: {
         }
         m = p.match(/^\/api\/admin\/clients\/([^/]+)$/);
         if (m && method === 'PUT') {
-          check(
-            get('SELECT id FROM users WHERE id=? AND role=?', m[1], 'client'),
-            'Client not found.',
-            404,
-          );
-          run(
-            'UPDATE users SET admin_notes=? WHERE id=?',
-            text(b.admin_notes || '', 'Private notes', 10000, false),
-            m[1],
-          );
-          audit(user.id, 'client.notes', m[1]);
+          const client = get("SELECT id,admin_notes FROM users WHERE id=? AND role='client'", m[1]);
+          check(client, 'Client not found.', 404);
+          check(b.notes_revision === notesRevision(client), 'These notes changed in another tab. Your draft is kept here. Reopen this client to compare the latest saved notes before saving.', 409);
+          const notes = text(b.admin_notes || '', 'Private notes', 10000, false);
+          if (notes !== client.admin_notes) {
+            run('UPDATE users SET admin_notes=? WHERE id=?', notes, m[1]);
+            audit(user.id, 'client.notes', m[1]);
+          }
           return send(200, { ok: true });
         }
         m = p.match(/^\/api\/admin\/checkins\/([^/]+)$/);
         if (m && method === 'PUT') {
-          check(get('SELECT id FROM checkins WHERE id=?', m[1]), 'Check-in not found.', 404);
-          run('UPDATE checkins SET feedback=? WHERE id=?', text(b.feedback, 'Feedback'), m[1]);
-          audit(user.id, 'checkin.feedback', m[1]);
+          const checkin = get('SELECT * FROM checkins WHERE id=?', m[1]);
+          check(checkin, 'Check-in not found.', 404);
+          check(b.feedback_revision === feedbackRevision(checkin), 'This check-in or its feedback changed. Your draft is kept here. Reopen the check-in to compare the latest saved entry before sending.', 409);
+          const feedback = text(b.feedback, 'Feedback');
+          if (feedback !== checkin.feedback) {
+            run('UPDATE checkins SET feedback=? WHERE id=?', feedback, m[1]);
+            audit(user.id, 'checkin.feedback', m[1]);
+          }
           return send(200, { ok: true });
         }
         m = p.match(/^\/api\/admin\/exercises(?:\/([^/]+))?$/);

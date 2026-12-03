@@ -36,6 +36,17 @@ export function ownerGuide(cloud:boolean):OwnerGuide {
       {title:'Keep a recovery copy',description:'Download an encrypted backup and its separate key, then arrange an isolated restore check.',article:'workspace-backups'},
     ],
     articles:[
+      article('daily-workspace','start','Work through your daily queue','A single list brings saved work together without sending messages or publishing automatically.',[
+        'Open Your space. The next useful steps combine unanswered check-ins, requests, missing plans, guest dining enquiries, outstanding invoices, unpublished content and deletion requests.',
+        'Use Find a task and Show together to narrow the queue. Each action opens the relevant record. Refresh tasks fetches the latest saved state; this page does not poll in the background.',
+        'Use Clients to filter Everyone, Waiting for feedback, Missing a plan or Active coaching. Searching and filtering keep your unsaved notes and profile edits in place.',
+        'Private notes, check-in feedback and request replies keep a draft in this browser tab. Signing out clears these drafts. Save or send to keep your changes on the server.',
+        'If a save reports that a record changed, choose Reload saved version and compare draft. Read the latest text and your local draft, then explicitly choose which words to keep.',
+      ],[
+        'The queue suggests an order, not a response deadline. Waiting for a client response remains separate. No email, payment, booking confirmation or publication is automated.',
+        'A private admin note stays owner-only. Feedback is visible to that client. Browser drafts are not backups and should not be left on shared devices.',
+      ],[destination('Open your queue','/admin'),destination('Find a client','/admin/clients')],['weekly-checkins','manual-payments','portfolio']),
+
       article('welcome','start','Find your way around','Start here if this is your first visit. You do not need to learn every tool at once.',[
         'Open Your space and sign in with your owner email and password. Enter the current six-digit authenticator code when prompted. The app opens the tools allowed for that account.',
         'Use Overview for the next pieces of work, then choose a section such as Requests, Clients or Plan studio. On a small screen, open Sections to reveal the workspace menu. This is the single menu for your owner tools. Help with this page and Sign out are in the compact row above it; View website returns to the public pages.',
@@ -130,7 +141,7 @@ export function ownerGuide(cloud:boolean):OwnerGuide {
         'Choose Send feedback and check the saved response. The client can reopen the same weekly entry to read it.',
       ],[
         'A client can send one check-in per Monday-based week. A draft is not a submitted check-in. An inactive service prevents a new submission.',
-        'If feedback changed in another tab, compare the current saved text before replacing it. Sending feedback records it in the app; there is no connected email notification.',
+        'The server rejects stale edits if this check-in or its feedback changed in another tab. Choose Reload saved version and compare draft, then review the current saved text before replacing it. Sending feedback records it in the app; there is no connected email notification.',
       ],[destination('Open Check-ins','/admin/checkins'),destination('Open Clients','/admin/clients')],['activate-coaching','request-updates','client-weeks']),
 
       article('plan-studio','plans','Understand the plan library','Build reusable material first, then deliberately publish a copy to each client.',[
@@ -305,6 +316,9 @@ export function ownerGuide(cloud:boolean):OwnerGuide {
       ],[destination('Open Requests','/admin/requests'),destination('Open Money','/admin/money')],['chef-enquiries','manual-payments','money-reports']),
 
       article('manual-payments','dining','Create invoices and record money received','Money is a record of transactions you have checked elsewhere. It does not process or verify a payment.',[
+        'Open an outstanding-balance task or choose Record an entry on a saved invoice. The payment form selects that exact invoice and shows the client, currency and remaining balance.',
+        'Use outstanding balance fills the amount only when you choose it. Changing invoice or entry type clears the amount so you can check it again. Add the actual bank or payment reference before saving.',
+        'Search saved invoices by client, description or currency. Totals keep currencies separate; the date-range report is under Report for a date range.',
         'Open Money → Create invoice. Choose the approved request, enter the agreed description, total amount and currency, then Create invoice.',
         'Enter normal currency amounts such as 25.00, not 2500. Check the client, amount and currency in the saved invoice table.',
         'After verifying receipt with your bank or payment provider, open Record a payment or refund. Choose the correct invoice and Manual payment, enter the amount and a useful bank or payment reference, then Record manual entry.',

@@ -93,3 +93,33 @@ Runtime update guidance checked 19 November 2026: https://developers.cloudflare.
 `PHOTOS` binds the new SQLite `Photo` class using Durable Object migration `v2`; preserve the existing `WORKSPACE` namespace and `alex-workspace` name. SQL migration 018 only adds media storage/state columns and backup reference metadata. Existing photos default to inline/ready and stay readable. New writes reserve their counted metadata before RPC, are marked ready only after success, and retry idempotently. Unfinished entries can be retried or removed. The public Worker exposes no direct Photo RPC route: all reads first pass workspace publication/owner checks, rechecked after the asynchronous read.
 
 Capacity is 1,000,000,000 photo bytes, 5,000 photos and 5,000 creations. New uploads are at most 1,000,000 bytes. Backups split photo payloads into bounded encrypted parts; see `docs/PUBLISHING.md`. This retains Workers Free and its account-wide quotas. No R2, Images or paid resource is enabled. A rollback to code predating external photo storage cannot read new photos: use a forward fix or a compatible release, not an old bundle.
+
+## Admin workflow release 0.29.0
+
+The owner overview derives a searchable work queue from saved coaching, guest dining,
+invoice, publishing and account-care records. Queue actions open the relevant client,
+request, creation or invoice. It updates on navigation or explicit refresh; it does
+not schedule messages, charge clients or publish content automatically.
+
+Client filters retain unsaved fields. Private notes now use the same account-scoped,
+tab-local draft recovery as feedback and request replies. Both notes and feedback
+require a server-issued content revision when saved; stale writes return 409 and the
+UI keeps the draft for comparison. Feedback revisions also cover the client's check-in
+text. Older open tabs should reload before editing. Signing out clears browser drafts.
+
+Money provides separate currency totals, searchable invoice records, exact invoice
+selection from the queue, and an explicit button to copy the remaining balance into
+the amount field. Changing the invoice or payment/refund type clears the amount.
+Manual entries retain the existing idempotency, authorisation and amount bounds.
+Refunds do not automatically reopen invoices.
+
+No database migration, storage binding, namespace, authentication setting, hosting
+plan or paid service changes are required. Deploy the bundle with the existing
+bindings and immediate Durable Object code update. The embedded owner guide covers
+the new queue, draft-conflict recovery and payment steps.
+
+Validation: full Node suite (391 passing, two existing skips), targeted workbench
+regressions, all six DOM usability suites, Cloudflare/workerd suite (272 checks),
+syntax checks, generated Worker types and TypeScript. Desktop browser review covered
+sign-in, the overview, task filtering and Money. A phone-sized iframe preview was
+blocked by the app's anti-framing headers; a physical-phone visual check remains useful.

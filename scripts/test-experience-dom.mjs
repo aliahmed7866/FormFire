@@ -140,7 +140,7 @@ try{
  assert.equal(card.hidden,false);assert.equal(notes.closest('[data-coach-client-card]'),card);assert.equal(notesPanel.open,true);assert.equal(notes.elements.admin_notes.value,draft);
  assert.notEqual(app.db.prepare('SELECT admin_notes FROM users WHERE id=?').get(sam.id).admin_notes,draft,'Local search must not save a note');
  await go('/admin');const request=app.db.prepare('SELECT id FROM requests WHERE user_id=?').get(jamie.id).id;
- assert.ok(all('.coach-queue a').some(a=>a.getAttribute('href')==='#/portal/plans?view=publish&request='+encodeURIComponent(request)),'Missing plans should link to the relevant coaching request');
+ assert.ok(all('.owner-task-list a').some(a=>a.getAttribute('href')==='#/portal/plans?view=publish&request='+encodeURIComponent(request)),'Missing plans should link to the relevant coaching request');
  await go('/admin/plans?view=publish');const requests=[...query('form[data-form="assignment"]').elements.request_id.options];assert.ok(requests.length>=2);
  const contextual=requests[1].value;
  await go('/admin/plans?view=publish&request='+encodeURIComponent(contextual));assert.equal(query('form[data-form="assignment"]').elements.request_id.value,contextual,'Contextual publishing must select the requested client, including a nondefault option');

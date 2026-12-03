@@ -49,6 +49,19 @@ try{
  const changedRetry=status(await call('/api/requests','POST',{...payload,details:{goals:'Edited after an interrupted send'}},alice),409);assert.equal(changedRetry.code,'request_already_submitted');assert.equal(changedRetry.request_id,request.id);
  assert.equal(status(await call('/api/requests/'+request.id,'GET',undefined,alice),200).details.goals,payload.details.goals);
  status(await call('/api/requests/'+request.id,'GET',undefined,admin),200);
+ const workbench=status(await call('/api/admin/dashboard','GET',undefined,admin),200);assert.ok(workbench.workbench.generated_at);const ownerClient=workbench.clients.find(c=>c.name==='alice');assert.match(ownerClient.notes_revision,/^[a-f0-9]{64}$/);
+ status(await call('/api/admin/clients/'+ownerClient.id,'PUT',{admin_notes:'Cloud private note',notes_revision:ownerClient.notes_revision},alice),403);
+ status(await call('/api/admin/clients/'+ownerClient.id,'PUT',{admin_notes:'Cloud private note',notes_revision:ownerClient.notes_revision},admin),200);
+ status(await call('/api/admin/clients/'+ownerClient.id,'PUT',{admin_notes:'Stale overwrite',notes_revision:ownerClient.notes_revision},admin),409);
+ assert.ok(!JSON.stringify(status(await call('/api/dashboard','GET',undefined,alice),200)).includes('Cloud private note'));
+ for(const state of ['under_review','approved'])status(await call('/api/requests/'+request.id+'/status','POST',{status:state},admin),200);
+ status(await call('/api/requests/'+request.id+'/activate','POST',{active:true,package:'Fictional agreed plan'},admin),200);
+ status(await call('/api/checkins','POST',{week:'2026-11-30',progress:'Test week',energy:3,notes:'',measurements:''},alice),201);
+ const cloudCheckin=status(await call('/api/admin/dashboard','GET',undefined,admin),200).checkins[0];
+ status(await call('/api/admin/checkins/'+cloudCheckin.id,'PUT',{feedback:'Cloud feedback',feedback_revision:cloudCheckin.feedback_revision},admin),200);
+ status(await call('/api/admin/checkins/'+cloudCheckin.id,'PUT',{feedback:'Stale feedback',feedback_revision:cloudCheckin.feedback_revision},admin),409);
+ status(await call('/api/admin/checkins/'+cloudCheckin.id,'PUT',{feedback:'Intrusion',feedback_revision:cloudCheckin.feedback_revision},bob),403);
+
  const foods=status(await call('/api/nutrition/foods?all=1','GET',undefined,alice),200);assert.equal(foods.foods.length,2767);
  status(await call('/api/nutrition/diary','POST',{kind:'food',source_id:foods.foods[0].id,day:'2026-11-16',slot:'lunch',quantity:100,idempotency_key:'cloud-food'},alice),201);
  status(await call('/api/profile','PUT',{name:'Saved across restarts'},alice),200);
@@ -56,7 +69,7 @@ try{
  status(await call('/api/profile','PUT',{name:'a'.repeat(70000)},alice),413);
  assert.equal((await mf.dispatchFetch('https://evil.example/api/session')).status,403);checks++;
  for(const path of ['/','/setup','/cloud-setup.js','/manifest.webmanifest','/privacy','/sw.js','/api/session']){const res=await mf.dispatchFetch(origin+path,{headers:{'If-None-Match':'*'}});assert.equal(res.status,200,path);assert.equal(res.headers.get('cache-control'),'no-store');assert.equal(res.headers.get('etag'),null);checks++;}
- for(const path of ['/app.js','/style.css','/hero.svg','/icons/app-512.png','/owner-guide.js','/owner-guide.css','/site-design.js','/website-studio.js','/website-studio.css','/owner-mobile.css']){
+ for(const path of ['/app.js','/style.css','/hero.svg','/icons/app-512.png','/owner-guide.js','/owner-guide.css','/site-design.js','/website-studio.js','/website-studio.css','/owner-mobile.css','/owner-workbench.js','/owner-workbench.css']){
   const res=await mf.dispatchFetch(origin+path);assert.equal(res.status,200,path);const tag=res.headers.get('etag');assert.match(tag,/^"[a-f0-9]{64}"$/);assert.equal(res.headers.get('cache-control'),'public, max-age=0, must-revalidate');checks++;
   const repeat=await mf.dispatchFetch(origin+path,{headers:{'If-None-Match':'"old", W/'+tag}});assert.equal(repeat.status,304);assert.equal(await repeat.text(),'');assert.equal(repeat.headers.get('etag'),tag);assert.equal(repeat.headers.get('cache-control'),res.headers.get('cache-control'));checks++;
   const changed=await mf.dispatchFetch(origin+path,{headers:{'If-None-Match':'"old"'}});assert.equal(changed.status,200);assert.equal(await changed.text(),await res.text());checks++;

@@ -67,9 +67,11 @@ function guestDiningPage(){
   '<label>Tell Alex about your gathering<textarea name="occasion" required maxlength="500" placeholder="An occasion, a town and a date if you have one"></textarea></label><p class="micro">Alex can use your email to discuss this enquiry. Leave dietary or health details for later. Dates and menus are agreed separately. <a href="/privacy">Privacy notice</a></p>','Send dining enquiry')}</div></div>`);
 }
 async function guestInbox(){
- const {entries}=await api('/admin/guest-dining');
+ const {entries:allEntries}=await api('/admin/guest-dining');
+ const selected=query().get('guest'),entries=selected?allEntries.filter(r=>r.id===selected):allEntries;
+ if(selected&&!entries.length)return empty('Guest enquiry not found.','It may have been removed.',link('/admin/requests','All enquiries','secondary'));
  if(!entries.length)return '';
- return `<section class="card"><h2>Guest dining enquiries</h2><p>Reply using your email app. Remove an enquiry when you have finished with it.</p>${entries.map(r=>`<article class="request"><h3>${esc(r.name)}</h3><p>${esc(r.guests)} guests · ${esc(stamp(r.created_at))}</p><p class="pre">${esc(r.occasion)}</p><div class="actions"><a class="button secondary small" href="mailto:${esc(encodeURIComponent(r.email).replace('%40','@'))}">Reply to ${esc(r.email)}</a><button type="button" class="secondary small" data-remove-guest="${esc(r.id)}">Remove enquiry</button></div></article>`).join('')}</section>`;
+ return `<section class="card"><h2>Guest dining enquiries</h2>${selected?link('/admin/requests','All enquiries','secondary small'):''}<p>Reply using your email app. Remove an enquiry when you have finished with it.</p>${entries.map(r=>`<article class="request"><h3>${esc(r.name)}</h3><p>${esc(r.guests)} guests · ${esc(stamp(r.created_at))}</p><p class="pre">${esc(r.occasion)}</p><div class="actions"><a class="button secondary small" href="mailto:${esc(encodeURIComponent(r.email).replace('%40','@'))}">Reply to ${esc(r.email)}</a><button type="button" class="secondary small" data-remove-guest="${esc(r.id)}">Remove enquiry</button></div></article>`).join('')}</section>`;
 }
 
 async function siteModePage(){

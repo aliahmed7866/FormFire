@@ -78,12 +78,25 @@ await test('FORM & FIRE integration journeys',async t=>{
   assert.equal((await bob.call('/checkins','POST',payload)).status,409);
   assert.equal((await alice.call('/checkins','POST',payload)).status,201);
   assert.equal((await alice.call('/checkins','POST',payload)).status,409);
-  const c=(await alice.call('/dashboard')).data.checkins[0];await admin.call('/admin/checkins/'+c.id,'PUT',{feedback:'Great work finding your rhythm.'});
+  const c=(await alice.call('/dashboard')).data.checkins[0];await admin.call('/admin/checkins/'+c.id,'PUT',{feedback:'Great work finding your rhythm.',feedback_revision:(await admin.call('/admin/dashboard')).data.checkins.find(x=>x.id===c.id).feedback_revision});
   assert.equal((await alice.call('/dashboard')).data.checkins[0].feedback,'Great work finding your rhythm.');assert.equal((await bob.call('/dashboard')).data.checkins.length,0);
  });
  await t.test('Private admin notes cannot appear in client dashboard or export',async()=>{
-  await admin.call('/admin/clients/'+aid,'PUT',{admin_notes:'ADMIN-SECRET-ONLY'});
+  await admin.call('/admin/clients/'+aid,'PUT',{admin_notes:'ADMIN-SECRET-ONLY',notes_revision:(await admin.call('/admin/dashboard')).data.clients.find(x=>x.id===aid).notes_revision});
   for(const path of ['/dashboard','/export','/requests/'+rid])assert.ok(!JSON.stringify((await alice.call(path)).data).includes('ADMIN-SECRET-ONLY'));
+ });
+ await t.test('Admin notes and feedback reject stale edits, require revisions, and stay role protected',async()=>{
+  const snapshot=(await admin.call('/admin/dashboard')).data,client=snapshot.clients.find(x=>x.id===aid),checkin=snapshot.checkins.find(x=>x.user_id===aid);
+  assert.ok(snapshot.workbench.generated_at);
+  assert.equal((await admin.call('/admin/clients/'+aid,'PUT',{admin_notes:'Missing revision'})).status,409);
+  assert.equal((await admin.call('/admin/clients/'+aid,'PUT',{admin_notes:'Updated privately',notes_revision:client.notes_revision})).status,200);
+  assert.equal((await admin.call('/admin/clients/'+aid,'PUT',{admin_notes:'Stale replacement',notes_revision:client.notes_revision})).status,409);
+  assert.equal((await bob.call('/admin/clients/'+aid,'PUT',{admin_notes:'Intrusion',notes_revision:client.notes_revision})).status,403);
+  assert.equal((await admin.call('/admin/checkins/'+checkin.id,'PUT',{feedback:'Newest reply',feedback_revision:checkin.feedback_revision})).status,200);
+  assert.equal((await admin.call('/admin/checkins/'+checkin.id,'PUT',{feedback:'Stale replacement',feedback_revision:checkin.feedback_revision})).status,409);
+  assert.equal((await alice.call('/admin/checkins/'+checkin.id,'PUT',{feedback:'Intrusion',feedback_revision:checkin.feedback_revision})).status,403);
+  const fresh=(await admin.call('/admin/dashboard')).data;assert.equal(fresh.clients.find(x=>x.id===aid).admin_notes,'Updated privately');assert.equal(fresh.checkins.find(x=>x.id===checkin.id).feedback,'Newest reply');
+  assert.ok(!JSON.stringify((await alice.call('/dashboard')).data).includes('Updated privately'));
  });
  await t.test('Manual payments are idempotent, bounded, currency separated and refunds distinct',async()=>{
   const inv=await admin.call('/admin/invoices','POST',{request_id:rid,description:'Agreed test package',amount_minor:10000,currency:'GBP'});assert.equal(inv.status,201);invoice=inv.data.id;
