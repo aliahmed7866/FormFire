@@ -4,7 +4,7 @@ import {createContext,runInContext} from 'node:vm';
 import {readFileSync} from 'node:fs';
 function ui(reduced=false){
  const timers=new Map<number,()=>void>(),listeners=new Map<string,any[]>();let counter=0;
- const c=createContext({CustomEvent:class{type:string;detail:any;constructor(type:string,init:any){this.type=type;this.detail=init.detail;}},document:{dispatchEvent(event:any){for(const fn of listeners.get(event.type)||[])fn(event);},addEventListener(event:string,listener:any){listeners.set(event,[...(listeners.get(event)||[]),listener]);}},window:{addEventListener(){},matchMedia(){return {matches:reduced}}},location:{hash:'#/login'},URLSearchParams,setTimeout(fn:()=>void,ms:number){assert.equal(ms,4800);timers.set(++counter,fn);return counter;},clearTimeout(id:number){timers.delete(id);}});
+ const c=createContext({CustomEvent:class{type:string;detail:any;constructor(type:string,init:any){this.type=type;this.detail=init.detail;}},document:{dispatchEvent(event:any){for(const fn of listeners.get(event.type)||[])fn(event);},addEventListener(event:string,listener:any){listeners.set(event,[...(listeners.get(event)||[]),listener]);}},window:{addEventListener(event:string,listener:any){listeners.set('window:'+event,[...(listeners.get('window:'+event)||[]),listener]);},matchMedia(){return {matches:reduced}}},location:{hash:'#/login'},URLSearchParams,setTimeout(fn:()=>void,ms:number){assert.equal(ms,4800);timers.set(++counter,fn);return counter;},clearTimeout(id:number){timers.delete(id);}});
  for(const file of ['lifestyle-art.js','experience.js','plan-studio.js','daily-plan.js','enrichment.js','navigation.js','publishing.js','security.js','site-mode.js','app.js'])runInContext(readFileSync(new URL('../public/'+file,import.meta.url),'utf8').replace(/\nrender\(\);\s*$/,'\n'),c);
  // This small harness has no DOM head. Metadata is exercised with the real DOM
  // in scripts/test-experience-dom.mjs, including clean URLs and private routes.
@@ -225,4 +225,24 @@ test('Session refresh clears both dashboard caches when either the account or it
 test('Action labels stay readable and escaped while arrows render as decorative vectors',()=>{
  const {c}=ui();const html=runInContext("uiText('Work with Alex ↗')",c);assert.match(html,/Work with Alex <svg/);assert.match(html,/stroke="currentColor"/);assert.match(html,/aria-hidden="true"/);assert.doesNotMatch(html,/↗/);
  const unsafe=runInContext("uiText('<img src=x onerror=alert(1)> & ↗︎')",c);assert.match(unsafe,/&lt;img/);assert.match(unsafe,/&amp;/);assert.doesNotMatch(unsafe,/<img/);assert.equal((unsafe.match(/<svg/g)||[]).length,1);
+});
+
+function pageLoadHarness(){
+ const {c,listeners}=ui(),main={innerHTML:''},account={innerHTML:'',href:'',setAttribute(){},removeAttribute(){}},calls:string[]=[];
+ c.location.hostname='127.0.0.1';c.document.querySelector=(selector:string)=>selector==='#main'?main:selector==='#account-link'?account:null;c.document.querySelectorAll=()=>[];
+ let user:any=undefined;c.fetch=async(url:string)=>{calls.push(url);return {ok:true,json:async()=>url==='/api/session'?{user,connections:{google:false}}:[]};};
+ return {c,listeners,main,calls,setUser:(next:any)=>user=next};
+}
+test('Tab changes reuse only recent public settings and still check the session on every navigation',async()=>{
+ const h=pageLoadHarness();await runInContext('render()',h.c);assert.deepEqual(h.calls,['/api/session','/api/services','/api/website']);
+ h.calls.length=0;h.c.location.hash='#/login?next=/portal';await runInContext('render({navigation:true})',h.c);assert.deepEqual(h.calls,['/api/session']);
+ h.calls.length=0;await runInContext('render()',h.c);assert.deepEqual(h.calls,['/api/session','/api/services','/api/website'],'Explicit refresh after a save reloads public settings');
+ h.calls.length=0;runInContext('publicPageDataAt=Date.now()-30001',h.c);await runInContext('render({navigation:true})',h.c);assert.deepEqual(h.calls,['/api/session','/api/services','/api/website'],'Public settings expire after thirty seconds');
+ h.calls.length=0;h.setUser({id:'another-account',role:'client'});await runInContext('render({navigation:true})',h.c);assert.deepEqual(h.calls,['/api/session','/api/services','/api/website'],'Account changes discard public settings too');
+});
+test('Explicit navigation renders are not repeated by their queued hashchange event',async()=>{
+ const h=pageLoadHarness();await runInContext('render()',h.c);h.calls.length=0;h.c.location.hash='#/login?next=/portal';
+ const loading=runInContext('render({navigation:true})',h.c);for(const listener of h.listeners.get('window:hashchange')||[])listener();await loading;
+ assert.deepEqual(h.calls,['/api/session']);assert.match(h.main.innerHTML,/data-form="login"/);
+ h.calls.length=0;h.c.location.hash='#/login?next=/portal/plans';for(const listener of h.listeners.get('window:hashchange')||[])listener();await new Promise(resolve=>setTimeout(resolve,0));assert.deepEqual(h.calls,['/api/session'],'A genuinely new destination still loads');
 });

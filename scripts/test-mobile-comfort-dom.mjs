@@ -22,6 +22,8 @@ app.db.prepare('UPDATE assignments SET snapshot=? WHERE id=?').run(JSON.stringif
 await new Promise(resolve=>app.server.listen(port,'127.0.0.1',resolve));
 const dom=new JSDOM(readFileSync(new URL('../public/index.html',import.meta.url),'utf8'),{url:origin,runScripts:'outside-only',pretendToBeVisual:true});
 const w=dom.window,evaluate=code=>runInContext(code,dom.getInternalVMContext());let cookie='',writes=0;const scrolled=[];
+// jsdom does not yet reflect the browser's inert boolean property.
+if(!('inert' in w.HTMLElement.prototype))Object.defineProperty(w.HTMLElement.prototype,'inert',{get(){return this.hasAttribute('inert');},set(value){this.toggleAttribute('inert',Boolean(value));}});
 w.AbortController=AbortController;w.structuredClone=structuredClone;w.crypto.randomUUID=randomUUID;w.confirm=()=>true;
 w.matchMedia=()=>({matches:true,addEventListener(){},removeEventListener(){}});w.scrollTo=()=>{};w.HTMLElement.prototype.scrollIntoView=function(){scrolled.push(this);};
 w.fetch=async(path,options={})=>{if(options.method&&options.method!=='GET')writes++;const headers={...options.headers,Cookie:cookie};if(options.method&&options.method!=='GET')headers.Origin=origin;const response=await fetch(origin+path,{...options,headers});if(response.headers.get('set-cookie'))cookie=response.headers.get('set-cookie').split(';')[0];return response;};
@@ -74,10 +76,26 @@ try{
  assert.equal(new URLSearchParams(evaluate('dailyPlanRoute({assignment:{id:"fixture"},item:{}})').split('?')[1]).get('part'),'day:Flexible day');snapshot('mobile-plan');
  await go('/portal/checkins?week=2026-11-30');snapshot('mobile-checkin');
  console.log('MOBILE PLAN: TODAY OPENS THE EXACT PUBLISHED DAY, ESCAPED LABELS, FLEXIBLE FALLBACK AND NO ACTIVITY WRITES PASSED');
+ // Hold one real dashboard response while the user picks a different tab.
+ async function checkNavigationRace(owner=false){
+  await go('/portal');const previous=q('.workspace-content'),previousHTML=previous.innerHTML,realFetch=w.fetch;
+  let unblock,reached;const gate=new Promise(resolve=>unblock=resolve),started=new Promise(resolve=>reached=resolve);let held=false;
+  w.fetch=async(path,options)=>{if(!held&&path===(owner?'/api/admin/dashboard':'/api/dashboard')){held=true;reached();await gate;}return realFetch(path,options);};
+  w.history.replaceState(null,'','#/portal/requests');const first=evaluate('render({navigation:true})');await started;
+  assert.equal(q('.workspace-content'),previous,'Keep the existing page visible while reading');assert.equal(previous.innerHTML,previousHTML);assert.equal(previous.inert,true);assert.equal(q('#main').inert||false,false);
+  const navigation=q(owner?'.owner-mobile-dock':'.client-primary-links');assert.ok(navigation);for(let node=navigation;node;node=node.parentElement)assert.equal(node.inert||false,false,'Phone tabs remain interactive');
+  await new Promise(resolve=>setTimeout(resolve,550));assert.equal(q('[data-page-transition]').hidden,false);
+  w.history.replaceState(null,'','#/portal/plans');await evaluate('render({navigation:true})');const latest=q('#main').innerHTML;
+  assert.equal(q('[data-page-transition]').hidden,true);assert.equal(q('.workspace-content').inert||false,false);
+  unblock();await first;assert.equal(q('#main').innerHTML,latest,'A late page cannot replace the chosen tab');assert.equal(q('[data-page-transition]').hidden,true);assert.equal(all('[data-navigation-pending]').length,0);
+  w.fetch=realFetch;
+ }
+ await checkNavigationRace();console.log('CLIENT TAB LOADING: VISIBLE CONTENT, INTERACTIVE PHONE NAVIGATION AND LATEST DESTINATION PASSED');
  await evaluate(`api('/auth/login','POST',${JSON.stringify({email:admin.email,password:admin.password,otp:totp(admin.secret)})})`);
  await go('/portal');assert.equal(all('.owner-mobile-dock').length,1);evaluate('initMobileWorkspace();initMobileWorkspace()');assert.equal(all('.owner-mobile-dock').length,1,'Initialising twice must not duplicate phone navigation');
  const more=q('[data-mobile-workspace-more]'),sections=q('.owner-workspace [data-section-toggle]');more.click();assert.equal(sections.getAttribute('aria-expanded'),'true');assert.equal(more.getAttribute('aria-expanded'),'true');more.click();assert.equal(sections.getAttribute('aria-expanded'),'false');assert.equal(more.getAttribute('aria-expanded'),'false');
  for(const [path,name]of [['/portal','owner-overview'],['/portal/requests','owner-requests'],['/portal/clients','owner-clients'],['/portal/plans?view=templates','owner-plans']]){await go(path);snapshot(name);}
+ await checkNavigationRace(true);console.log('OWNER TAB LOADING: VISIBLE CONTENT, INTERACTIVE PHONE NAVIGATION AND LATEST DESTINATION PASSED');
  const editorJump=q('[data-mobile-workspace-jump="#editor"]');assert.ok(editorJump,'Plans offer a shortcut beyond the library');const editor=q('#editor');editorJump.click();assert.equal(scrolled.at(-1),editor);assert.ok(editor===w.document.activeElement||editor.contains(w.document.activeElement));
  await evaluate(`api('/auth/login','POST',{email:${JSON.stringify(user.email)},password:${JSON.stringify(password)}})`);await go('/portal');assert.equal(q('.owner-mobile-dock'),null);assert.equal(w.document.body.classList.contains('has-owner-mobile-dock'),false);snapshot('today');
  console.log('MOBILE OWNER LIFECYCLE: SINGLE DOCK, MORE MENU STATE, PLAN EDITOR FOCUS AND CLIENT ACCOUNT CLEANUP PASSED');
