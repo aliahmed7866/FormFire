@@ -26,7 +26,9 @@ export const copySections=[
  {title:'Portfolio homepage',fields:[
   item('folio_headline','Headline',120,'In the kitchen.\nBeyond the plate.'),
   item('folio_welcome','Welcome message',600,'I’m Alex, a chef, a personal trainer and a business student. Welcome to my little corner for the things I make and the things I’m learning.'),
-  item('subjects_heading','Featured subjects heading',100,'What I’m working on'),
+  item('subjects_heading','Featured subjects heading',100,'What’s cooking?'),
+  item('subjects_eyebrow','Featured subjects small label',70,'Food. Form. Fresh ideas.'),
+  item('subjects_intro','Featured subjects introduction',350,'In the kitchen, in training, and in the ideas taking shape along the way.'),
   item('food_heading','Food heading',80,'In the kitchen'),
   item('food_intro','Food introduction',350,'Plates, menus and the work behind a meal.'),
   item('training_heading','Training heading',80,'Personal training'),

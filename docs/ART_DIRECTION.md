@@ -16,3 +16,7 @@ The November 2026 refinement retains the existing subject geometry and exercise 
 The homepage now has a new still-life scene bringing a meal, herbs, spice bowl, star anise, weights and study notes together. `art-spices.svg`, `art-strength.svg` and `art-business.svg` share the same restrained palette and original SVG objects. Business studies has its own notebook and chart illustration. The arched hero, paper quote panel and individual coaching steps use the existing editable content. New drawings remain static, local and free of remote fonts or images. They are editorial illustrations, not depictions of Alex’s actual work or results.
 
 At phone widths the hero stacks and its illustration has an explicit height. Cards stack, text wraps and controls retain accessible focus treatment. The owner’s copy sections and selected website mode also have clearer visual states.
+
+## Signature character and typography — 3 December 2026
+
+The fictional chef mascot extends the art family with expressive ink, subtle pencil marks and restrained gouache. It holds a whisk and a dumbbell to connect food, movement and ideas. Use the transparent WebP as a small editorial companion; keep it outside task forms and avoid claiming it depicts Alex. Fraunces headings and Manrope interface text are self-hosted, with licences retained. See `SIGNATURE_REFINEMENT_2026_12.md` for provenance and the generation brief.

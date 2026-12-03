@@ -1,0 +1,56 @@
+/* Quiet editorial type, a hand-drawn character and comfortable everyday controls. */
+@font-face{font-family:Fraunces;src:url('/fonts/fraunces-variable.woff2') format('woff2');font-style:normal;font-weight:100 900;font-display:swap}
+@font-face{font-family:Manrope;src:url('/fonts/manrope-variable.woff2') format('woff2');font-style:normal;font-weight:200 800;font-display:swap}
+:root{--font-display:Fraunces,Georgia,serif;--font-ui:Manrope,Arial,sans-serif;font-family:var(--font-ui);font-size:16px;line-height:1.55;font-optical-sizing:auto}
+.brand{font-family:Arial,Helvetica,sans-serif}
+h1,h2,.hero h1,.page-intro h1{font-family:var(--font-display);font-weight:500;letter-spacing:-.035em;line-height:1.13;font-variation-settings:'SOFT' 50,'WONK' 1;text-wrap:balance}
+.serif{font-family:var(--font-display);font-style:normal;font-weight:400;letter-spacing:-.03em}
+h3,h4{font-weight:650;line-height:1.35;letter-spacing:-.025em}
+p{line-height:1.75}button,.button{font-weight:650;border-radius:12px;letter-spacing:-.015em;transition:background-color .16s,border-color .16s,box-shadow .16s}
+input,select,textarea{border-radius:10px;border-color:#b6bdab;background:#fffefb;line-height:1.5}
+label{font-weight:600;line-height:1.5}input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--orange);outline-offset:3px;background:#fff}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--orange);outline-offset:4px}
+button.secondary,.button.secondary{border-color:#bec5b4;background:#fffdf738}
+@media(hover:hover){button.secondary:hover,.button.secondary:hover{background:#e8eddf;border-color:#7c8a6d}.owner-metrics a:hover,.daily-priority:hover{box-shadow:0 3px 14px #26372a0d}.workspace-nav a:hover{background:#e8eddf;color:var(--ink)}}
+.eyebrow{font-weight:650;letter-spacing:.12em}.pill{font-weight:600;letter-spacing:.025em}
+.site-header .header-inner{gap:22px}.site-header .nav-account{font-weight:600}.site-header .main-menu a{font-weight:600}
+.hero h1{font-size:clamp(3.4rem,5.5vw,5.5rem);line-height:1.06;letter-spacing:-.045em}.hero p{font-size:1.0625rem;max-width:31rem}
+.hero-copy{padding-block:56px}.hero-art{border-radius:28px}.hero-art[data-art-kind=chef],.about-art[data-art-kind=chef]{background:#e9eddf}
+[data-art-kind=chef] img{object-fit:contain!important;padding:24px}
+[data-public-section]>.wrap{padding-block:50px}
+.cooking-intro{display:grid;grid-template-columns:minmax(0,1fr) 200px;align-items:center;gap:36px;margin-bottom:30px;padding:30px 42px;background:#ecefe2;border:1px solid #d9decc;border-radius:28px;min-height:280px;overflow:hidden}
+.cooking-intro h2{font-size:clamp(2.6rem,4.8vw,4.2rem);line-height:1.1;margin:15px 0 18px;font-weight:450;letter-spacing:-.045em}
+.cooking-intro p{max-width:36rem;font-size:1rem;color:var(--muted);margin:0}.cooking-intro .eyebrow{font-size:.75rem;line-height:1.6}
+.cooking-intro .eyebrow:before{display:none}.chef-mascot{width:100%;height:280px;object-fit:contain;align-self:end}
+.portfolio-subjects .service-grid{gap:18px}.portfolio-subjects .service-card{border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:none;background:var(--white)}
+.portfolio-subjects .service-card .artwork{margin:0;height:190px;overflow:hidden}.portfolio-subjects .service-card .artwork img{width:100%;height:100%;object-fit:cover}.portfolio-subjects .service-card-copy{padding:24px}
+.portfolio-subjects h3{font-family:var(--font-display);font-weight:500;font-size:1.6rem;letter-spacing:-.025em;margin-bottom:10px}.portfolio-subjects .service-card p{font-size:.9375rem;line-height:1.7;margin:0;color:var(--muted)}.portfolio-subjects .service-card .button{margin-top:18px}
+.workspace-content{min-width:0}.workspace-content h2{font-weight:500;line-height:1.18;letter-spacing:-.03em}.workspace-content h3{line-height:1.4}
+.workspace-content .card{box-shadow:0 3px 14px #26372a03}.workspace-content .card>.row{align-items:flex-start;flex-wrap:wrap}
+.workspace-content :is(.stat strong,.owner-metrics strong,.nutrition-macros dd,.owner-balance-grid dd){font-variant-numeric:tabular-nums}
+.workspace-content .empty{background:#f0f2e8;border:1px dashed #bdc6ae}.workspace-content .empty h3{font-family:var(--font-display);font-weight:500;font-size:1.5rem}
+.owner-today{background:#ecefe2;border:1px solid #d9decc;border-radius:22px;padding:26px;margin-bottom:22px}.owner-today h2{font-weight:500;letter-spacing:-.035em}.owner-today .owner-chef-mascot{width:130px;height:195px;object-fit:contain;border-radius:0}.owner-today p{font-size:.9375rem}
+.owner-metrics a{background:var(--white);border-color:var(--line)}.owner-metrics strong{font-weight:600}.owner-task-category{font-size:.8125rem;font-weight:600}.owner-task h4{font-weight:650}
+.owner-queue-tools,.coach-client-search,.plan-library-controls{border-radius:14px}.owner-task>.button{border-color:#b6c2a8}
+.owner-workspace .owner-mobile-link,.client-primary-link{font-weight:600}.workspace-content details>summary{cursor:pointer}.workspace-content details[open]>summary{margin-bottom:12px}
+.site-footer{border-top:1px solid var(--line)}.site-footer a:not(.brand){display:inline-block;padding-block:8px}
+@media(max-width:760px){
+ .site-header .header-inner{gap:8px;min-height:70px;padding:12px 16px;flex-wrap:nowrap}.site-header .brand{gap:6px}.site-header .header-actions{margin-left:auto;flex:0 0 auto}.site-header .brand-symbol{width:32px;height:32px}.site-header .brand-name{font-size:1.1rem}.site-header .brand small{font-size:.52rem}.header-actions{gap:8px}.header-actions .nav-account{font-size:.8125rem;min-height:44px;padding:10px 14px}.nav-toggle{font-size:.8125rem;min-height:44px;padding:10px 13px}
+ .hero-copy{padding:36px 22px 24px}.hero h1{font-size:clamp(2.75rem,10.5vw,4rem);line-height:1.08;margin:18px 0}.hero p{font-size:1rem;line-height:1.75}.hero .actions{margin:18px 0 8px;gap:10px}.hero .actions .button{font-size:.875rem;min-height:48px;padding:12px 16px}.hero-art{min-height:0;height:240px;margin:0 18px 12px;border-radius:24px}.hero-art img{object-position:center 43%}.hero-art[data-art-kind=chef]{height:280px}.hero-art[data-art-kind=chef] img{padding:12px}
+ [data-public-section]>.wrap{padding:30px 18px}.cooking-intro{grid-template-columns:minmax(0,1fr) 108px;gap:8px;padding:24px 18px 20px;border-radius:22px;min-height:0;margin-bottom:20px}.cooking-intro h2{font-size:clamp(2.35rem,8.7vw,3.25rem);line-height:1.12;margin:10px 0 14px}.cooking-intro p{font-size:.875rem;line-height:1.7}.cooking-intro .eyebrow{font-size:.6875rem;letter-spacing:.065em}.chef-mascot{height:210px;width:120px;max-width:none;justify-self:center;align-self:center}
+ .portfolio-subjects .service-grid{gap:12px;grid-template-columns:1fr}.portfolio-subjects .service-card{display:grid;grid-template-columns:86px minmax(0,1fr);align-items:center;gap:16px;padding:18px;border-radius:18px}.portfolio-subjects .service-card .artwork{height:102px;width:86px;border-radius:15px;align-self:start}.portfolio-subjects .service-card-copy{padding:0}.portfolio-subjects h3{font-size:1.45rem;line-height:1.25;margin:0 0 8px}.portfolio-subjects .service-card p{font-size:.875rem;line-height:1.65}.portfolio-subjects .service-card .button{min-height:44px;padding:10px 12px;font-size:.8125rem}
+ .page-intro h1{font-size:clamp(2.2rem,8vw,3.2rem)}.page-intro{margin-bottom:26px}.workspace-content h2{font-size:clamp(1.8rem,6.8vw,2.35rem)}.workspace-content .page-intro h1{font-size:2.1rem}.workspace-content :is(.micro,.muted){line-height:1.65}.workspace-content .actions{row-gap:10px}
+ .owner-workspace .owner-today{display:block;position:relative;padding:20px 16px;margin-bottom:18px}.owner-today h2,.owner-today .eyebrow{max-width:calc(100% - 74px)}.owner-today .owner-chef-mascot{display:block;position:absolute;right:12px;top:22px;width:70px;height:122px;margin:0}.owner-today h2{font-size:1.85rem;line-height:1.15}.owner-today .eyebrow{font-size:.6875rem}.owner-today .actions{grid-column:1/-1}.owner-today .actions .button{flex:1 1 115px;font-size:.8125rem;min-height:44px;padding-inline:10px}.owner-today p{font-size:.875rem;line-height:1.7}
+ .owner-metrics{gap:8px}.owner-metrics a{border-radius:14px}.owner-task{padding-block:18px}.owner-task>.button{width:100%;align-self:stretch}.coach-client-card .coach-client-actions{gap:8px}.workspace-content .owner-queue-tools input[type=search]{min-height:48px}
+ .mobile-day-lead h2{font-weight:500;line-height:1.16}.everyday-links[aria-label="Your next three actions"] h3{font-family:var(--font-display);font-size:1.45rem;font-weight:500;line-height:1.25;letter-spacing:-.025em}.everyday-links[aria-label="Your next three actions"]>a{padding:20px 18px}.client-workspace .workspace-heading h1{font-family:var(--font-ui);font-weight:600;font-size:1.3rem}
+}
+@media(max-width:360px){.site-header .header-inner{padding-inline:14px;gap:8px}.site-header .brand-name{font-size:1rem}.site-header .brand-symbol{width:28px;height:28px}.header-actions .nav-account{padding-inline:10px;font-size:.75rem}.nav-toggle{padding-inline:10px;font-size:.75rem}.header-actions .nav-account svg{display:none}.cooking-intro{grid-template-columns:minmax(0,1fr) 82px;padding-inline:16px}.chef-mascot{width:94px;height:180px}.cooking-intro h2{font-size:2.25rem}.portfolio-subjects .service-card{grid-template-columns:68px minmax(0,1fr);padding:16px;gap:12px}.portfolio-subjects .service-card .artwork{width:68px;height:88px}.portfolio-subjects h3{font-size:1.3rem}}
+@media(prefers-reduced-motion:reduce){button,.button{transition:none}}
+@media print{.chef-mascot,.owner-chef-mascot{display:none}.cooking-intro{display:block;background:transparent;border:0;padding:0}body{font-family:Arial,sans-serif}}
+/* Keep the art inside the phone viewport and give navigation labels their full width. */
+@media(max-width:760px){
+ .hero .hero-art{width:auto;max-width:none;align-self:stretch;margin:0 18px 12px}
+ .owner-today h2{max-width:none}.owner-today .eyebrow{min-height:64px;max-width:calc(100% - 62px)}
+ .owner-today .owner-chef-mascot{width:54px;height:84px;right:14px;top:16px}
+}
+@media(max-width:360px){.owner-mobile-dock{gap:0}.owner-mobile-dock .owner-mobile-link{padding-inline:0}.owner-mobile-link span{white-space:nowrap;overflow-wrap:normal}}

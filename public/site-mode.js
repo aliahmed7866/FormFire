@@ -40,7 +40,7 @@ function portfolioSubjects(){
   ['Training','training','train'],
   ['Business studies','studies','business']
  ];
- return `<section class="wrap portfolio-subjects"><h2>${esc(websiteCopy.subjects_heading)}</h2><div class="service-grid">${subjects.map(([category,key,art])=>{
+ return `<section class="wrap portfolio-subjects">${FormFireSite.subjectsHeader(websiteCopy)}<div class="service-grid">${subjects.map(([category,key,art])=>{
   const collection=galleryVisible()&&publicCreations.some(entry=>entry.category===category);
   return `<article class="service-card">${artwork(art,'service-art')}<div class="service-card-copy"><h3>${esc(websiteCopy[key+'_heading'])}</h3><p>${esc(websiteCopy[key+'_intro'])}</p>${collection?link('/creations?category='+encodeURIComponent(category),'Explore '+category.toLowerCase(),'secondary small'):''}</div></article>`;
  }).join('')}</div></section>`;

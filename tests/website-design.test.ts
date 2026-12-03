@@ -37,3 +37,28 @@ test('Website design drafts, publication, old editors and server rendering stay 
   assert.equal(state().draft.presentation.palette,'paprika');
  }finally{db.close();rmSync(dir,{recursive:true,force:true});}
 });
+
+test('Cooking introduction and chef art match server rendering, keep custom copy and escape owner text',()=>{
+ const dir=mkdtempSync(join(tmpdir(),'ff-signature-')),db=openDb(dir),template=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
+ try{
+  db.prepare("UPDATE site_modes SET active='portfolio' WHERE id=1").run();
+  const html=publicDocument(db,'/','https://example.test',template).body;
+  assert.match(html,/What’s cooking\?/);assert.match(html,/class="cooking-intro"/);assert.match(html,/art-chef-mascot.webp/);assert.match(html,/signature-ui.css/);
+  const copy={...(siteContent(db) as any),subjects_heading:'A fresh <idea>',subjects_intro:'Notes & <plans>'};
+  const fragment=(globalThis as any).FormFireSite.subjectsHeader(copy);assert.match(fragment,/A fresh &lt;idea&gt;/);assert.match(fragment,/Notes &amp; &lt;plans&gt;/);assert.doesNotMatch(fragment,/<idea>|<plans>/);
+  const design=designInput({...designDefaults,hero_art:'chef'},{});assert.equal(design.hero_art,'chef');
+  const art=(globalThis as any).FormFireSite.art({...copy,presentation:design});assert.match(art,/data-art-kind="chef"/);assert.match(art,/height="1200"/);
+ }finally{db.close();rmSync(dir,{recursive:true,force:true});}
+});
+test('Signature copy migration updates only the original default and invalidates stale editor versions',()=>{
+ const dir=mkdtempSync(join(tmpdir(),'ff-signature-migration-')),db=openDb(dir),sql=readFileSync(new URL('../migrations/022_signature_copy.sql',import.meta.url),'utf8');
+ try{
+  const draft={subjects_heading:'My custom studio',food_intro:'A draft to keep'},published={subjects_heading:'What I’m working on',folio_welcome:'My welcome'};
+  db.prepare('UPDATE site_content SET draft=?,published=?,version=8 WHERE id=1').run(JSON.stringify(draft),JSON.stringify(published));
+  db.prepare("INSERT INTO content_versions(id,entity_id,version,document) VALUES('saved','website',8,?)").run(JSON.stringify(published));
+  db.exec(sql);let row=db.prepare('SELECT * FROM site_content WHERE id=1').get() as any;
+  assert.deepEqual(JSON.parse(row.draft),draft);assert.deepEqual(JSON.parse(row.published),{...published,subjects_heading:'What’s cooking?'});assert.equal(row.version,9);
+  assert.equal((db.prepare("SELECT document FROM content_versions WHERE id='saved'").get() as any).document,JSON.stringify(published));
+  db.exec(sql);row=db.prepare('SELECT * FROM site_content WHERE id=1').get() as any;assert.equal(row.version,9,'Applying again does not modify custom or migrated text');
+ }finally{db.close();rmSync(dir,{recursive:true,force:true});}
+});
