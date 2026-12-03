@@ -185,3 +185,5 @@ test('Cloud connection help preserves form data without describing the live site
  h.c.session.user={role:'admin'};assert.equal(runInContext("pageTitle('/admin/operations')",h.c),'Workspace care · Your workspace · FORM & FIRE');
  assert.ok(runInContext("workspaceTaskMatches(false,'privacy')",h.c).every((task:any)=>task.href.startsWith('/portal')));
 });
+
+test('Published client plans keep Train selected in the everyday navigation',()=>{const h=harness();h.c.route=()=>'/plan/published-version';const html=runInContext('clientWorkspaceTabs()',h.c);assert.match(html,/Published plan/);assert.match(html,/href="#\/portal\/plans" class="client-primary-link active" aria-current="true"/);});

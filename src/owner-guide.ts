@@ -169,7 +169,7 @@ export function ownerGuide(cloud:boolean):OwnerGuide {
 
       article('training-plans','plans','Build a structured training plan','Put the sessions and exercise details in the template before publishing a client version.',[
         'Open Plan studio → Plans. Create a training plan or duplicate a suitable existing one. Set a clear title and overall guidance.',
-        'Add a workout session. Give it a day or week label and a session name, then add exercises from the library.',
+        'Add a workout session. Give it a day or week label and a session name, then add exercises from the library. Use Edit a workout to concentrate on one session, or All sessions to compare them; saving always includes every session.',
         'For each exercise, enter sets, repetitions or duration, rest in seconds and any individual notes. Use the arrows to put sessions and exercises in the intended order.',
         'Preview the selected movements and read the whole plan as the client will. Save the template.',
         'For different sets or exercises for a particular client, duplicate and edit the template first. Then choose that template in Publish to clients and add any extra written adjustments.',
@@ -194,10 +194,10 @@ export function ownerGuide(cloud:boolean):OwnerGuide {
 
       article('meal-plans','plans','Build a meal plan and shopping list','Give the client clear meals, serving notes and a shopping list you have checked.',[
         'Open Plan studio → Preset weeks to preview a mixed, vegetarian or plant-based seven-day menu. Copy a week to Plans as a review draft, or create your own meal plan.',
-        'Add scheduled meals with a day label, recipe and serving notes. Enter numeric Recipe servings for daily estimates; a recipe serving is the batch divided by its yield. Leave it blank when only words describe the portion.',
+        'Use Edit meals for to work on one day, or All days to compare the week. Saving always includes hidden days. Add scheduled meals with a day label, recipe and serving notes. Enter numeric Recipe servings for daily estimates; a recipe serving is the batch divided by its yield. Leave it blank when only words describe the portion.',
         'Write the template shopping list one item per line. Check its quantities against the intended servings yourself; this written list is not automatically rebuilt from the schedule.',
         'Check the recipes, preparation and substitutions, save the template, then open Publish to clients.',
-        'After publication, the client can read the plan and use Shop & prepare to tick or download its list. They can reset ticks for another shop. A new published version has its own checklist.',
+        'After publication, the client can use View a day, Previous day and Next day to read a manageable part of the plan, or All days for the whole week. The selected view survives a refresh and does not log completion. They can use Shop & prepare to tick or download its list. They can reset ticks for another shop. A new published version has its own checklist.',
       ],[
         'Preset menus are general adult ideas, not calorie targets, allergy-safe diets or complete micronutrient assessments. Read Food principles & trusted sources and tailor the draft before publishing.',
         'Scheduled recipes are included in the published plan snapshot. Editing a recipe later does not update that snapshot; publish a new client version when changes are agreed.',

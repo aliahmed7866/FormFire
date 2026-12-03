@@ -280,3 +280,7 @@ Run the optional new rehearsal with `FF_JSDOM_MODULE=/absolute/path/to/jsdom/lib
 ## Admin review and Apple installation — 0.32.0
 
 3 December 2026: 411 Node tests passed, zero failures and two environment-specific skips. 303 Cloudflare checks and 24 workerd backup checks passed, with all seven HTTP/DOM usability scripts passing. The new publication tests cover stale previews, permissions, atomic writes, retry after a lost response and persistence across restart. Syntax, Cloudflare TypeScript, production build and whitespace checks passed. Responsive editor, publication and installation-help fixtures showed no page overflow at 320, 390 and 768 CSS-pixel frame widths. Physical iPhone installation remains unverified. See [the admin refinement and Apple decision](ADMIN_REFINEMENT_2026_12.md).
+
+## Comfortable everyday use — 0.33.0
+
+3 December 2026: 417 Node tests passed, zero failures and two existing environment-specific skips. All seven HTTP/DOM usability journeys and 306 Cloudflare checks passed. New checks cover complete-week saves while only one day is visible, validation of hidden fields, remembered day views, no writes while browsing a plan, consistent client navigation, slow-route races and preserved keyboard focus. Responsive plan-reader and editor fixtures showed no page overflow at 320, 390 and 768 CSS-pixel widths. See [the usability changes and limits](COMFORTABLE_USE_2026_12.md).

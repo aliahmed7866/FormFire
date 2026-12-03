@@ -88,6 +88,7 @@ try{
  assert.equal(status(await call('/api/admin/assignments','POST',publicationBody,admin),201).id,publishedPlan.id);
  status(await call('/api/admin/assignments','POST',{...publicationBody,customisation:'Different intent'},admin),409);
  assert.match(status(await call('/plan-workflow.js'),200),/submitPlanPublication/);
+ for(const asset of ['/plan-comfort.js','/page-transitions.js','/comfortable-use.css'])status(await call(asset),200);
  status(await call('/api/checkins','POST',{week:'2026-11-30',progress:'Test week',energy:3,notes:'',measurements:''},alice),201);
  const cloudCheckin=status(await call('/api/admin/dashboard','GET',undefined,admin),200).checkins[0];
  status(await call('/api/admin/checkins/'+cloudCheckin.id,'PUT',{feedback:'Cloud feedback',feedback_revision:cloudCheckin.feedback_revision},admin),200);

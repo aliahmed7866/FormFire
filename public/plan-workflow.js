@@ -56,7 +56,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('[data-plan-library-c
 // A long meal week can take time to tailor. Warn before leaving an unsaved editor.
 const dirtyPlanForms=new WeakSet();
 function markPlanDirty(f){if(f?.dataset.form!=='template')return;dirtyPlanForms.add(f);const message=f.querySelector('[data-plan-save-status]');if(message)message.textContent='Unsaved plan changes. Save the template to keep them.';}
-for(const type of ['input','change'])document.addEventListener(type,e=>markPlanDirty(e.target.form));
+for(const type of ['input','change'])document.addEventListener(type,e=>{if(!e.target.closest('[data-plan-editor-nav]'))markPlanDirty(e.target.form);});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-builder-action]');if(b)markPlanDirty(b.closest('form'));},true);
 function unsavedPlanForm(){const f=document.querySelector('form[data-form="template"]');return f&&dirtyPlanForms.has(f)?f:null;}
 window.addEventListener('beforeunload',e=>{if(!unsavedPlanForm())return;e.preventDefault();e.returnValue='';});

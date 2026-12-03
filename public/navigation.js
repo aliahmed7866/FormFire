@@ -25,6 +25,7 @@ function workspaceIcon(name) {
   return `<svg class="workspace-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${shapes[name]||shapes.today}</svg>`;
 }
 function clientPrimarySection(path=route()) {
+  if(path.startsWith('/plan/'))return 'train';
   const section=path.split('?')[0].replace(/\/$/,'').split('/')[2]||'';
   if(['recipes','recipe','foods','nutrition','planner','shopping','cook','adapt','catering'].includes(section))return 'eat';
   if(['plans','movement','programmes'].includes(section))return 'train';
@@ -119,7 +120,7 @@ function clientWorkspaceTabs() {
   ];
   const path=route().split('?')[0].replace(/\/$/,''),active=clientPrimarySection(path);
   const titles={adapt:'Recipe swaps',catering:'Group quantities',cook:'Kitchen mode',recipe:'Recipe',foods:'Food library'};
-  const current=titles[path.split('/')[2]]||groups.flatMap(([, ,links])=>links).find(([p])=>path==='/portal/'+p)?.[1]||primary.find(([p])=>path==='/portal'+(p?'/'+p:''))?.[1]||'Today';
+  const current=(path.startsWith('/plan/')?'Published plan':null)||titles[path.split('/')[2]]||groups.flatMap(([, ,links])=>links).find(([p])=>path==='/portal/'+p)?.[1]||primary.find(([p])=>path==='/portal'+(p?'/'+p:''))?.[1]||'Today';
   return `<aside class="workspace-nav client-workspace-nav"><nav class="client-primary-links" aria-label="Your everyday navigation">${primary.map(([p,title,icon])=>{const target='/portal'+(p?'/'+p:''),selected=icon===active;return `<a href="#${target}" class="client-primary-link${selected?' active':''}"${selected?` aria-current="${path===target?'page':'true'}"`:''}${icon==='train'?' title="Training & meal plans"':''}>${workspaceIcon(icon)}<span class="client-primary-label">${title}</span>${icon==='train'?'<small class="client-primary-description">Training & meal plans</small>':''}</a>`;}).join('')}</nav><button type="button" class="section-toggle" data-section-toggle aria-expanded="false" aria-controls="workspace-links"><span><small>More in your space</small><strong>${esc(current)}</strong></span><span class="section-toggle-hint">Shortcuts <span aria-hidden="true">⌄</span></span></button><nav id="workspace-links" class="tabs client-shortcuts" aria-label="More client shortcuts">${workspaceTaskSearch()}${groups.map(([title,icon,links],group)=>`<details class="workspace-nav-group client-shortcut-group" role="group" aria-labelledby="workspace-group-${group}"${links.some(([p])=>path==='/portal/'+p)?' open':''}><summary id="workspace-group-${group}"><span aria-hidden="true">${icon}</span> ${esc(title)}</summary><div class="workspace-nav-links">${links.map(([p,title])=>`<a href="#/portal/${p}"${path==='/portal/'+p?' class="active" aria-current="page"':''}>${esc(title)}<span aria-hidden="true">↗︎</span></a>`).join('')}</div></details>`).join('')}</nav></aside>`;
 }
 function workspaceTabs(admin=false) {
