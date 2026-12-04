@@ -43,3 +43,14 @@ Cloudflare documentation checked 4 December 2026:
 - https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/
 - https://developers.cloudflare.com/durable-objects/platform/pricing/
 - https://developers.cloudflare.com/workers/platform/pricing/
+
+## Production verification
+
+Deployed with the owner's approval on 4 December 2026 at 00:56 UTC, serving 100% of traffic with an immediate Durable Object code update.
+
+- Source commit: `48d5d1e8573494e566d3597ba5cbf77a8bec43e4`.
+- Worker version: `4bd7b087-2231-43a8-8ed6-2507eec5fa2b`.
+- Deployment: `bc85fbed-0e4d-414a-bde6-6546da63d32a`.
+- Deployed bundle SHA-256: `ef06a0643351a0b68eb68c9a53047fe7038c6a8f9bbe19cc003096c424c5dc4b`, independently downloaded and matched to the tested build.
+- Live `/health` returned `ok: true`, version `0.37.0`, and the existing workspace identity. The homepage and client-side Contact navigation loaded successfully. An unauthenticated visit to the admin dashboard API returned “Please sign in.”
+- Existing bindings were inherited without retrieving or replacing credentials. No new bindings or paid services were added; Logpush remains disabled and there are no tail consumers. No production account mutations or attack tests were performed.
