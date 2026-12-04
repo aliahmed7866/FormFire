@@ -13,12 +13,12 @@ import { installStarterContent } from '../src/starter-content.ts';
 import { exerciseGuidance } from '../src/exercise-guidance.ts';
 import { additionalStarterExercises, exerciseAnimationKeys, expandedStarterExercises, movementExpansionExercises } from '../src/exercise-catalog.ts';
 
-test('All 52 exercise motions pass API and database validation; unrecognised keys fail both',()=>{
+test('All 60 exercise motions pass API and database validation; unrecognised keys fail both',()=>{
   const dir=mkdtempSync(join(tmpdir(),'ff-motion-keys-')),db=openDb(dir);
   try {
-    assert.equal(exerciseAnimationKeys.length,52);
-    assert.equal(new Set(exerciseAnimationKeys).size,52);
-    assert.equal((db.prepare('SELECT COUNT(*) n FROM exercises WHERE is_demo=1').get() as any).n,52);
+    assert.equal(exerciseAnimationKeys.length,60);
+    assert.equal(new Set(exerciseAnimationKeys).size,60);
+    assert.equal((db.prepare('SELECT COUNT(*) n FROM exercises WHERE is_demo=1').get() as any).n,60);
     assert.deepEqual(new Set(db.prepare('SELECT animation FROM exercises').all().map((e:any)=>e.animation)),new Set(exerciseAnimationKeys));
     assert.equal((db.prepare('SELECT COUNT(*) n FROM assignments').get() as any).n,0);
     const insert=db.prepare('INSERT INTO exercises(id,title,category,instructions,animation) VALUES(?,?,?,?,?)');
@@ -85,8 +85,8 @@ test('The 40-motion v20 upgrade preserves edits, deleted examples, colliding IDs
     previous.close();
 
     db=openDb(dir);
-    assert.equal(db.prepare('SELECT COUNT(*) n FROM exercises').get()?.n,50);
-    assert.equal(db.prepare('SELECT MAX(version) n FROM migrations').get()?.n,21);
+    assert.equal(db.prepare('SELECT COUNT(*) n FROM exercises').get()?.n,58);
+    assert.equal(db.prepare('SELECT MAX(version) n FROM migrations').get()?.n,23);
     for(const row of before) assert.deepEqual(db.prepare('SELECT * FROM exercises WHERE id=?').get(row.id),row);
     for(const pack of packs) assert.deepEqual(db.prepare('SELECT * FROM content_packs WHERE id=?').get(pack.id),pack);
     for(const key of ['starter-dead-bug','starter-donkey-kick']) assert.equal(db.prepare('SELECT id FROM exercises WHERE id=?').get(key),undefined);
@@ -133,10 +133,10 @@ test('Upgrading a v4 library and rerunning seeds preserve edits, flags, versions
     previous.prepare('INSERT INTO assignments(id,user_id,request_id,template_id,template_version,version,title,kind,snapshot) VALUES(?,?,?,?,1,1,?,?,?)').run('original-assignment','original-client','original-request','original-template','Original plan','training',previousSnapshot);
     previous.close();
     db=openDb(dir);
-    assert.equal((db.prepare('SELECT COUNT(*) n FROM exercises').get() as any).n,52);
+    assert.equal((db.prepare('SELECT COUNT(*) n FROM exercises').get() as any).n,60);
     for(const row of before as any[]) assert.deepEqual(db.prepare('SELECT * FROM exercises WHERE id=?').get(row.id),row);
-    assert.equal((db.prepare('SELECT COUNT(*) n FROM exercises WHERE is_demo=1').get() as any).n,47);
-    assert.equal((db.prepare('SELECT COUNT(*) n FROM migrations').get() as any).n,21);
+    assert.equal((db.prepare('SELECT COUNT(*) n FROM exercises WHERE is_demo=1').get() as any).n,55);
+    assert.equal((db.prepare('SELECT COUNT(*) n FROM migrations').get() as any).n,23);
     assert.equal(db.prepare('SELECT user_id FROM google_identities WHERE subject=?').get('existing-google-subject')?.user_id,'original-client');
     assert.equal((db.prepare('SELECT COUNT(*) n FROM assignments').get() as any).n,1);
     assert.equal(db.prepare('SELECT snapshot FROM assignments WHERE id=?').get('original-assignment')?.snapshot,previousSnapshot);
@@ -185,11 +185,11 @@ test('Upgrading the 24-motion v5 library preserves all existing fields, old pack
     previous.close();
 
     db=openDb(dir);
-    assert.equal(db.prepare('SELECT COUNT(*) n FROM exercises').get()?.n,50);
-    assert.equal(db.prepare('SELECT COUNT(*) n FROM migrations').get()?.n,21);
+    assert.equal(db.prepare('SELECT COUNT(*) n FROM exercises').get()?.n,58);
+    assert.equal(db.prepare('SELECT COUNT(*) n FROM migrations').get()?.n,23);
     for(const row of before) assert.deepEqual(db.prepare('SELECT * FROM exercises WHERE id=?').get(row.id),row);
     for(const row of oldPacks) assert.deepEqual(db.prepare('SELECT * FROM content_packs WHERE id=?').get(row.id),row);
-    assert.equal(db.prepare('SELECT COUNT(*) n FROM content_packs').get()?.n,7);
+    assert.equal(db.prepare('SELECT COUNT(*) n FROM content_packs').get()?.n,8);
     assert.equal(db.prepare('SELECT id FROM exercises WHERE id=?').get('starter-push'),undefined);
     assert.equal(db.prepare('SELECT id FROM exercises WHERE id=?').get('starter-dead-bug'),undefined);
     for(const [eid,title,category,equipment,instructions,animation] of expandedStarterExercises) {

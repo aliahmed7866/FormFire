@@ -15,7 +15,22 @@ export const exerciseAnimationKeys = [
   'donkey-kick', 'sumo-squat', 'single-leg-calf-raise',
   'knee-push-up', 'seated-cable-row', 'seated-biceps-curl', 'seated-knee-extension',
   'standing-hip-extension', 'side-lying-leg-raise', 'single-leg-bridge', 'heel-slide',
-  'seated-march', 'supported-mini-squat', 'reverse-clamshell', 'straight-leg-raise'
+  'seated-march', 'supported-mini-squat', 'reverse-clamshell', 'straight-leg-raise',
+  'cable-triceps-pressdown', 'band-pull-apart', 'supported-single-leg-balance', 'sideways-step',
+  'seated-toe-raise', 'wall-calf-stretch', 'kneeling-hip-flexor-stretch', 'seated-ankle-mobility'
+] as const;
+
+// Complements the strength catalogue with balance and mobility choices. These
+// remain unassigned examples; the coach chooses the dose and suitable variants.
+export const functionalStarterExercises = [
+  ['starter-cable-triceps-pressdown','Cable triceps pressdown','Triceps','Cable machine with a high pulley and handle','Face the high pulley and hold the handle securely. Keep your upper arms alongside your ribs as you straighten your elbows to press down, then bend them slowly to return. Keep your torso still and choose a manageable load with Alex.','cable-triceps-pressdown'],
+  ['starter-band-pull-apart','Resistance band pull-apart','Back','Light resistance band','Hold an intact band in front of your shoulders with palms down and elbows softly extended. Open your arms out to the sides without shrugging, then bring your hands forwards slowly. Choose a light tension that lets you control the whole movement.','band-pull-apart'],
+  ['starter-supported-single-leg-balance','Supported one-leg balance','Balance','A clear wall','Face a wall and use your fingertips for support. Lift one foot and keep your hips level, with a soft bend in the standing knee. Hold for the time in your plan, lower gently and change legs. Keep support available throughout.','supported-single-leg-balance'],
+  ['starter-sideways-step','Sideways step and return','Balance','Clear, level floor beside stable support','Take a small sideways step, plant that foot and bring the other foot alongside. Repeat in the other direction with your hips level. The illustration shows one step each way; follow your plan for the distance or number of steps. Keep a stable support within reach if needed.','sideways-step'],
+  ['starter-seated-toe-raise','Seated toe raise','Lower legs','Stable chair','Sit upright with feet on the floor. Keep both heels grounded while lifting the fronts of your feet, then lower gently. Move at your ankles without swinging your legs. Use a comfortable range.','seated-toe-raise'],
+  ['starter-wall-calf-stretch','Wall calf stretch','Mobility','A clear wall','Place your hands on a wall, bend the front knee and keep the rear leg long with its heel down. Settle into a gentle stretch without bouncing, then change sides. Follow the hold time in your plan and avoid forcing the range.','wall-calf-stretch'],
+  ['starter-kneeling-hip-flexor-stretch','Kneeling hip-flexor stretch','Mobility','Padded exercise mat','Pad one knee on the floor and place the other foot in front with its knee above the ankle. Keep your trunk tall and ribs settled. Gently engage the rear glute and ease into a small stretch at the front of that hip without arching your back. Hold as planned, then change sides.','kneeling-hip-flexor-stretch'],
+  ['starter-seated-ankle-mobility','Seated ankle point and flex','Mobility','Stable chair','Sit tall holding the chair sides. Extend one leg comfortably with the foot clear of the floor. Keep the leg still as you gently point the foot away, then draw the toes towards you. Repeat with the other leg.','seated-ankle-mobility']
 ] as const;
 
 // A new, separately tracked pack. Original movement descriptions draw on the

@@ -6,7 +6,7 @@ import {randomUUID} from 'node:crypto';
 
 function ui(){
  const c=createContext({document:{addEventListener(){}},window:{addEventListener(){}},location:{hash:'#/portal/checkins'},URLSearchParams,crypto:{randomUUID}});
- for(const file of ['experience.js','exercise-catalog-extra.js','exercise-catalog-expanded.js','exercise-catalog.js','exercise-motion.js','plan-studio.js','daily-plan.js','enrichment.js','navigation.js','rhythm.js','client-experience.js','app.js'])runInContext(readFileSync(new URL('../public/'+file,import.meta.url),'utf8').replace(/\nrender\(\);\s*$/,'\n'),c);
+ for(const file of ['experience.js','exercise-catalog-extra.js','exercise-catalog-expanded.js','exercise-catalog-functional.js','exercise-catalog.js','exercise-motion.js','plan-studio.js','daily-plan.js','enrichment.js','navigation.js','rhythm.js','client-experience.js','app.js'])runInContext(readFileSync(new URL('../public/'+file,import.meta.url),'utf8').replace(/\nrender\(\);\s*$/,'\n'),c);
  c.fixture={user:{id:'one',verified:true,role:'client',profile:{timezone:'Europe/London'}},requests:[{id:'service',kind:'coaching',active:1}],assignments:[],checkins:[]};
  return c;
 }

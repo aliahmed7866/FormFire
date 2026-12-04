@@ -17,7 +17,7 @@ w.requestAnimationFrame=callback=>{frames.set(++nextFrame,callback);return nextF
 w.cancelAnimationFrame=id=>frames.delete(id);
 w.HTMLElement.prototype.getClientRects=function(){return [{top:0,left:0,bottom:600,right:390}];};
 w.HTMLElement.prototype.getBoundingClientRect=function(){return {top:0,left:0,bottom:600,right:390,width:390,height:600};};
-for(const file of ['exercise-catalog-extra.js','exercise-catalog-expanded.js','exercise-catalog.js','exercise-motion.js'])runInContext(readFileSync(new URL('../public/'+file,import.meta.url),'utf8'),context);
+for(const file of ['exercise-catalog-extra.js','exercise-catalog-expanded.js','exercise-catalog-functional.js','exercise-catalog.js','exercise-motion.js'])runInContext(readFileSync(new URL('../public/'+file,import.meta.url),'utf8'),context);
 const evaluate=code=>runInContext(code,context),q=selector=>w.document.querySelector(selector);
 const tick=time=>{const pending=[...frames.values()];frames.clear();for(const frame of pending)frame(time);};
 try{
@@ -27,6 +27,14 @@ try{
   const figure=q('[data-exercise-motion]'),poses=[...figure.querySelectorAll('[data-motion-action="pose"]')];
   assert.ok(poses.length>=2,key+' needs an inspectable sequence');
   const original=q('[data-motion-figure]').innerHTML;
+  const pathButton=q('[data-motion-action="path"]'),jointButton=q('[data-motion-action="joints"]');
+  pathButton.click();assert.equal(pathButton.getAttribute('aria-pressed'),'false');
+  assert.equal(q('[data-motion-path]').getAttribute('visibility'),'hidden');
+  pathButton.click();assert.equal(pathButton.getAttribute('aria-pressed'),'true');
+  jointButton.click();assert.equal(jointButton.getAttribute('aria-pressed'),'true');
+  assert.ok(q('[data-motion-joints]').querySelectorAll('circle').length>=12);
+  jointButton.click();assert.equal(q('[data-motion-joints]').getAttribute('visibility'),'hidden');
+
   for(let index=0;index<poses.length;index++){
    poses[index].click();
    assert.equal(poses[index].getAttribute('aria-pressed'),'true',key+' pose selection');

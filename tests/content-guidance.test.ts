@@ -70,7 +70,7 @@ test('New diaries, planned meals and assigned plans freeze content guidance with
  }finally{f.close();}
 });
 
-test('All 52 movements and every strength session have setup, counting, breathing and regression guidance',()=>{
+test('All 60 movements and every strength session have setup, counting, breathing and regression guidance',()=>{
  assert.deepEqual(Object.keys(exerciseGuidance).sort(),[...exerciseAnimationKeys].sort());
  for(const key of exerciseAnimationKeys){const g=exerciseGuidance[key];for(const field of ['setup','common_mistakes','easier','counting','breathing','pattern'])assert.ok((g as any)[field].length>0,key+' '+field);assert.match(g.review_status,/not a reviewed personal prescription/);}
  for(const programme of trainingProgrammes.filter(p=>p.kind==='strength')){

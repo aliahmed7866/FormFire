@@ -6,23 +6,25 @@ function exerciseIllustration(key, progress=0) {
   return exerciseMotionEngine.illustration(key,progress);
 }
 
-function exerciseArt(exercise,{compact=false}={}) {
+function exerciseArt(exercise,{compact=false,focused=false}={}) {
   const key=typeof exercise==='string'?exercise:exercise?.animation||exercise?.animation_key||exercise?.key;
   const item=Object.hasOwn(exerciseMotionCatalog,key)?exerciseMotionCatalog[key]:null;
-  if(!item)return '';
+  if(!item)return typeof exercise==='object'?'<p class="exercise-motion-unavailable">No matching illustration has been selected. Use the written cues'+(exercise.video_url?' and attached demonstration video':'')+'.</p>':'';
   const esc=exerciseMotionEngine.escape;
   const title=typeof exercise==='object'&&exercise.title?exercise.title:item.title;
   const poses=exerciseMotionEngine.poseSteps(item);
   const initialCue=poses[0].cue;
-  return `<figure class="exercise-motion${compact?' exercise-motion--compact':''}" data-exercise-motion="${esc(key)}" data-motion-state="paused" data-motion-title="${esc(title)}">
+  return `<figure class="exercise-motion${compact?' exercise-motion--compact':''}${focused?' exercise-motion--focused':''}" data-exercise-motion="${esc(key)}" data-motion-state="paused" data-motion-title="${esc(title)}">
     <figcaption class="exercise-motion-heading"><span>${esc(item.group)} <span aria-hidden="true">/</span> <strong>Movement guide</strong></span><span class="exercise-motion-format">${esc(item.viewLabel||(item.view==='front'?'Front view':'Side view'))}</span></figcaption>
     <div class="exercise-motion-stage" data-motion-stage>${exerciseIllustration(key)}</div>
+    <div class="exercise-motion-tools" role="group" aria-label="Illustration options"><button type="button" data-motion-action="path" aria-pressed="true">${item.hold?'Hold guide':'Movement path'}</button><button type="button" data-motion-action="joints" aria-pressed="false">Joint guide</button>${focused?'':`<button type="button" data-motion-action="expand" aria-label="Open larger guide for ${esc(title)}">Larger view</button>`}</div>
+    <p class="exercise-motion-legend" data-motion-legend>${esc(exerciseMotionEngine.pathLabel(key))}</p>
     <div class="exercise-motion-caption"><span class="exercise-motion-step"><span data-motion-step>01 / ${String(poses.length).padStart(2,'0')}</span><span class="exercise-motion-direction" data-motion-direction>${item.hold?'Setup':'Still pose'}</span></span><p data-motion-cue>${esc(initialCue)}</p></div>
-    <div class="exercise-motion-poses" role="group" aria-label="Choose a still pose for ${esc(title)}">${poses.map((pose,index)=>`<button type="button" class="exercise-motion-pose" data-motion-action="pose" data-motion-pose="${index}" aria-pressed="${index===0}" aria-label="Show ${esc(pose.label.toLowerCase())} pose for ${esc(title)}"><span aria-hidden="true">${String(index+1).padStart(2,'0')}</span>${esc(pose.label)}</button>`).join('')}</div>
+    <div class="exercise-motion-poses" role="group" aria-label="Choose a still pose for ${esc(title)}">${poses.map((pose,index)=>`<button type="button" class="exercise-motion-pose" data-motion-action="pose" data-motion-pose="${index}" aria-pressed="${index===0}" aria-label="Show ${esc(pose.label.toLowerCase())} pose for ${esc(title)}">${focused?exerciseMotionEngine.thumbnail(key,pose.progress):''}<span aria-hidden="true">${String(index+1).padStart(2,'0')}</span>${esc(pose.label)}</button>`).join('')}</div>
     <div class="exercise-motion-track" aria-hidden="true"><span data-motion-progress></span></div>
     <label class="exercise-motion-scrub"><span>${item.hold?'Explore the hold':'Explore the movement'} <output data-motion-position aria-live="off">0%</output></span><input type="range" min="0" max="100" step="1" value="0" data-motion-scrub aria-label="${item.hold?'Hold':'Movement'} position for ${esc(title)}" aria-valuetext="${esc(poses[0].label)} position"><span class="exercise-motion-range-labels"><span>${esc(poses[0].label)}</span><span>${esc(poses.at(-1).label)}</span></span></label>
     <div class="exercise-motion-controls"><button type="button" class="small" data-motion-action="play" aria-pressed="false" aria-label="Play ${esc(title)} illustration"><span data-motion-play-label>Play movement</span></button><button type="button" class="small secondary" data-motion-action="next" aria-label="Show next pose for ${esc(title)}">Next pose</button><label class="exercise-motion-speed"><span>Playback speed</span><select data-motion-speed aria-label="Playback speed for ${esc(title)}"><option value="1">1× speed</option><option value="0.5">½× speed</option><option value="0.25">¼× speed</option></select></label></div>
-    <p class="exercise-motion-note">Illustrated example. Follow Alex’s written cues and demonstration video.</p><p class="exercise-motion-status exercise-motion-sr-only" data-motion-status role="status" aria-live="polite"></p>
+    <p class="exercise-motion-note">Illustrated example. Follow your written plan and any attached demonstration video. The playback speed is for learning, not a prescribed tempo.</p><p class="exercise-motion-status exercise-motion-sr-only" data-motion-status role="status" aria-live="polite"></p>
   </figure>`;
 }
 
@@ -95,6 +97,11 @@ const exerciseMotionEngine=(() => {
       targets.hands[i]=p.hands[i];
       return joint(root,p.hands[i],36,35,p.elbows?.[i]??(front?(i?-1:1):-1));
     });
+    if(p.armProjection)arms.forEach((arm,i)=>{
+      const scale=Math.max(0,Math.min(1,p.armProjection[i]));
+      arm.mid=[mix(shoulders[i][0],arm.mid[0],scale),arm.mid[1]];
+      arm.end=[mix(shoulders[i][0],arm.end[0],scale),arm.end[1]];
+    });
     const [thighLength,shinLength]=entry.legLengths||[52,50];
     const legs=hips.map((root,i)=>{
       if(p.upperLegAngles&&p.upperLegAngles[i]!==null){const mid=add(root,vec(p.upperLegAngles[i],thighLength));return {mid,end:add(mid,vec(p.lowerLegAngles[i],shinLength))};}
@@ -105,6 +112,10 @@ const exerciseMotionEngine=(() => {
         const baseline=entry.poses[0].feet[i];
         // Keep the forefoot fixed while the ankle follows the shoe's rotation.
         target=[baseline[0]+flip*(27-(27*Math.cos(angle)-8*Math.sin(angle))),baseline[1]+8-(27*Math.sin(angle)+8*Math.cos(angle))];
+      }
+      if(entry.heelPivot?.[i]) {
+        const angle=(p.shoeAngles?.[i]||0)*Math.PI/180,baseline=entry.poses[0].feet[i];
+        target=[baseline[0]-7+7*Math.cos(angle)+8*Math.sin(angle),baseline[1]+8+7*Math.sin(angle)-8*Math.cos(angle)];
       }
       targets.feet[i]=target;
       return joint(root,target,thighLength,shinLength,p.knees?.[i]??(front?(i?-1:1):-1));
@@ -137,7 +148,7 @@ const exerciseMotionEngine=(() => {
       html+=`<path d="M328 94v76" stroke="${sage}" stroke-width="9" stroke-linecap="round"/><circle cx="324" cy="136" r="6" fill="${ink}"/>`;
       g.arms.forEach(a=>{html+=line(a.end,[325,136],'#a46c42',3);});
     }
-    return html+(typeof extraExerciseEquipment==='function'?extraExerciseEquipment(entry,g):'')+(typeof expandedExerciseEquipment==='function'?expandedExerciseEquipment(entry,g):'');
+    return html+(typeof extraExerciseEquipment==='function'?extraExerciseEquipment(entry,g):'')+(typeof expandedExerciseEquipment==='function'?expandedExerciseEquipment(entry,g):'')+(typeof functionalExerciseEquipment==='function'?functionalExerciseEquipment(entry,g):'');
   }
   function figure(entry,t) {
     const c=styles[entry.variant],g=geometry(entry,t),{p,hip,shoulder,hips,shoulders,arms,legs,front,normal}=g;
@@ -167,14 +178,66 @@ const exerciseMotionEngine=(() => {
     if(entry.weights==='centre')html+=weight([(arms[0].end[0]+arms[1].end[0])/2,(arms[0].end[1]+arms[1].end[1])/2],'hammer');
     if(typeof extraExerciseForeground==='function')html+=extraExerciseForeground(entry,g);
     if(typeof expandedExerciseForeground==='function')html+=expandedExerciseForeground(entry,g);
-    if(entry.hold)html+=`<circle cx="324" cy="121" r="${n(19+t*6)}" fill="none" stroke="${sage}" stroke-width="1.5" opacity=".7"/><circle cx="324" cy="121" r="4" fill="${sage}"/>`;
+    if(typeof functionalExerciseForeground==='function')html+=functionalExerciseForeground(entry,g);
+    if(entry.hold)html+=`<g data-motion-breath=""><circle cx="324" cy="121" r="${n(19+t*6)}" fill="none" stroke="${sage}" stroke-width="1.5" opacity=".7"/><circle cx="324" cy="121" r="4" fill="${sage}"/></g>`;
     return html;
+  }
+  // Plot the solved joint path. Cache this static layer so playback only
+  // redraws the figure; every guide follows the same geometry as the athlete.
+  const pathCache=new Map();
+  const pathParts={
+    'wall-push':'shoulder','push-up':'shoulder','incline-push-up':'shoulder','knee-push-up':'shoulder',
+    squat:'hip',hinge:'hip','bodyweight-squat':'hip','goblet-squat':'hip','sumo-squat':'hip','supported-mini-squat':'hip','split-squat':'hip','reverse-lunge':'foot','step-up':'foot',
+    'glute-bridge':'hip','single-leg-bridge':'hip','calf-raise':'hip','single-leg-calf-raise':'hip',
+    'dead-bug':'foot','bird-dog':'foot','mountain-climber':'knee','clamshell':'knee','reverse-clamshell':'foot',
+    'standing-hip-abduction':'foot','standing-hip-extension':'foot','standing-leg-curl':'foot','donkey-kick':'knee','side-lying-leg-raise':'foot','straight-leg-raise':'foot',
+    'seated-march':'knee','seated-knee-extension':'foot','heel-slide':'foot','seated-calf-raise':'foot','sideways-step':'foot','seated-toe-raise':'toe','seated-ankle-mobility':'toe'
+  };
+  function trackedPoint(entry,g) {
+    const part=pathParts[entry.key]||'hand';
+    if(part==='hip'||part==='shoulder')return g[part];
+    if(part==='hand')return g.arms[1].end;
+    if(part==='knee')return g.legs[1].mid;
+    if(part==='toe'){
+      const angle=(g.p.shoeAngles?.[1]||0)*Math.PI/180;
+      return add(g.legs[1].end,[27*Math.cos(angle)-8*Math.sin(angle),27*Math.sin(angle)+8*Math.cos(angle)]);
+    }
+    return g.legs[entry.key==='reverse-lunge'?0:1].end;
+  }
+  function pathLabel(key) {
+    return exerciseMotionCatalog[key]?.hold?'Steady position · keep breathing':`Terracotta line: ${pathParts[key]||'hand'} path · follow the highlighted point`;
+  }
+  function skeleton(entry,t) {
+    const g=geometry(entry,t);let html=line(g.shoulder,g.hip,'#fffdf5',2.5);
+    for(let i=0;i<2;i++){
+      html+=limb(g.shoulders[i],g.arms[i].mid,g.arms[i].end,'#fffdf5',2.5)+limb(g.hips[i],g.legs[i].mid,g.legs[i].end,'#fffdf5',2.5);
+      for(const point of [g.shoulders[i],g.arms[i].mid,g.arms[i].end,g.hips[i],g.legs[i].mid,g.legs[i].end])html+=`<circle cx="${n(point[0])}" cy="${n(point[1])}" r="3.5" fill="#fffdf5" stroke="#34472f" stroke-width="1.2"/>`;
+    }
+    return html;
+  }
+  function motionPath(entry) {
+    if(pathCache.has(entry))return pathCache.get(entry);
+    let html='';
+    if(!entry.hold){
+      const points=Array.from({length:49},(_,i)=>trackedPoint(entry,geometry(entry,i/48)));
+      html=`<path d="M${points.map(xy).join('L')}" fill="none" stroke="#a84d31" stroke-width="2.5" stroke-dasharray="3 5" stroke-linecap="round" opacity=".8"/>`;
+      for(const point of [points[0],points.at(-1)])html+=`<circle cx="${n(point[0])}" cy="${n(point[1])}" r="5" fill="#fffaf0" stroke="#a84d31" stroke-width="2"/>`;
+    }
+    pathCache.set(entry,html);return html;
+  }
+  function tracker(entry,t) {
+    if(entry.hold)return '';
+    const p=trackedPoint(entry,geometry(entry,t));
+    return `<circle cx="${n(p[0])}" cy="${n(p[1])}" r="5" fill="#a84d31" stroke="#fffaf0" stroke-width="2"/>`;
+  }
+  function thumbnail(key,t) {
+    return `<svg class="exercise-motion-thumbnail" viewBox="0 0 400 300" aria-hidden="true" focusable="false">${figure(exerciseMotionCatalog[key],t)}</svg>`;
   }
   function illustration(key,progress=0) {
     const entry=Object.hasOwn(exerciseMotionCatalog,key)?exerciseMotionCatalog[key]:null;if(!entry)return '';
     const t=clampProgress(progress);
     const number=String(Object.keys(exerciseMotionCatalog).indexOf(key)+1).padStart(2,'0');
-    return `<svg class="exercise-motion-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 320" role="img" aria-label="${escape(entry.title)}: illustrated movement guide" focusable="false"><rect width="400" height="320" rx="16" fill="#e8eddd"/><path d="M0 214Q150 151 400 232V320H0Z" fill="#dce4ca"/><circle cx="313" cy="75" r="40" fill="${lime}" opacity=".55"/><path d="M29 243Q183 126 371 205M31 259Q188 146 372 222" fill="none" stroke="#f7f7e9" stroke-width="1.2" opacity=".7"/><text x="22" y="29" fill="#536548" font-family="Arial,sans-serif" font-size="10" font-weight="700" letter-spacing="1.8">FORM &amp; FIRE / ${number}</text><text x="378" y="29" text-anchor="end" fill="#536548" font-family="Arial,sans-serif" font-size="9">${escape(entry.viewLabel||(entry.view==='front'?'Front view':'Side view'))}</text><path d="M46 285H354" stroke="#83966d" stroke-width="2" stroke-linecap="round"/>${entry.mat?`<path d="M63 273H334L359 290H38Z" fill="#7d916d"/><path d="M63 276H333" stroke="#a7b891" stroke-width="2"/>`:''}<ellipse cx="211" cy="286" rx="99" ry="6" fill="#536548" opacity=".12"/><g data-motion-figure="">${figure(entry,t)}</g><text x="200" y="309" text-anchor="middle" fill="#425637" font-family="Arial,sans-serif" font-size="10.5">${escape(entry.cue)}</text></svg>`;
+    return `<svg class="exercise-motion-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 320" role="img" aria-label="${escape(entry.title)}: illustrated movement guide" focusable="false"><rect width="400" height="320" rx="16" fill="#e8eddd"/><path d="M0 214Q150 151 400 232V320H0Z" fill="#dce4ca"/><circle cx="313" cy="75" r="40" fill="${lime}" opacity=".55"/><path d="M29 243Q183 126 371 205M31 259Q188 146 372 222" fill="none" stroke="#f7f7e9" stroke-width="1.2" opacity=".7"/><text x="22" y="29" fill="#536548" font-family="Arial,sans-serif" font-size="10" font-weight="700" letter-spacing="1.8">FORM &amp; FIRE / ${number}</text><text x="378" y="29" text-anchor="end" fill="#536548" font-family="Arial,sans-serif" font-size="9">${escape(entry.viewLabel||(entry.view==='front'?'Front view':'Side view'))}</text><path d="M46 285H354" stroke="#83966d" stroke-width="2" stroke-linecap="round"/>${entry.mat?`<path d="M63 273H334L359 290H38Z" fill="#7d916d"/><path d="M63 276H333" stroke="#a7b891" stroke-width="2"/>`:''}<ellipse cx="211" cy="286" rx="99" ry="6" fill="#536548" opacity=".12"/><g data-motion-path="" aria-hidden="true">${motionPath(entry)}</g><g data-motion-figure="">${figure(entry,t)}</g><g data-motion-tracker="" aria-hidden="true">${tracker(entry,t)}</g><g data-motion-joints="" visibility="hidden" aria-hidden="true"></g><text x="200" y="309" text-anchor="middle" fill="#425637" font-family="Arial,sans-serif" font-size="10.5">${escape(entry.cue)}</text></svg>`;
   }
   function poseSteps(entry) {
     const count=entry.poses.length,phases=entry.phases||[];
@@ -211,6 +274,8 @@ const exerciseMotionEngine=(() => {
   function draw(element,s) {
     const entry=exerciseMotionCatalog[element.dataset.exerciseMotion];if(!entry)return;
     const art=element.querySelector('[data-motion-figure]');if(art)art.innerHTML=figure(entry,s.progress);
+    const joints=element.querySelector('[data-motion-joints]');if(joints&&s.joints)joints.innerHTML=skeleton(entry,s.progress);
+    const point=element.querySelector('[data-motion-tracker]');if(point)point.innerHTML=tracker(entry,s.progress);
     const poses=poseSteps(entry),phase=Math.round(s.progress*(poses.length-1));
     const returning=s.playing&&!entry.hold&&!entry.cycle&&(s.elapsed%entry.duration)>entry.duration/2;
     const instruction=returning?(entry.returnPhases?.[phase]||entry.returnCue||'Return to the starting position with control.'):poses[phase].cue;
@@ -269,7 +334,7 @@ const exerciseMotionEngine=(() => {
   }
   function reducedNote(element,isReduced) {
     const note=element.querySelector('.exercise-motion-note');
-    if(note)note.textContent=isReduced?'Reduced motion is on. Choose a pose, use Next pose or move the slider to explore the still illustrations.':'Illustrated example. Follow Alex’s written cues and demonstration video.';
+    if(note)note.textContent=isReduced?'Reduced motion is on. Choose a pose, use Next pose or move the slider to explore the still illustrations.':'Illustrated example. Follow your written plan and any attached demonstration video. The playback speed is for learning, not a prescribed tempo.';
   }
   function play(element) {
     const s=state(element);
@@ -304,6 +369,45 @@ const exerciseMotionEngine=(() => {
     s.elapsed=timeAtProgress(entry,s.progress);
     draw(element,s);tell(element,Math.round(s.progress*100)+'% through the movement. '+poseSteps(entry)[s.phase].cue);
   }
+  function toggleGuide(element,kind,button) {
+    const s=state(element),entry=exerciseMotionCatalog[element.dataset.exerciseMotion];
+    if(kind==='joints'){
+      s.joints=!s.joints;
+      const layer=element.querySelector('[data-motion-joints]');
+      if(layer){layer.innerHTML=s.joints?skeleton(entry,s.progress):'';layer.setAttribute('visibility',s.joints?'visible':'hidden');}
+      button.setAttribute('aria-pressed',String(s.joints));
+      tell(element,s.joints?'Joint guide shown.':'Joint guide hidden.');
+    }else{
+      s.path=s.path===false;element.dataset.motionPathHidden=String(!s.path);
+      for(const layer of element.querySelectorAll('[data-motion-path],[data-motion-tracker]'))layer.setAttribute('visibility',s.path?'visible':'hidden');
+      const legend=element.querySelector('[data-motion-legend]');if(legend)legend.hidden=!s.path;
+      button.setAttribute('aria-pressed',String(s.path));
+      tell(element,s.path?'Movement guide shown.':'Movement guide hidden.');
+    }
+  }
+  function expand(element,trigger) {
+    if(typeof document.createElement!=='function')return;
+    const dialog=document.createElement('dialog');
+    if(typeof dialog.showModal!=='function')return;
+    for(const other of playing.keys())pause(other);
+    const key=element.dataset.exerciseMotion,title=element.dataset.motionTitle||exerciseMotionCatalog[key].title;
+    dialog.className='exercise-motion-dialog';dialog.setAttribute('aria-label',title+' movement guide');
+    dialog.innerHTML=`<div class="exercise-motion-dialog-header"><div><span class="eyebrow">Take a closer look</span><h2>${escape(title)}</h2></div><button type="button" data-motion-close autofocus aria-label="Close movement guide">Close</button></div>${exerciseArt({animation:key,title},{focused:true})}`;
+    const previousOverflow=document.body.style.overflow;
+    const close=()=>dialog.close();
+    dialog.querySelector('[data-motion-close]').addEventListener('click',close);
+    dialog.addEventListener('click',event=>{if(event.target===dialog){const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)close();}});
+    const navigationClose=()=>{if(dialog.open)close();};
+    window.addEventListener('hashchange',navigationClose);
+    dialog.addEventListener('close',()=>{
+      for(const other of playing.keys())if(dialog.contains(other))pause(other);
+      window.removeEventListener('hashchange',navigationClose);
+      dialog.remove();document.body.style.overflow=previousOverflow;
+      if(trigger.isConnected)trigger.focus();
+    },{once:true});
+    document.body.append(dialog);dialog.showModal();document.body.style.overflow='hidden';
+    const guide=dialog.querySelector('[data-exercise-motion]');seek(guide,state(element).progress*100);reducedNote(guide,reducedMotion());
+  }
   function init() {
     if(typeof document==='undefined'||typeof document.addEventListener!=='function')return;
     if(typeof window!=='undefined'&&typeof window.matchMedia==='function')reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -314,6 +418,8 @@ const exerciseMotionEngine=(() => {
       if(button.dataset.motionAction==='play')play(element);
       if(button.dataset.motionAction==='next')next(element);
       if(button.dataset.motionAction==='pose')showPose(element,Number(button.dataset.motionPose));
+      if(['path','joints'].includes(button.dataset.motionAction))toggleGuide(element,button.dataset.motionAction,button);
+      if(button.dataset.motionAction==='expand')expand(element,button);
     });
     document.addEventListener('change',event=>{
       const input=event.target?.closest?.('[data-motion-speed]');if(!input)return;
@@ -339,5 +445,5 @@ const exerciseMotionEngine=(() => {
     const entry=Object.hasOwn(exerciseMotionCatalog,key)?exerciseMotionCatalog[key]:null;
     return entry?geometry(entry,clampProgress(progress)):null;
   }
-  return {escape,illustration,sample,poseSteps};
+  return {escape,illustration,sample,poseSteps,pathLabel,thumbnail};
 })();

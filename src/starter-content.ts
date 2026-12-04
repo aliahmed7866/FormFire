@@ -1,6 +1,6 @@
 import {transaction} from './transactions.ts';
 import type { DatabaseSync } from 'node:sqlite';
-import { additionalStarterExercises, expandedStarterExercises, movementExpansionExercises } from './exercise-catalog.ts';
+import { additionalStarterExercises, expandedStarterExercises, movementExpansionExercises, functionalStarterExercises } from './exercise-catalog.ts';
 
 // Original, fictional examples. No clients, assignments or financial data are created.
 // The marker prevents restarts or upgrades from restoring examples Alex has edited/archived.
@@ -57,4 +57,5 @@ export function installStarterContent(db: DatabaseSync) {
   installExerciseContentPack(db,'exercise-motions-v2',additionalStarterExercises);
   installExerciseContentPack(db,'exercise-expansion-v3',expandedStarterExercises);
   installExerciseContentPack(db,'exercise-motion-expansion-v4',movementExpansionExercises);
+  installExerciseContentPack(db,'exercise-functional-v5',functionalStarterExercises);
 }

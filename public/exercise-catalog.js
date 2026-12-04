@@ -353,5 +353,20 @@ const exerciseMotionCatalog = (() => {
       duration: 5000,
     },
   };
-  return Object.freeze(Object.fromEntries(Object.entries({...entries,...extraExerciseMotions({pose,standing,side}),...(typeof expandedExerciseMotions==='function'?expandedExerciseMotions({pose,standing,side}):{})}).map(([key,entry],index)=>[key,Object.freeze({key,view:'front',duration:4400,variant:index%6,...entry})])));
+  const labels={
+    'wall-push':['Ready','Lower'],'push-up':['Ready','Lower'],'floor-press':['Lower','Press'],
+    row:['Reach','Row'],'band-row':['Reach','Pull'],'reverse-fly':['Hinge','Open'],
+    'shoulder-press':['Rack','Press'],'lateral-raise':['Lower','Lift'],
+    'biceps-curl':['Lower','Curl'],'hammer-curl':['Lower','Curl'],
+    'triceps-extension':['Bend','Extend'],'triceps-kickback':['Bend','Extend'],
+    'glute-bridge':['Set up','Lift'],'clamshell':['Stack','Open'],'standing-hip-abduction':['Stand','Lift'],
+    squat:['Sit','Stand'],hinge:['Stand','Hinge'],'romanian-deadlift':['Stand','Hinge'],
+    'calf-raise':['Heels down','Rise'],'seated-calf-raise':['Heels down','Rise'],
+    'incline-push-up':['Ready','Lower'],'bench-press':['Lower','Press'],'lat-pulldown':['Reach','Pull'],
+    'front-raise':['Lower','Lift'],'concentration-curl':['Lower','Curl'],'lying-triceps-extension':['Bend','Extend'],
+    'bodyweight-squat':['Stand','Squat'],'goblet-squat':['Stand','Squat'],'split-squat':['Set stance','Lower'],
+    'standing-leg-curl':['Stand','Curl'],'donkey-kick':['Set up','Lift'],'sumo-squat':['Stand','Squat'],
+    'single-leg-calf-raise':['Heel down','Rise']
+  };
+  return Object.freeze(Object.fromEntries(Object.entries({...entries,...extraExerciseMotions({pose,standing,side}),...(typeof expandedExerciseMotions==='function'?expandedExerciseMotions({pose,standing,side}):{}),...(typeof functionalExerciseMotions==='function'?functionalExerciseMotions({pose,standing,side}):{})}).map(([key,entry],index)=>[key,Object.freeze({key,view:'front',duration:4400,variant:index%6,...entry,poseLabels:entry.poseLabels||labels[key]})])));
 })();

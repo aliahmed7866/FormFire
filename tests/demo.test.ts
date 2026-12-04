@@ -46,7 +46,7 @@ async function call(session,path,method='GET',body){const r=await httpFetch(addr
 try{
  for(const account of creds)await login(account.key);
  const admin=await login('alex'),sam=await login('sam'),morgan=await login('morgan'),avery=await login('avery'),jordan=await login('jordan');
- const a=(await call(admin,'/admin/dashboard')).data;assert.equal(a.clients.length,9);assert.equal(a.requests.length,15);assert.equal(a.exercises.length,52);assert.equal(new Set(a.requests.map(r=>r.status)).size,6);
+ const a=(await call(admin,'/admin/dashboard')).data;assert.equal(a.clients.length,9);assert.equal(a.requests.length,15);assert.equal(a.exercises.length,60);assert.equal(new Set(a.requests.map(r=>r.status)).size,6);
  const shopping=(await call(sam,'/shopping')).data.lists;assert.equal(shopping.length,1);assert.deepEqual(shopping[0].purchased,[1,3]);
  const tick=await call(sam,'/assignments/'+shopping[0].assignment_id+'/shopping','PUT',{revision:1,item_index:0,purchased:true});assert.equal(tick.status,200);assert.deepEqual(tick.data.purchased,[0,1,3]);
  assert.equal((await call(morgan,'/assignments/'+shopping[0].assignment_id)).status,404);assert.equal((await call(sam,'/admin/dashboard')).status,403);assert.equal((await call(jordan,'/shopping')).status,403);

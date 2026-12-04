@@ -17,3 +17,46 @@
 @container(min-width:440px){.exercise-motion-controls{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}.exercise-motion-speed{grid-column:auto}.exercise-motion-speed>span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}.exercise-motion-speed select{min-height:46px}}
 @media(max-width:420px){.exercise-motion-heading{padding:14px}.exercise-motion-format{display:none}.exercise-motion-stage{padding:0 4px}.exercise-motion-caption{padding:16px 14px 13px;gap:10px}.exercise-motion-caption p{font-size:.85rem}.exercise-motion-step{padding-right:10px}.exercise-motion-poses{padding:0 14px 14px}.exercise-motion-controls{padding:16px 14px 4px}.exercise-motion-note{margin:12px 14px 16px!important}.exercise-motion-track{margin:0 14px}.exercise-motion-scrub{margin-left:14px;margin-right:14px}}
 @media(prefers-reduced-motion:reduce){.exercise-motion *{animation:none!important;transition:none!important}.exercise-motion [data-motion-action=play]{background:#e4e9d9;color:#47573c;border-color:#bdc9ad}}
+/* A quiet studio surface keeps the moving body and its reference path legible. */
+.exercise-motion-tools{display:flex;gap:7px;flex-wrap:wrap;padding:12px 20px 0}
+.exercise-motion-tools button{flex:1 1 auto;min-height:44px;padding:9px 10px;border:1px solid #b7c5a5;border-radius:24px;background:transparent;color:#34472f;font:inherit;font-size:.875rem;font-weight:650;line-height:1.3;cursor:pointer;box-shadow:none;white-space:normal}
+.exercise-motion-tools button[aria-pressed=true]{background:#34472f;border-color:#34472f;color:#fffdf5}
+.exercise-motion-tools button[data-motion-action=expand]{background:#e6edda}
+.exercise-motion-tools button:hover{border-color:#34472f}
+.exercise-motion-legend{margin:10px 20px 0!important;color:#845037;font-size:.875rem;line-height:1.5}
+.exercise-motion-legend[hidden]{display:none}
+.exercise-motion-heading,.exercise-motion-format,.exercise-motion-direction,.exercise-motion-speed,.exercise-motion-speed select,.exercise-motion-scrub,.exercise-motion-range-labels,.exercise-motion-note,.exercise-motion-controls button,.exercise-motion-poses .exercise-motion-pose{font-size:.875rem}
+.exercise-motion-caption p,.exercise-motion--compact .exercise-motion-caption p{font-size:1rem}
+.exercise-motion-poses{gap:8px}.exercise-motion-poses .exercise-motion-pose{flex-basis:120px}
+.exercise-motion-stage{position:relative;background:radial-gradient(ellipse at 50% 0,#f3f6e9,#e0e7d3)}
+.exercise-motion-svg{max-width:560px}
+.exercise-motion--compact .exercise-motion-tools{padding-left:14px;padding-right:14px}
+.exercise-motion--compact .exercise-motion-legend{margin-left:14px!important;margin-right:14px!important}
+.exercise-motion-unavailable{padding:16px;border:1px dashed #a8b697;border-radius:12px;font-size:.95rem;line-height:1.6}
+.exercise-motion-dialog{width:min(960px,calc(100vw - 32px));max-width:960px;max-height:calc(100dvh - 32px);margin:auto;padding:0;border:1px solid #bbc9aa;border-radius:24px;background:#fafbf3;color:#28372b;box-shadow:0 24px 100px #17221566;overscroll-behavior:contain}
+.exercise-motion-dialog::backdrop{background:#142219bd;backdrop-filter:blur(5px)}
+.exercise-motion-dialog-header{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:22px 24px;position:sticky;top:0;z-index:2;background:#fafbf3;border-bottom:1px solid #d2dbc3}
+.exercise-motion-dialog-header h2{margin:4px 0 0;font-size:clamp(1.25rem,3vw,1.8rem);line-height:1.2}
+.exercise-motion-dialog-header .eyebrow{font-size:.75rem;color:#526444}
+.exercise-motion-dialog-header button{flex:0 0 auto;min-height:44px;padding:10px 16px;background:#34472f;border:0;border-radius:24px;color:white;font:inherit;font-weight:650;cursor:pointer}
+.exercise-motion-dialog .exercise-motion{margin:0;border:0;border-radius:0;container-type:normal}
+.exercise-motion--focused .exercise-motion-heading{display:none}
+.exercise-motion--focused .exercise-motion-stage{grid-area:stage;align-self:start;position:sticky;top:100px;padding:12px 0}
+.exercise-motion--focused .exercise-motion-tools{grid-area:tools}
+.exercise-motion--focused .exercise-motion-legend{grid-area:legend}
+.exercise-motion--focused .exercise-motion-caption{grid-area:caption}
+.exercise-motion--focused .exercise-motion-poses{grid-area:poses;display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px}
+.exercise-motion--focused .exercise-motion-pose{display:flex;flex-wrap:wrap;padding:4px 4px 10px;gap:4px;align-content:start}
+.exercise-motion-thumbnail{width:100%;height:auto;aspect-ratio:400/255;display:block;pointer-events:none}
+.exercise-motion--focused .exercise-motion-track{grid-area:track}
+.exercise-motion--focused .exercise-motion-scrub{grid-area:scrub}
+.exercise-motion--focused .exercise-motion-controls{grid-area:controls;grid-template-columns:1fr 1fr}
+.exercise-motion--focused .exercise-motion-speed{grid-column:1/-1}
+.exercise-motion--focused .exercise-motion-speed>span{position:static;width:auto;height:auto;clip:auto;white-space:normal}
+.exercise-motion--focused .exercise-motion-note{grid-area:note}
+.exercise-motion-tools button:focus-visible,.exercise-motion-dialog button:focus-visible{outline:3px solid #a84d31;outline-offset:3px}
+@media(min-width:760px){.exercise-motion--focused{display:grid;grid-template-columns:1.1fr 1fr;grid-template-areas:'stage tools' 'stage legend' 'stage caption' 'stage poses' 'stage track' 'stage scrub' 'stage controls' 'note note';align-items:start;padding-top:16px}.exercise-motion--focused .exercise-motion-svg{max-width:none}}
+@media(max-width:759px){.exercise-motion-dialog{width:calc(100vw - 16px);max-height:calc(100dvh - 16px);border-radius:18px}.exercise-motion-dialog-header{padding:14px 16px}.exercise-motion--focused .exercise-motion-stage{position:static;padding:0}.exercise-motion--focused .exercise-motion-svg{max-height:42dvh;max-width:100%}.exercise-motion--focused .exercise-motion-poses{grid-template-columns:repeat(auto-fit,minmax(84px,1fr))}}
+@media(max-width:420px){.exercise-motion-tools{padding-left:14px;padding-right:14px}.exercise-motion-legend{margin-left:14px!important;margin-right:14px!important}.exercise-motion-caption{align-items:flex-start}.exercise-motion-step{max-width:6.5rem;white-space:normal}.exercise-motion-tools button{font-size:.8125rem}}
+
+.exercise-motion[data-motion-path-hidden=true] [data-motion-breath]{display:none}

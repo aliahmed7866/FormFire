@@ -8,6 +8,16 @@ const homeSource={title:'NHS: home strength exercises',url:'https://www.nhs.uk/l
 const sittingSource={title:'NHS: sitting exercises',url:'https://www.nhs.uk/live-well/exercise/sitting-exercises/'};
 const kneeSource={title:'AAOS: knee exercise movement references',url:'https://www.orthoinfo.org/bodypart/kneelower-leg/knee-conditioning-program/'};
 const hipSource={title:'AAOS: hip exercise movement references',url:'https://www.orthoinfo.org/bodypart/hip-thigh/hip-conditioning-program/'};
+const functionalSources:Record<string,{title:string;url:string}[]>={
+ 'cable-triceps-pressdown':[{title:'ACE: triceps pushdowns',url:'https://www.acefitness.org/resources/everyone/exercise-library/185/triceps-pushdowns/'}],
+ 'band-pull-apart':[{title:'BHF: resistance band pull-apart',url:'https://www.bhf.org.uk/informationsupport/heart-matters-magazine/activity/resistance-bands'}],
+ 'supported-single-leg-balance':[{title:'NHS: balance exercises',url:'https://www.nhs.uk/live-well/exercise/balance-exercises/'}],
+ 'sideways-step':[{title:'NHS: sideways walking',url:'https://www.nhs.uk/live-well/exercise/balance-exercises/'}],
+ 'seated-toe-raise':[{title:'Kingston and Richmond NHS: seated toe lifts',url:'https://www.kingstonandrichmond.nhs.uk/patients-and-families/patient-leaflets/home-exercise-programme-falls-prevention'}],
+ 'wall-calf-stretch':[{title:'NHS: calf stretch',url:'https://www.nhs.uk/live-well/exercise/flexibility-exercises/'}],
+ 'kneeling-hip-flexor-stretch':[{title:'ACE: kneeling hip-flexor stretch',url:'https://www.acefitness.org/resources/everyone/exercise-library/142/kneeling-hip-flexor-stretch/'}],
+ 'seated-ankle-mobility':[sittingSource]
+};
 const expansionSources:Record<string,{title:string;url:string}[]>={
  'knee-push-up':[{title:'ACE: bent-knee push-up',url:'https://www.acefitness.org/resources/everyone/exercise-library/13/bent-knee-push-up/'}],
  'seated-cable-row':[{title:'ACE: seated cable row',url:'https://www.acefitness.org/resources/everyone/exercise-library/48/seated-row/'}],
@@ -23,6 +33,14 @@ const expansionSources:Record<string,{title:string;url:string}[]>={
  'straight-leg-raise':[kneeSource]
 };
 const rows=[
+ ['cable-triceps-pressdown','Elbow extension','Use a high pulley; keep upper arms beside the ribs while extending your elbows.','Avoid swinging your shoulders or leaning your body over the handle.','Reduce the load.','reps'],
+ ['band-pull-apart','Pull','Hold an intact band at shoulder height and open long arms out to the sides.','Avoid shrugging, bending the elbows into a row or snapping the band back.','Choose a lighter band or a smaller range.','reps'],
+ ['supported-single-leg-balance','Balance','Keep fingertips on a wall and hips level while one foot is raised.','Avoid locking the standing knee or removing support before you feel steady.','Keep the lifted toes lightly on the floor.','seconds each side'],
+ ['sideways-step','Balance','Step sideways, plant the leading foot, then bring the other foot alongside.','Avoid crossing your feet or rushing the weight transfer.','Take smaller steps beside a fixed support.','steps'],
+ ['seated-toe-raise','Ankle movement','Sit upright and lift the fronts of your feet with both heels down.','Avoid lifting the whole leg or rocking backwards.','Use a smaller toe lift.','reps'],
+ ['wall-calf-stretch','Calf flexibility','Support your hands on a wall; keep the rear leg long and heel grounded.','Avoid bouncing or forcing the stretch.','Shorten the stance.','seconds each side'],
+ ['kneeling-hip-flexor-stretch','Hip flexibility','Pad the rear knee and keep the front foot flat; stay tall with your ribs settled.','Avoid arching your back or forcing your hips forwards.','Reduce the stretch; ask Alex for a standing alternative if kneeling is uncomfortable.','seconds each side'],
+ ['seated-ankle-mobility','Ankle movement','Sit tall and extend one leg; point and flex the foot while keeping the leg still.','Avoid swinging the whole leg or forcing the ankle.','Use a smaller ankle movement.','each side'],
  ['wall-push','Push','Set hands around chest height on a solid wall; move feet back only as far as you can keep a steady body line.','Avoid dropping your hips or reaching your chin forwards.','Stand closer to the wall.','reps'],
  ['incline-push-up','Push','Use a fixed surface that cannot tip or slide; lower your chest between your hands with your trunk steady.','Avoid using an unstable chair or letting the lower back sag.','Use a higher secure surface or a wall.','reps'],
  ['push-up','Push','Start with hands just wider than shoulders; lower and raise your chest and hips together.','Avoid flaring elbows straight out or letting the hips sag.','Use a wall or secure raised surface.','reps'],
@@ -77,11 +95,11 @@ const rows=[
  ['straight-leg-raise','Hip flexion','Support the trunk on elbows under shoulders; keep one foot planted and lift the other leg a little with its knee straight.','Avoid bending the working knee, arching your back or forcing a large lift.','Use a smaller lift, or ask Alex for another movement if the supported position is uncomfortable.','each side']
 ] as const;
 export const exerciseGuidance=Object.fromEntries(rows.map(([key,pattern,setup,mistakes,easier,count])=>[key,{
- version:1,checked_on:Object.hasOwn(expansionSources,key)?exerciseGuidanceReviewedOn:'2026-11-19',pattern,setup,common_mistakes:mistakes,easier,
- counting:count==='seconds'?'Use the hold duration in your plan; a hold is timed, not counted as repetitions.':count==='seconds each side'?'Use the hold duration for each side and complete both sides.':count==='each side'?'Where your plan says “each side”, complete that number on each side. Ask Alex to clarify any ambiguous total.':'One controlled outward movement and return counts as one repetition; follow the sets and reps in your plan.',
+ version:1,checked_on:Object.hasOwn(functionalSources,key)?'2026-12-04':Object.hasOwn(expansionSources,key)?exerciseGuidanceReviewedOn:'2026-11-19',pattern,setup,common_mistakes:mistakes,easier,
+ counting:count==='steps'?'One sideways step followed by the trailing foot joining counts as one step. The animation shows one step each way; follow your plan.':count==='seconds'?'Use the hold duration in your plan; a hold is timed, not counted as repetitions.':count==='seconds each side'?'Use the hold duration for each side and complete both sides.':count==='each side'?'Where your plan says “each side”, complete that number on each side. Ask Alex to clarify any ambiguous total.':'One controlled outward movement and return counts as one repetition; follow the sets and reps in your plan.',
  breathing:count.startsWith('seconds')?'Keep breathing throughout the hold.':'Keep breathing; try breathing out during the harder part and in during the return. Avoid straining while holding your breath.',
  review_status:'Original movement reference, not a reviewed personal prescription or a certified demonstration. Alex should check setup, technique and suitability.',
- sources:expansionSources[key]?[generalSource,...expansionSources[key]]:['wall-push','squat','calf-raise','standing-hip-abduction'].includes(key)?[generalSource,homeSource]:[generalSource]
+ sources:functionalSources[key]?[generalSource,...functionalSources[key]]:expansionSources[key]?[generalSource,...expansionSources[key]]:['wall-push','squat','calf-raise','standing-hip-abduction'].includes(key)?[generalSource,homeSource]:[generalSource]
 }]));
 export function guidanceForExerciseId(id:string){const key=id==='starter-push'?'wall-push':id.replace(/^starter-/,'');return exerciseGuidance[key]||null;}
 export function decorateExercise(e:any){return {...e,guidance:exerciseGuidance[e.animation]||null};}
