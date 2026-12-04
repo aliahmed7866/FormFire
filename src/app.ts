@@ -97,6 +97,7 @@ import {
 import { createGoogleAuth, GoogleAuthError, type GoogleConfig } from './google-auth.ts';
 import { ShoppingError, shoppingLists, saveShopping, shoppingExport } from './shopping.ts';
 import { instanceCookie, instanceInfo } from './instance.ts';
+import { checkRequestEnvelope, checkJsonObject, RequestSecurityError } from './request-security.ts';
 
 class HttpError extends Error {
   status: number;
@@ -267,10 +268,9 @@ export function createHandler(options: {
     }
     try {
       const v = JSON.parse(Buffer.concat(chunks).toString() || '{}');
-      check(v && typeof v === 'object' && !Array.isArray(v), 'Expected an object.');
-      return v;
+      return checkJsonObject(v);
     } catch (e) {
-      if (e instanceof HttpError) throw e;
+      if (e instanceof HttpError || e instanceof RequestSecurityError) throw e;
       throw new HttpError(400, 'Send valid JSON.');
     }
   }
@@ -295,6 +295,10 @@ export function createHandler(options: {
         method = req.method || 'GET';
       // Restrict Host as well as Origin to prevent DNS rebinding against this local app.
       check(req.headers.host === new URL(origin).host, 'Unexpected host.', 403);
+      checkRequestEnvelope(req.url || '/', method, origin, (name) => {
+        const value = req.headers[name];
+        return typeof value === 'string' ? value : undefined;
+      });
       if (p === '/health' && method === 'GET') {
         get('SELECT 1');
         return send(200, {
@@ -466,24 +470,6 @@ export function createHandler(options: {
         });
         return res.end(output);
       }
-      if (method !== 'GET') {
-        check(
-          req.headers.origin === origin,
-          'Refresh this page and try again (origin mismatch).',
-          403,
-        );
-        check(
-          (req.headers['content-type'] || '').split(';')[0].trim().toLowerCase() ===
-            (p === '/api/admin/media' && method === 'POST' ? 'image/jpeg' : 'application/json'),
-          'Use the supported request format.',
-          415,
-        );
-        check(
-          !req.headers['content-encoding'] || req.headers['content-encoding'] === 'identity',
-          'Compressed requests are not supported.',
-          415,
-        );
-      }
       const cookie = (req.headers.cookie || '')
         .split(';')
         .map((x) => x.trim())
@@ -541,17 +527,24 @@ export function createHandler(options: {
       };
       function limit(bucket: string, max: number, scope = req.socket.remoteAddress || 'unknown') {
         const key = `${scope}:${bucket}`;
+        const allowed = (ok: boolean) => {
+          if (!ok) res.setHeader('Retry-After', '900');
+          check(ok, 'Too many attempts. Please wait 15 minutes.', 429);
+        };
         if (options.rateLimit) {
-          check(options.rateLimit(key, max), 'Too many attempts. Please wait 15 minutes.', 429);
+          allowed(options.rateLimit(key, max));
           return;
         }
         const now = Date.now();
-        if (rate.size > 10000) for (const [k, v] of rate) if (v.until < now) rate.delete(k);
+        if (rate.size >= 10000) for (const [k, v] of rate) if (v.until <= now) rate.delete(k);
         const r = rate.get(key);
-        if (!r || r.until < now) rate.set(key, { count: 1, until: now + 900000 });
+        if (!r || r.until <= now) {
+          allowed(!!r || rate.size < 10000);
+          rate.set(key, { count: 1, until: now + 900000 });
+        }
         else {
+          allowed(r.count < max);
           r.count++;
-          check(r.count <= max, 'Too many attempts. Please wait 15 minutes.', 429);
         }
       }
       function ownerReauth(b: any) {
@@ -609,7 +602,7 @@ export function createHandler(options: {
         return res.end(bytes);
       }
       const websiteWrite = p === '/api/admin/website' && method === 'PUT';
-      if (websiteWrite) admin();
+      if (p.startsWith('/api/admin/')) admin();
       const b = method !== 'GET' ? await body(req, websiteWrite ? 256 * 1024 : 65536) : {};
       // A slow body must not retain permissions captured before session revocation.
       // No await occurs between this check and the synchronous authorised mutation.
@@ -2063,6 +2056,7 @@ export function createHandler(options: {
     } catch (e: any) {
       send(
         e instanceof HttpError ||
+          e instanceof RequestSecurityError ||
           e instanceof LibraryError ||
           e instanceof ActivityError ||
           e instanceof ShoppingError ||
@@ -2075,6 +2069,7 @@ export function createHandler(options: {
         {
           error:
             e instanceof HttpError ||
+            e instanceof RequestSecurityError ||
             e instanceof LibraryError ||
             e instanceof ActivityError ||
             e instanceof ShoppingError ||

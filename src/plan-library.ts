@@ -84,10 +84,10 @@ export function planContent(db: DatabaseSync, kind: string, input: any) {
     recipes = list(c.recipe_ids ?? [], 'Recipes', 50);
   requireValue(kind === 'training' || workouts.length === 0, 'Workouts belong in a training plan.');
   requireValue(kind === 'meal' || meals.length === 0, 'Scheduled meals belong in a meal plan.');
-  function exists(table: string, recordId: any, name: string) {
+  function exists(table: 'recipes' | 'exercises', recordId: any, name: string) {
     const rid = string(recordId, name, 100);
     requireValue(
-      db.prepare(`SELECT id FROM ${table} WHERE id=?`).get(rid),
+      db.prepare(table === 'recipes' ? 'SELECT id FROM recipes WHERE id=?' : 'SELECT id FROM exercises WHERE id=?').get(rid),
       `${name} is unavailable.`,
     );
     return rid;

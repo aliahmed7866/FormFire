@@ -65,6 +65,21 @@ try{
  assert.equal(status(await call('/api/admin/dashboard','GET',undefined,admin),200).workbench.guest_contacted_count,1);
  status(await call('/api/admin/site-mode','PUT',{version:modes.version+1,active:'business',options:modes.business},admin),200);
  const alice={},bob={};for(const [name,client] of [['alice',alice],['bob',bob]]){status(await call('/api/auth/register','POST',{name,email:name+'@example.test',password:pw}),201);status(await call('/api/auth/login','POST',{email:name+'@example.test',password:pw},client),200);}
+ // Exercise hostile input in workerd against disposable SQLite storage.
+ for(const email of ["' OR 1=1 --", "alice@example.test'--", "' UNION SELECT * FROM users --"]){
+  const denied=await call('/api/auth/login','POST',{email,password:pw});status(denied,401);assert.equal(denied.headers.get('set-cookie'),null);checks++;
+ }
+ for(const site of ['cross-site','same-site'])status(await call('/api/export','GET',undefined,alice,{'Sec-Fetch-Site':site}),403);
+ status(await call('/api/profile','PUT',{name:'Rejected'},alice,{'Content-Type':'application/json-bogus'}),415);
+ status(await call('/api/profile','PUT',{name:'Rejected'},alice,{'Content-Encoding':'gzip'}),415);
+ status(await call('/api/session','OPTIONS'),405);
+ status(await call('/api/session?q='+'x'.repeat(8200)),414);
+ for(const raw of ['null','[]','{"name":"Rejected","__proto__":{"role":"admin"}}','{"a":'.repeat(40)+'{}'+'}'.repeat(40)]){
+  const res=await mf.dispatchFetch(origin+'/api/profile',{method:'PUT',headers:{Origin:origin,'Content-Type':'application/json',Cookie:alice.cookie,'X-CSRF-Token':alice.csrf},body:raw});assert.equal(res.status,400);checks++;
+ }
+ const unchanged=status(await call('/api/session','GET',undefined,alice),200);assert.equal(unchanged.user.name,'alice');assert.equal(unchanged.user.role,'client');checks+=2;
+ status(await call('/api/nutrition/recipes?q='+encodeURIComponent("'; DROP TABLE users; --"),'GET',undefined,alice),200);
+ status(await call('/api/requests/'+encodeURIComponent("' OR 1=1 --"),'GET',undefined,bob),404);
  status(await call('/api/admin/dashboard','GET',undefined,alice),403);
  status(await call('/api/admin/guide','GET',undefined,alice),403);
  status(await call('/api/profile','PUT',{name:'CSRF rejected'},{cookie:alice.cookie}),403);

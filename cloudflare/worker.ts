@@ -10,6 +10,8 @@ import { id, transaction } from '../src/transactions.ts';
 import { durableDatabase } from './sqlite.ts';
 import { handleRequest } from './bridge.ts';
 import { assets, migrations } from './generated.ts';
+import { createPersistentLimiter } from './rate-limit.ts';
+import { checkRequestEnvelope, checkJsonObject, RequestSecurityError } from '../src/request-security.ts';
 
 type Bindings = Cloudflare.Env & {
   SETUP_TOKEN_HASH?: string;
@@ -138,6 +140,12 @@ export default {
   async fetch(request: Request, env: Bindings) {
     const boundary = originBoundary(request, env);
     if (boundary) return boundary;
+    try {
+      checkRequestEnvelope(request.url, request.method, new URL(request.url).origin, (name) => request.headers.get(name));
+    } catch (error) {
+      if (error instanceof RequestSecurityError) return json({ error: error.message }, error.status);
+      return json({ error: 'Invalid request.' }, 400);
+    }
     const path = new URL(request.url).pathname;
     if (path.startsWith('/api/') || path === '/health' || publicDocumentPaths.includes(path))
       // This name identifies the existing database. Renaming it would open a
@@ -148,6 +156,7 @@ export default {
 };
 export class Workspace extends DurableObject<Bindings> {
   db: any;
+  limit: ReturnType<typeof createPersistentLimiter>;
   handlers = new Map<string, ReturnType<typeof createHandler>['handle']>();
   constructor(ctx: DurableObjectState, env: Bindings) {
     super(ctx, env);
@@ -165,8 +174,9 @@ export class Workspace extends DurableObject<Bindings> {
       }
       seedContent(this.db);
       this.db.exec(
-        'CREATE TABLE IF NOT EXISTS cloud_rates(key TEXT PRIMARY KEY,count INTEGER NOT NULL,until INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS cloud_setup(id INTEGER PRIMARY KEY CHECK(id=1),completed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)',
+        'CREATE TABLE IF NOT EXISTS cloud_setup(id INTEGER PRIMARY KEY CHECK(id=1),completed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)',
       );
+      this.limit = createPersistentLimiter(this.db);
       // During a staged domain move both exact origins use the same durable data,
       // but each handler retains its own Host, Origin, OAuth and cookie checks.
       for (const origin of appOrigins(env))
@@ -196,21 +206,6 @@ export class Workspace extends DurableObject<Bindings> {
         );
     });
   }
-  limit(key: string, max: number) {
-    return transaction(this.db, () => {
-      const now = Date.now(),
-        hash = digest(key);
-      this.db.prepare('DELETE FROM cloud_rates WHERE until<?').run(now);
-      const r = this.db.prepare('SELECT * FROM cloud_rates WHERE key=?').get(hash);
-      if (!r) {
-        if (this.db.prepare('SELECT count(*) n FROM cloud_rates').get().n >= 10000) return false;
-        this.db.prepare('INSERT INTO cloud_rates VALUES(?,?,?)').run(hash, 1, now + 900000);
-        return true;
-      }
-      this.db.prepare('UPDATE cloud_rates SET count=count+1 WHERE key=?').run(hash);
-      return r.count < max;
-    });
-  }
   async respond(request: Request) {
     if (!validOrigin(request, this.env)) return json({ error: 'Unexpected host.' }, 403);
     const handle = this.handlers.get(new URL(request.url).origin);
@@ -225,10 +220,11 @@ export class Workspace extends DurableObject<Bindings> {
     if (request.method !== 'POST') return json({ error: 'Method not allowed.' }, 405);
     if (request.headers.get('origin') !== new URL(request.url).origin)
       return json({ error: 'Unexpected origin.' }, 403);
-    if (!request.headers.get('content-type')?.startsWith('application/json'))
-      return json({ error: 'Use JSON.' }, 415);
-    if (!this.limit((request.headers.get('cf-connecting-ip') || 'local') + ':setup', 10))
-      return json({ error: 'Too many attempts. Try again in 15 minutes.' }, 429);
+    if (!this.limit((request.headers.get('cf-connecting-ip') || 'local') + ':setup', 10)) {
+      const response = json({ error: 'Too many attempts. Try again in 15 minutes.' }, 429);
+      response.headers.set('Retry-After', '900');
+      return response;
+    }
     if (!this.env.SETUP_TOKEN_HASH) return json({ error: 'Owner setup is not enabled.' }, 404);
     if (
       this.db.prepare('SELECT id FROM cloud_setup WHERE id=1').get() ||
@@ -245,7 +241,7 @@ export class Workspace extends DurableObject<Bindings> {
           if (size > 4096) return json({ error: 'Request too large.' }, 413);
           parts.push(chunk);
         }
-      b = JSON.parse(Buffer.concat(parts).toString());
+      b = checkJsonObject(JSON.parse(Buffer.concat(parts).toString()));
     } catch {
       return json({ error: 'Invalid JSON.' }, 400);
     }
