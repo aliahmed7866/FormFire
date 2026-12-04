@@ -38,3 +38,17 @@ Migration 23 expands the exercise animation constraint and copies every existing
 Validation covers all 60 catalogue keys; 101 samples per new movement for finite geometry, frame bounds, stable contacts and appropriate limb lengths; heel pivots; fixed cable elbows; horizontal pull-apart motion; step clearances; genuine holds; and the v22→v23 upgrade with owner edits and deleted examples. Existing pose-accuracy and expansion suites remain in place. DOM checks exercise all 60 players, including seeking, pose selection, playback, guides and reduced motion. Browser inspection covers all start/end poses and the enlarged viewer at mobile width with the app's actual styles.
 
 The full application and Cloudflare suites additionally cover authentication, role boundaries, CSRF protection, persistence and backup round trips. These software and visual checks establish functionality and catch drawing errors; they do not constitute a professional assessment of an individual's technique.
+
+## Release and live verification
+
+Deployed to **https://formfire.uk/** on **4 December 2026 at 02:16:59 UTC** (London time) as release **0.38.0**.
+
+- Source commit: `413c75c74fdfe39c2bc3080bf65924a0df8a6fee`; its tree exactly matches the tested checkout.
+- Worker version: `8137c163-5998-496d-a25d-69551bae926a`, serving 100% of traffic under deployment `b9bf1953-d264-4844-b39c-46d515cb0d2d`.
+- Worker SHA-256: `146b38bb189472472b97ca7ca6b234eaa4e52f389775538fedb2174eccc2b429` (2,713,512 bytes). Downloading the deployed module through Cloudflare reproduced the tested build's checksum.
+- Preserved both existing Durable Object namespaces, all five bindings, the compatibility date and runtime flag. The release adds no service or subscription.
+- Final validation: 477 application tests passed, two optional checks skipped; 353 Cloudflare checks passed; all 60 motion players passed DOM checks. Syntax and Cloudflare type checks passed; the backup suite passed 24 round-trip checks.
+- The live browser rendered version 0.38.0 and its connection check returned “Connected. Version 0.38.0.” Anonymous access to the admin dashboard API returned the sign-in-required message.
+- Direct non-browser HTTP probes received edge 403 responses, so no live asset-by-asset HTTP equality claim is made. The complete deployed module checksum was verified instead. Authenticated client/admin write journeys used disposable test data, not the live workspace.
+
+The eight additions remain labelled example exercises in the coach's library. The coach can edit and assign them through the connected plan tools; this release does not automatically assign them to clients or add third-party exercise videos.
