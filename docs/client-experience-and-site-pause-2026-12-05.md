@@ -40,4 +40,14 @@ The checks use disposable fictional test workspaces, not live client data. Brows
 
 ## Deployment
 
-Source publication and live verification pending.
+Published to GitHub main as `06e42dcaec22370a8d82f17cca9022d06dfe28b5` and deployed on 5 December 2026 at 02:36 UTC (Europe/London).
+
+- Worker version: `10752142-b68c-428a-a8e3-d5bef02ffee6`.
+- Deployment: `f058ae82-12b4-479d-8cd4-0330d85de76b`, serving 100% of traffic.
+- Live module: 2,783,553 bytes; SHA-256 `e44885b619f4ab724b391f966ffc99181b1dc390ae896b32c88bccdaf1d416ae`. The fetched production module exactly matches the final tested build.
+- The live public website remains open. The App & connection page displays version 0.42.0 and Check connection returned “Connected. Version 0.42.0. Your page and edits have stayed in place.”
+- Existing bindings, secrets, compatibility settings and both Durable Object namespaces were preserved; the namespace migration tag remains v2. Application schema migration 025 is separate from that tag.
+
+Authenticated feature tests used disposable local/workerd accounts. Live verification was read-only apart from the authorised release and automatic fictional practice-account provisioning. Production administrator credentials were not accessed, and the production pause was not activated for testing.
+
+An additional real-click check-in regression caught a capture-listener timing issue: locking the energy select too early omitted its value from the submitted form. Locking now runs after form serialisation, with a synchronous pending-submit guard. The browser test verifies energy 4 is submitted, repeated submission sends one request, a failed response unlocks and retains the draft, and retry saves one record.
