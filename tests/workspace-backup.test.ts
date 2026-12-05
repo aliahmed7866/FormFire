@@ -23,6 +23,8 @@ function fixture(){
  db.prepare('INSERT INTO users(id,email,name,password,role,profile) VALUES(?,?,?,?,?,?)').run('client','private@example.test','Private client','stored-client-hash','client','{"goal":"Enjoy movement"}');
  db.prepare('INSERT INTO requests(id,user_id,service_id,kind,details,idempotency_key) VALUES(?,?,?,?,?,?)').run('request','client','both','coaching','{"private":"Preferences"}','request-key');
  db.prepare('INSERT INTO sessions VALUES(?,?,?,?)').run('old-session','client','old-csrf',Date.now()+100000);
+ db.prepare('INSERT INTO sessions VALUES(?,?,?,?)').run('suspended-owner','owner','owner-csrf',Date.now()+100000);
+ db.prepare('INSERT INTO practice_sessions(client_session_id,parent_session_id) VALUES(?,?)').run('old-session','suspended-owner');
  db.prepare('INSERT INTO tokens VALUES(?,?,?,?)').run('old-reset','client','reset',Date.now()+100000);
  db.prepare('INSERT INTO outbox(id,user_id,kind,token) VALUES(?,?,?,?)').run('outbox','client','reset','plaintext-code');
  db.prepare('INSERT INTO recovery_codes(hash,user_id) VALUES(?,?)').run('old-recovery-hash','client');
@@ -48,7 +50,7 @@ test('encrypted snapshot restores complete records, binary photos, credentials a
   const serialized=frames.map(f=>JSON.stringify(f)+'\n').join('');assert.equal(Buffer.byteLength(serialized),info.total_bytes);
   for(const secret of ['private@example.test','stored-owner-hash','encrypted-in-archive-only','plaintext-code',key])assert.ok(!serialized.includes(secret));
   source.prepare('UPDATE users SET name=? WHERE id=?').run('Changed after backup','client');
-  const report=restoreWorkspaceBackup(target,frames,key);assert.equal(report.schema_version,25);assert.ok(report.restored_rows>100);
+  const report=restoreWorkspaceBackup(target,frames,key);assert.equal(report.schema_version,26);assert.ok(report.restored_rows>100);
   assert.deepEqual({...target.prepare('SELECT status,version,updated_at FROM guest_dining WHERE id=?').get('guest')},{status:'contacted',version:2,updated_at:'2026-12-03 10:00:00'});
   assert.equal(target.prepare('SELECT name FROM users WHERE id=?').get('client')!.name,'Private client');
   assert.equal(target.prepare('SELECT title FROM client_followups WHERE user_id=?').get('client')!.title,'Private next step in backup');
@@ -58,7 +60,7 @@ test('encrypted snapshot restores complete records, binary photos, credentials a
   assert.deepEqual(Buffer.from(target.prepare('SELECT bytes FROM portfolio_media').get()!.bytes as Uint8Array),jpeg);
   assert.match(String(target.prepare('SELECT published FROM workspace_settings').get()!.published),/Approved policy/);
   assert.equal(target.prepare('SELECT subject FROM google_identities').get()!.subject,'provider-subject');
-  for(const table of ['sessions','tokens','outbox','google_transactions','recovery_codes','workspace_backups','workspace_backup_chunks'])assert.equal(target.prepare('SELECT count(*) n FROM '+table).get()!.n,0,table);
+  for(const table of ['practice_sessions','sessions','tokens','outbox','google_transactions','recovery_codes','workspace_backups','workspace_backup_chunks'])assert.equal(target.prepare('SELECT count(*) n FROM '+table).get()!.n,0,table);
   assert.equal(target.prepare('PRAGMA integrity_check').get()!.integrity_check,'ok');assert.equal(target.prepare('PRAGMA foreign_key_check').all().length,0);
   assert.throws(()=>backupChunk(source,info.id,0,'client'),/unavailable/);assert.throws(()=>backupChunk(source,info.id,999,'owner'),/not found/);
   assert.throws(()=>createWorkspaceBackup(source,'owner',randomBytes(32).toString('base64')),/already exists/);

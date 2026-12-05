@@ -309,7 +309,8 @@ export function createHandler(options: {
         .find((x) => x.startsWith(sessionCookie + '='))
         ?.slice(sessionCookie.length + 1);
       let session: any = null,
-        user: any = null;
+        user: any = null,
+        practiceParent: any = null;
       // Media operations can yield while another tab signs out. Callers use this
       // again after those waits instead of trusting the earlier session lookup.
       const refreshIdentity = () => {
@@ -321,6 +322,21 @@ export function createHandler(options: {
             )
           : null;
         user = session ? get('SELECT * FROM users WHERE id=?', session.user_id) : null;
+        practiceParent = null;
+        if (session) {
+          const visit = get('SELECT parent_session_id FROM practice_sessions WHERE client_session_id=?', session.id);
+          if (visit) {
+            const parent = get('SELECT s.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.id=? AND s.expires>? AND u.role=\'admin\'', visit.parent_session_id, Date.now());
+            // A revoked owner session must not leave an independently usable
+            // practice visit. Never fall back to the owner's permissions.
+            if (parent && user?.role === 'client' && isPracticeClient(db, user.id)) practiceParent = parent;
+            else user = null;
+          } else if (get('SELECT 1 FROM practice_sessions WHERE parent_session_id=?', session.id)) {
+            // Stale tabs and in-flight requests cannot continue using the old
+            // owner cookie while this browser is exploring the client journey.
+            user = null;
+          }
+        }
       };
       const csrfChanged = () =>
         session && !['GET','HEAD'].includes(method) && req.headers['x-csrf-token'] !== session.csrf;
@@ -647,6 +663,38 @@ export function createHandler(options: {
           return send(200, practiceClientCredentials(db, b, user.id));
         }
       }
+      if (p === '/api/admin/practice-client/enter' && method === 'POST') {
+        check(Object.keys(b).length === 0, 'Open the dedicated practice client without choosing another account.');
+        limit('practice-enter', 20, user.id);
+        const practice: any = practiceClientStatus(db);
+        check(practice.ready, 'Prepare the practice client first.', 409);
+        const client = get('SELECT * FROM users WHERE id=?', practice.id),
+          t = token(), csrf = token(), expires = session.expires;
+        transaction(db, () => {
+          run('INSERT INTO sessions(id,user_id,csrf,expires) VALUES(?,?,?,?)', sessionDigest(t), client.id, csrf, expires);
+          run('INSERT INTO practice_sessions(client_session_id,parent_session_id) VALUES(?,?)', sessionDigest(t), session.id);
+          audit(user.id, 'practice-client.entered', client.id);
+        });
+        res.setHeader('Set-Cookie', `${sessionCookie}=${t}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${Math.max(0, Math.floor((expires-Date.now())/1000))}${origin.startsWith('https:') ? '; Secure' : ''}`);
+        return send(200, { user: safeUser(client), csrf, practice_session: { can_return: true } });
+      }
+      if (p === '/api/practice-client/leave' && method === 'POST') {
+        signed();
+        check(practiceParent, 'This account was not opened from your admin workspace. Sign in normally to use another account.', 403);
+        check(Object.keys(b).length === 0, 'Return to the admin session that opened this practice visit.');
+        const parent = practiceParent,
+          owner = get('SELECT * FROM users WHERE id=?', parent.user_id),
+          t = token(), csrf = token(), expires = parent.expires;
+        transaction(db, () => {
+          run('INSERT INTO sessions(id,user_id,csrf,expires) VALUES(?,?,?,?)', sessionDigest(t), owner.id, csrf, expires);
+          // Deleting the child also revokes the suspended parent and clears the
+          // link. Returning creates new secrets without extending its lifetime.
+          run('DELETE FROM sessions WHERE id=?', session.id);
+          audit(owner.id, 'practice-client.left', user.id);
+        });
+        res.setHeader('Set-Cookie', `${sessionCookie}=${t}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${Math.max(0, Math.floor((expires-Date.now())/1000))}${origin.startsWith('https:') ? '; Secure' : ''}`);
+        return send(200, { user: safeUser(owner), csrf });
+      }
       if (p === '/api/admin/site-mode') {
         if (method === 'GET') return send(200, modeSettings(db));
         if (method === 'PUT') return send(200, saveMode(db, b, user.id));
@@ -810,6 +858,7 @@ export function createHandler(options: {
         return send(200, {
           user: user ? safeUser(user) : null,
           csrf: session?.csrf,
+          ...(user && practiceParent ? { practice_session: { can_return: true } } : {}),
           mode,
           requireVerification,
           instance,

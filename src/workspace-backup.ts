@@ -69,6 +69,7 @@ const TABLES = [
   'workspace_settings',
 ] as const;
 export const backupExcludedTables = Object.freeze([
+  'practice_sessions',
   'sessions',
   'tokens',
   'outbox',

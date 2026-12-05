@@ -355,14 +355,17 @@ export function ownerGuide(cloud:boolean):OwnerGuide {
         'Privacy and account recovery remain available. A paused website cannot erase content someone already downloaded or saw in a search engine.',
       ],[destination('Website availability','/admin/site-mode')],['website-modes','account-security']),
       article('practice-client','client','Try the app as a client','Use an explicitly fictional client to learn the complete client journey.',[
-        'Open Clients and find Practice client. Get sign-in details to generate a private password for this fictional account.',
-        'Open a private browsing window or a separate browser. Use the displayed email and password at the normal sign-in page; your owner workspace stays open in your usual browser.',
+        'Open Clients, expand Practice client and choose Open as practice client. You enter the real client journey without copying a password.',
+        'Your current browser switches to the fictional client, including other tabs using the same sign-in. Save any unfinished work before switching.',
         'Try Today, the sample training and meal plans, food logging, progress and a weekly check-in. Everything saved belongs to this practice account.',
-        'Return to your owner window to inspect that client and try feedback or plan publishing.',
+        'Choose Back to admin in the practice banner to return to Clients and inspect saved experiments, send feedback or publish a plan.',
+        'To keep both views open at once, Get sign-in details creates a private practice password. Use it in a private browsing window or a separate browser.',
         'If you need another password, generate new sign-in details. This signs out previous practice-client sessions while retaining its saved experiments.',
       ],[
         'The sample records are fictional and clearly labelled. They are not Alex’s results, real client outcomes or personalised advice. Use fictional details only.',
-        'Sign-in details are shown only after the owner action and are not saved in browser storage. Keep them private; the practice login has normal client permissions, never administrator access.',
+        'While practising, you have client permissions and cannot open owner tools or another client’s records. Back to admin works only for a switch started from your own valid owner session; a normal practice password cannot grant owner access.',
+        'Signing out ends the switch. If your session expires or is revoked, sign in as the owner again. Switching does not extend your original sign-in time.',
+        'Sign-in details are shown only after the owner action and are not saved in browser storage. Keep them private.',
       ],[destination('Practice client','/admin/clients')],['daily-schedule','weekly-checkins','plan-studio']),
       article('website-modes','website','Switch between Portfolio and Business','Choose what a visitor can see without changing client records.',[
         'Open Website mode in Your website. Choose Portfolio to introduce your studies, food and training, or Business to show coaching services.',

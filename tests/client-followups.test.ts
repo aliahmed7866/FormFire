@@ -74,6 +74,6 @@ test('Upgrading an existing workspace adds follow-ups without rewriting client d
   db.exec('DROP TABLE client_followups; DELETE FROM migrations WHERE version=24;');db.close();db=openDb(dir);
   assert.equal(db.prepare('SELECT profile FROM users WHERE id=?').get('existing')!.profile,'{"goals":"Keep my records"}');
   assert.equal(db.prepare('SELECT COUNT(*) n FROM client_followups').get()!.n,0);
-  assert.equal(db.prepare('SELECT MAX(version) v FROM migrations').get()!.v,25);
+  assert.equal(db.prepare('SELECT MAX(version) v FROM migrations').get()!.v,26);
  }finally{db.close();rmSync(dir,{recursive:true,force:true});}
 });

@@ -2,7 +2,9 @@
 
 A coaching, food and private-dining app built around Alex’s work. Clients can find their plans, record a workout or meal, and keep in touch through check-ins. Alex manages the website and client workspace from the same sign-in.
 
-**Live site:** [formfire.uk](https://formfire.uk) · **Release:** 0.42.1
+**Live site:** [formfire.uk](https://formfire.uk) · **Release:** 0.43.0
+
+Alex can open **Clients → Practice client → Open as practice client** to try the real client journey. **Back to admin** returns to Clients. Experiments persist in the fictional account; other tabs in the same browser share the switch. A practice password by itself never grants admin access.
 
 This repository starts from the source running on Cloudflare on 1 December 2026. The import includes the 1 GB portfolio photo allowance, image compression and multipart encrypted backups. [Source and deployment verification](docs/SOURCE_IMPORT.md).
 

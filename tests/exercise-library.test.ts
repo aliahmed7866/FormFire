@@ -86,7 +86,7 @@ test('The 40-motion v20 upgrade preserves edits, deleted examples, colliding IDs
 
     db=openDb(dir);
     assert.equal(db.prepare('SELECT COUNT(*) n FROM exercises').get()?.n,58);
-    assert.equal(db.prepare('SELECT MAX(version) n FROM migrations').get()?.n,25);
+    assert.equal(db.prepare('SELECT MAX(version) n FROM migrations').get()?.n,26);
     for(const row of before) assert.deepEqual(db.prepare('SELECT * FROM exercises WHERE id=?').get(row.id),row);
     for(const pack of packs) assert.deepEqual(db.prepare('SELECT * FROM content_packs WHERE id=?').get(pack.id),pack);
     for(const key of ['starter-dead-bug','starter-donkey-kick']) assert.equal(db.prepare('SELECT id FROM exercises WHERE id=?').get(key),undefined);
@@ -136,7 +136,7 @@ test('Upgrading a v4 library and rerunning seeds preserve edits, flags, versions
     assert.equal((db.prepare('SELECT COUNT(*) n FROM exercises').get() as any).n,60);
     for(const row of before as any[]) assert.deepEqual(db.prepare('SELECT * FROM exercises WHERE id=?').get(row.id),row);
     assert.equal((db.prepare('SELECT COUNT(*) n FROM exercises WHERE is_demo=1').get() as any).n,55);
-    assert.equal((db.prepare('SELECT COUNT(*) n FROM migrations').get() as any).n,25);
+    assert.equal((db.prepare('SELECT COUNT(*) n FROM migrations').get() as any).n,26);
     assert.equal(db.prepare('SELECT user_id FROM google_identities WHERE subject=?').get('existing-google-subject')?.user_id,'original-client');
     assert.equal((db.prepare('SELECT COUNT(*) n FROM assignments').get() as any).n,1);
     assert.equal(db.prepare('SELECT snapshot FROM assignments WHERE id=?').get('original-assignment')?.snapshot,previousSnapshot);
@@ -186,7 +186,7 @@ test('Upgrading the 24-motion v5 library preserves all existing fields, old pack
 
     db=openDb(dir);
     assert.equal(db.prepare('SELECT COUNT(*) n FROM exercises').get()?.n,58);
-    assert.equal(db.prepare('SELECT COUNT(*) n FROM migrations').get()?.n,25);
+    assert.equal(db.prepare('SELECT COUNT(*) n FROM migrations').get()?.n,26);
     for(const row of before) assert.deepEqual(db.prepare('SELECT * FROM exercises WHERE id=?').get(row.id),row);
     for(const row of oldPacks) assert.deepEqual(db.prepare('SELECT * FROM content_packs WHERE id=?').get(row.id),row);
     assert.equal(db.prepare('SELECT COUNT(*) n FROM content_packs').get()?.n,8);

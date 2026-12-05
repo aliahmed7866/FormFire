@@ -298,6 +298,29 @@ try{
  status(await call('/api/admin/practice-client','POST',{action:'credentials',revision:practiceLogin.revision},migratedAdmin),200);
  assert.equal(status(await call('/api/session','GET',undefined,practiceSession),200).user,null);checks++;
  status(await call('/api/dashboard','GET',undefined,migratedClient),200);
+ // One-click practice uses a real client session and a server-bound return path.
+ status(await call('/api/admin/practice-client/enter','POST',{}),401);
+ status(await call('/api/admin/practice-client/enter','POST',{},migratedClient),403);
+ status(await call('/api/admin/practice-client/enter','POST',{},{cookie:migratedAdmin.cookie}),403);
+ status(await call('/api/practice-client/leave','POST',{},migratedClient),403);
+ const parentBeforePractice={...migratedAdmin};
+ const practiceEntry=status(await call('/api/admin/practice-client/enter','POST',{},migratedAdmin),200);
+ assert.equal(practiceEntry.user.id,practice.id);assert.equal(practiceEntry.user.role,'client');assert.equal(practiceEntry.practice_session.can_return,true);checks+=3;
+ assert.notEqual(migratedAdmin.cookie,parentBeforePractice.cookie);assert.notEqual(migratedAdmin.csrf,parentBeforePractice.csrf);checks+=2;
+ status(await call('/api/admin/dashboard','GET',undefined,migratedAdmin),403);
+ status(await call('/api/admin/dashboard','GET',undefined,parentBeforePractice),401);
+ status(await call('/api/requests/'+request.id,'GET',undefined,migratedAdmin),404);
+ status(await call('/api/practice-client/leave','POST',{},{cookie:migratedAdmin.cookie,csrf:parentBeforePractice.csrf}),403);
+ const practicePlan=practiceDashboard.assignments.find(a=>a.kind==='training');
+ status(await call('/api/assignments/'+practicePlan.id+'/activity','PUT',{item_kind:'workout',item_index:0,activity_date:new Date().toISOString().slice(0,10),timezone:'Europe/London',completed:true,notes:'Fictional one-click practice activity',effort:3},migratedAdmin),200);
+ await mf.dispose();mf=new Miniflare({...convertV4MiniflareOptions({...options,bindings:finalBindings}),resourcePersistencePath:directory});
+ const resumedPractice=status(await call('/api/session','GET',undefined,migratedAdmin),200);assert.equal(resumedPractice.practice_session.can_return,true);assert.equal(resumedPractice.user.id,practice.id);checks+=2;
+ assert.ok(JSON.stringify(status(await call('/api/export','GET',undefined,migratedAdmin),200).activity).includes('Fictional one-click practice activity'));checks++;
+ const childBeforeReturn={...migratedAdmin};
+ const returnedOwner=status(await call('/api/practice-client/leave','POST',{},migratedAdmin),200);assert.equal(returnedOwner.user.role,'admin');assert.equal(returnedOwner.practice_session,undefined);checks+=2;
+ status(await call('/api/admin/dashboard','GET',undefined,migratedAdmin),200);
+ status(await call('/api/dashboard','GET',undefined,childBeforeReturn),401);
+ status(await call('/api/admin/dashboard','GET',undefined,parentBeforePractice),401);
  // A public pause is enforced on direct documents and APIs while account access survives.
  const availability=status(await call('/api/admin/site-pause','GET',undefined,migratedAdmin),200);
  status(await call('/api/admin/site-pause','PUT',{...availability,mode:'break',message:'A little space to recharge.',return_on:'2027-01-15'},migratedClient),403);
@@ -313,6 +336,10 @@ try{
  const resetAttempt=await call('/api/auth/recovery-code','POST',{email:'alice@example.test',code:'invalid',password:pw});assert.notEqual(resetAttempt.status,503);checks++;
  const duringPause={};status(await call('/api/auth/login','POST',{email:'alice@example.test',password:pw},duringPause),200);status(await call('/api/dashboard','GET',undefined,duringPause),200);
  status(await call('/api/admin/dashboard','GET',undefined,duringPause),403);
+ status(await call('/api/admin/practice-client/enter','POST',{},migratedAdmin),200);
+ assert.equal(status(await call('/api/dashboard','GET',undefined,migratedAdmin),200).user.id,practice.id);checks++;
+ status(await call('/api/practice-client/leave','POST',{},migratedAdmin),200);
+ status(await call('/api/admin/dashboard','GET',undefined,migratedAdmin),200);
  const headDuringPause=await mf.dispatchFetch(origin+'/about',{method:'HEAD',headers:{Cookie:duringPause.cookie}});assert.equal(headDuringPause.status,200);assert.equal(await headDuringPause.text(),'');checks++;
  await mf.dispose();mf=new Miniflare({...convertV4MiniflareOptions({...options,bindings:finalBindings}),resourcePersistencePath:directory});
  assert.equal(status(await call('/api/admin/site-pause','GET',undefined,migratedAdmin),200).mode,'break');

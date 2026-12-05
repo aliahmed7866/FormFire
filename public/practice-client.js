@@ -1,5 +1,6 @@
 /* Practice sign-in details live only in the open dialog, never browser storage. */
 let practiceEpoch = 0;
+let practiceSwitchPending = false;
 function clearPracticeClient() {
  practiceEpoch++;
  document.querySelectorAll('dialog.practice-credentials').forEach(dialog => dialog.close());
@@ -8,7 +9,69 @@ function practiceClientPanel() {
  return `<details class="card practice-panel" data-practice-panel><summary>Practice client</summary><p>A ready fictional client with a training plan, a meal plan, a check-in and sample progress. Try the same screens your clients use.</p><div data-practice-status role="status">Open this panel to load your practice account.</div><p class="micro">Experiments are saved to this fictional account in your workspace. Use only fictional details. This account does not represent a paid client or a real result.</p></details>`;
 }
 function practiceClientNotice() {
- return session.user?.is_practice ? `<aside class="practice-client-notice" aria-label="Practice account"><strong>Practice client · fictional</strong><p>You’re exploring a sample account. Changes are saved here; use fictional information only.</p></aside>` : '';
+ return session.user?.is_practice ? `<aside class="practice-client-notice" aria-label="Practice account"><div><strong>Practice client · fictional</strong><p>You’re exploring a sample account. Changes are saved here; use fictional information only.</p></div>${session.practice_session?.can_return?`<button type="button" class="secondary small" data-practice-leave ${practiceSwitchPending?'disabled':''}>Back to admin</button>`:''}</aside>` : '';
+}
+function practiceSwitchMessage(button, message) {
+ const container = button.closest('.practice-client-notice, [data-practice-status], .practice-dialog');
+ if (!container) return toast(message);
+ let status = container.querySelector('[data-practice-switch-status]');
+ if (!status) { status = document.createElement('p'); status.className = 'micro practice-switch-status'; status.dataset.practiceSwitchStatus = ''; status.setAttribute('role', 'status'); container.append(status); }
+ status.textContent = message;
+}
+function practiceHasDrafts() {
+ return (typeof recordPageHasDrafts === 'function' && recordPageHasDrafts()) ||
+  (typeof coachingDraftMemory !== 'undefined' && coachingDraftMemory.size > 0) ||
+  (typeof coachingDraftStoredKeys === 'function' && coachingDraftStoredKeys().length > 0) ||
+  (typeof readDraft === 'function' && ['chef', 'coaching'].some(kind => Object.entries(readDraft(kind)).some(([key, value]) => !['_step', 'idempotency_key', 'service_id'].includes(key) && typeof value === 'string' && value.trim())));
+}
+function clearPracticeSwitchDrafts() {
+ if (typeof clearCoachingDrafts === 'function') clearCoachingDrafts();
+ if (typeof clearDraft === 'function') for (const kind of ['chef', 'coaching']) clearDraft(kind);
+}
+async function switchPracticeClient(button, entering) {
+ if (practiceSwitchPending || button.disabled) return;
+ if (entering ? session.user?.role !== 'admin' : !session.practice_session?.can_return) return;
+ if (document.querySelector('form[aria-busy="true"]') ||
+     (typeof coachingDraftPending !== 'undefined' && coachingDraftPending.size) ||
+     (typeof pendingDailyItems !== 'undefined' && pendingDailyItems.size)) {
+  practiceSwitchMessage(button, 'Wait for your current save to finish, then switch accounts.'); return;
+ }
+ if (practiceHasDrafts() && !confirm('You have unsaved changes. Switch accounts and discard those changes?')) return;
+ const owner = session.user.id;
+ practiceSwitchPending = true;
+ button.disabled = true;
+ const main = document.querySelector('#main'); main.inert = true; main.setAttribute('aria-busy', 'true');
+ practiceSwitchMessage(button, entering ? 'Opening your practice client…' : 'Returning to admin…');
+ let failure;
+ try {
+  try { await api(entering ? '/admin/practice-client/enter' : '/practice-client/leave', 'POST', {}); }
+  catch (error) { failure = error; }
+  // A response can disappear after the cookie has changed. Read the actual
+  // session before offering another action; never replay an uncertain switch.
+  const current = await api('/session');
+  const arrived = entering ? current.user?.is_practice && current.practice_session?.can_return : current.user?.role === 'admin';
+  if (!arrived && current.user?.id === owner) {
+   setWorkspaceSession(current);
+   practiceSwitchMessage(button, failure?.code === 'session_changed' ? 'Your session is refreshed. Try the account switch again.' : failure?.message || 'The account switch was not completed. Try again.');
+   return;
+  }
+  clearPracticeSwitchDrafts();
+  setWorkspaceSession(current);
+  history.replaceState(null, '', '#' + (current.user?.role === 'admin' ? '/portal/clients' : current.user ? '/portal' : '/login'));
+  await render({navigation:true});
+  if (arrived) toast(entering ? 'You’re in the practice client. Your experiments are saved here.' : 'You’re back in admin. Your practice experiments are saved.');
+  else toast(current.user ? 'Your signed-in account changed. You’re now viewing its space.' : 'Your session ended. Sign in to continue.');
+ } catch {
+  // Hide the old account's controls when the session cannot be confirmed.
+  clearPracticeSwitchDrafts(); setWorkspaceSession({});
+  history.replaceState(null, '', '#/portal');
+  main.innerHTML = shell('<div class="error" role="alert">We couldn’t confirm the account switch. Reload your space to check which account is signed in.</div><button type="button" class="secondary" data-action="retry-page">Reload your space</button>');
+ } finally {
+  practiceSwitchPending = false;
+  main.inert = false; main.removeAttribute('aria-busy');
+  for (const control of document.querySelectorAll('[data-practice-enter], [data-practice-leave]')) control.disabled = false;
+  if (button.isConnected) button.disabled = false;
+ }
 }
 function practiceCurrent(panel, owner, epoch) { return panel.isConnected && session.user?.role === 'admin' && session.user.id === owner && practiceEpoch === epoch; }
 async function loadPracticeClient(panel) {
@@ -19,7 +82,7 @@ async function loadPracticeClient(panel) {
  try {
   const state = await api('/admin/practice-client');
   if (!practiceCurrent(panel, owner, epoch)) return;
-  target.innerHTML = state.ready ? `<p><strong>${esc(state.name)}</strong><br><span class="practice-email">${esc(state.email)}</span></p><div class="actions"><button type="button" class="secondary" data-practice-credentials>Get sign-in details</button>${link('/admin/clients?client='+encodeURIComponent(state.id),'Open practice profile','secondary')}</div><p class="micro">A new password signs out this practice account on other devices. Its saved experiments stay in place.</p>` : '<button type="button" class="secondary" data-practice-credentials>Prepare practice client</button>';
+  target.innerHTML = state.ready ? `<p><strong>${esc(state.name)}</strong><br><span class="practice-email">${esc(state.email)}</span></p><button type="button" class="lime" data-practice-enter ${practiceSwitchPending?'disabled':''}>Open as practice client</button><p class="micro">No password needed. Use Back to admin when you’re finished. Other tabs in this browser switch accounts too.</p><div class="actions"><button type="button" class="secondary small" data-practice-credentials>Get sign-in details</button>${link('/admin/clients?client='+encodeURIComponent(state.id),'Open practice profile','secondary small')}</div><p class="micro">Sign-in details are for a separate private window or another browser.</p>` : '<button type="button" class="secondary" data-practice-credentials>Prepare practice client</button>';
   const button = target.querySelector('[data-practice-credentials]');
   button.addEventListener('click', async () => {
    if (button.disabled || !practiceCurrent(panel, owner, epoch)) return;
@@ -43,7 +106,7 @@ async function loadPracticeClient(panel) {
       issue.hidden = true;
       dialog.querySelector('[data-practice-action]').hidden = true;
       const result = dialog.querySelector('[data-practice-details]'); result.hidden = false;
-      result.innerHTML = `<p role="status"><strong>Your practice sign-in is ready.</strong> The password is shown only in this window.</p><label>Sign-in page<input readonly autocomplete="off" value="${esc(location.origin+'/#/login')}"></label><label>Practice email<input readonly autocomplete="off" value="${esc(details.email)}" data-practice-email></label><button type="button" class="secondary small" data-practice-copy="email">Copy email</button><label>Practice password<input readonly type="password" autocomplete="off" value="${esc(details.password)}" data-practice-password></label><div class="practice-copy-actions"><button type="button" class="secondary small" data-practice-copy="password">Copy password</button><button type="button" class="secondary small" data-practice-reveal>Show password</button></div><p class="micro" data-practice-copy-status role="status" aria-live="polite"></p><p class="micro">Paste these details into your private browser window. If you close this dialog without keeping the password, generate a new one here.</p>`;
+      result.innerHTML = `<p role="status"><strong>Your practice sign-in is ready.</strong> The password is shown only in this window.</p><button type="button" class="lime" data-practice-enter>Open as practice client</button><p class="micro">Or use these details in a separate private window.</p><label>Sign-in page<input readonly autocomplete="off" value="${esc(location.origin+'/#/login')}"></label><label>Practice email<input readonly autocomplete="off" value="${esc(details.email)}" data-practice-email></label><button type="button" class="secondary small" data-practice-copy="email">Copy email</button><label>Practice password<input readonly type="password" autocomplete="off" value="${esc(details.password)}" data-practice-password></label><div class="practice-copy-actions"><button type="button" class="secondary small" data-practice-copy="password">Copy password</button><button type="button" class="secondary small" data-practice-reveal>Show password</button></div><p class="micro" data-practice-copy-status role="status" aria-live="polite"></p><p class="micro">Paste these details into your private browser window. If you close this dialog without keeping the password, generate a new one here.</p>`;
       details.password = '';
       result.querySelector('[data-practice-reveal]').addEventListener('click', event => { const input = result.querySelector('[data-practice-password]'); input.type = input.type === 'password' ? 'text' : 'password'; event.target.textContent = input.type === 'password' ? 'Show password' : 'Hide password'; });
       for (const copy of result.querySelectorAll('[data-practice-copy]')) copy.addEventListener('click', async () => {
@@ -81,3 +144,7 @@ function initPracticeClient() {
  panel.addEventListener('toggle', () => { if (panel.open) loadPracticeClient(panel); });
  if (panel.open) loadPracticeClient(panel);
 }
+document.addEventListener('click', event => {
+ const button = event.target.closest('[data-practice-enter], [data-practice-leave]');
+ if (button) { event.preventDefault(); switchPracticeClient(button, button.hasAttribute('data-practice-enter')); }
+});
