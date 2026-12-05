@@ -20,3 +20,19 @@ a[data-navigation-pending]:focus-visible{outline:2px solid #829466;outline-offse
 .workspace-nav .owner-nav-group{padding:0;margin:0;border:0;border-radius:0;background:transparent}.owner-nav-group>summary.workspace-nav-label{min-height:44px;box-sizing:border-box;margin:0;padding:12px 10px;font-size:.875rem;font-weight:650;line-height:1.5;letter-spacing:0;text-transform:none;cursor:pointer;color:var(--ink)}.owner-nav-group[open]>.workspace-nav-links{padding-bottom:8px}.workspace-nav:has(.owner-nav-group) .tabs{gap:4px}.owner-nav-group>summary:focus-visible,.daily-calendar>summary:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
 
 .exercise-gallery{align-items:start}.exercise-library-card>.row{display:flex;align-items:start;gap:12px;flex-wrap:wrap}.exercise-library-card>.row h3{margin:0;flex:1 1 140px}.exercise-library-card>.row .pill{margin:0}.exercise-library-preview>summary{min-height:44px;padding-block:10px;cursor:pointer;line-height:1.5}.exercise-library-preview>.exercise-motion{margin-top:10px}.exercise-library-preview>summary:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+
+/* Everyday client tasks stay visible; occasional settings open in place. */
+.client-disclosure>summary{font-weight:700;line-height:1.5}
+.client-disclosure>summary small{display:block;font-size:.8125rem;font-weight:400;color:var(--muted);margin:4px 0 0 18px;line-height:1.5}
+.profile-section.client-disclosure{padding:0;margin:0;border:0;border-top:1px solid var(--line)}
+.profile-section.client-disclosure>summary{padding:18px 0}
+.profile-section.client-disclosure[open]{padding-bottom:8px}
+[data-form="profile"]>button[type="submit"],[data-form="client-profile"]>button[type="submit"]{margin-top:18px}
+.food-diary-summary.client-disclosure{padding:0 18px;border:1px solid var(--line);border-radius:12px;background:var(--white)}
+.food-diary-summary.client-disclosure[open]{padding-bottom:16px}
+.diary-nutrition-details{margin-bottom:0}
+.recent-meals.client-disclosure>summary,.security-setting.client-disclosure>summary{padding:0;min-height:48px;align-content:center}
+.recent-meals.client-disclosure[open]>summary,.security-setting.client-disclosure[open]>summary{margin-bottom:18px}
+.security-setting.client-disclosure{margin-bottom:16px}
+.account-data{margin:18px 0 0}
+.account-data>.actions{margin-top:8px}
