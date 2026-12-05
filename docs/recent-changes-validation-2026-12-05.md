@@ -19,11 +19,20 @@ The practice account continues to use ordinary client authentication and the exi
 - All eight existing usability scripts passed, including the expanded save and coaching-draft scenarios.
 - Client, pause and practice browser suites passed at 320, 390 and 1280 CSS pixels. Coverage includes long titles, keyboard dates, same-record write races, pre-existing drafts, navigation during sends, partial failures, password-response loss, clipboard denial, dialog closure, same-tab reopening and stale availability saves. Representative screenshots were inspected.
 - Independent review passed 58 security, session, Google, pause-boundary and encrypted-backup checks without an additional access-control or persistence blocker.
-- Upgrade from the deployed 0.42.0 module passed 419 Cloudflare checks. The final fresh build also runs the full Cloudflare suite and deployment dry run before publication.
+- Upgrade from the deployed 0.42.0 module passed 419 Cloudflare checks. The final fresh build passed 415 Cloudflare checks and the deployment dry run.
 - Syntax and Worker TypeScript checks passed. Schema remains 25; there is no new database migration.
 
 All test writes used disposable fictional local/workerd accounts. The production pause was not activated and live client records were not used for testing. These are automated browser checks at representative sizes, not physical-device certification.
 
 ## Deployment
 
-Publication and live verification pending.
+Version 0.42.1 was deployed to https://formfire.uk/ on 5 December 2026 at 02:54 UTC and receives 100% of production traffic.
+
+- Source commit: `731442fb3ff49de2f42168db7d0116c5b14408f0`.
+- Cloudflare Worker version: `55cc4569-6f7b-4b29-a75b-1e1bb44024b7`.
+- Deployment: `655fac32-e736-4fcb-b1ad-8cda3d8d965d`.
+- Production module: 2,790,744 bytes; SHA-256 `32c8fc0e00270717c12ef160ae70ff59ddf87c428c6eaba2d5decdd3178558f6`. The module fetched back from Cloudflare matches the locally verified release.
+- Existing bindings, secret references and Durable Object namespaces were retained. No paid resource was added.
+- Live browser verification at https://formfire.uk/#/app displayed Version 0.42.1. The Check connection action returned: “Connected. Version 0.42.1. Your page and edits have stayed in place.”
+
+The live website remains Open. Authenticated client, admin, practice-account and pause transitions were tested using disposable fixtures rather than production accounts.
