@@ -30,6 +30,9 @@ function publicRouteVisible(path){
  }
 }
 function updatePublicNavigation(){
+ // A server-rendered pause carries the normal shell in inert templates. Restore
+ // it once account access or reopening permits the ordinary navigation again.
+ if(!publicSitePaused())for(const template of document.querySelectorAll('template[data-paused-shell]')){template.previousElementSibling?.replaceWith(template.content.cloneNode(true));template.remove();}
  document.documentElement.dataset.sitePaused=String(publicSitePaused());
  const names={'/work':'nav_work','/about':'nav_about','/creations':'nav_gallery','/chef':'nav_dining','/faq':'nav_faq','/contact':'nav_contact'};
  for(const anchor of document.querySelectorAll('#main-menu a')){const path=anchor.hash.slice(1);anchor.hidden=!publicRouteVisible(path);if(websiteCopy[names[path]])anchor.textContent=websiteCopy[names[path]];}
@@ -132,8 +135,8 @@ document.addEventListener('change',event=>{
 // The pause lives separately from Portfolio/Business, so reopening restores those choices.
 function publicSitePaused(){return !session.user&&session.availability&&session.availability.mode!=='open';}
 function pauseMarkup(value,preview=false){
- const mode=value.mode==='maintenance'?'maintenance':'break',message=value.message||(mode==='maintenance'?'Sorry, the public website is taking a short pause for a little care and attention. Thank you for your patience.':'Sorry to miss you. Alex is taking a break from the public website. Thank you for stopping by.');
- const validDate=/^\d{4}-\d{2}-\d{2}$/.test(value.return_on||'')&&Number.isFinite(Date.parse(value.return_on));
+ const mode=value.mode==='maintenance'?'maintenance':'break',message=String(value.message||'').trim()||(mode==='maintenance'?'Sorry, the public website is taking a short pause for a little care and attention. Thank you for your patience.':'Sorry to miss you. Alex is taking a break from the public website. Thank you for stopping by.');
+ const validDate=/^\d{4}-\d{2}-\d{2}$/.test(value.return_on||'')&&Number.isFinite(Date.parse(value.return_on))&&new Date(value.return_on).toISOString().slice(0,10)===value.return_on;
  const date=validDate?new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(value.return_on+'T12:00:00Z')):'';
  return `<section class="site-pause wrap" aria-labelledby="${preview?'pause-preview-heading':'pause-heading'}"><div class="pause-copy"><span class="eyebrow">FORM &amp; FIRE by Alex</span><h1 id="${preview?'pause-preview-heading':'pause-heading'}">${mode==='maintenance'?'A little time to freshen things up.':'Taking a little breathing space.'}</h1><p class="pause-message">${esc(message)}</p>${date?`<p class="pause-date">Planned return: ${esc(date)}</p>`:''}<div class="pause-client"><h2>Already part of the crew?</h2><p>Your plans, records and client space are still here.</p><a class="button lime" href="/#/login">Existing client sign in <svg class="ui-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 19 19 5M5 5h14v14"/></svg></a></div></div><figure class="pause-art"><img src="/art-rest.svg" width="800" height="600" alt="An illustrated cup, comfortable chair and a quiet moment to recharge"><figcaption>A little form. A little fire. A little time to recharge.</figcaption></figure></section>`;
 }

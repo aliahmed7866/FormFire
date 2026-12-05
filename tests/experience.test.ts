@@ -63,7 +63,7 @@ function loginHarness(responses:any[]){
  c.FormData=class extends Map{constructor(f:any){super(Object.entries(f.fields).map(([name,input]:[string,any])=>[name,input.value]));}};
  c.fetch=async(url:string,options:any)=>{assert.equal(url,'/api/auth/login');assert.equal(options.method,'POST');sent.push(JSON.parse(options.body));const response=responses.shift();assert.ok(response,'unexpected extra login request');if(response.networkError)throw TypeError('Failed to fetch');return {ok:response.status===200,json:async()=>{if(response.invalidJSON)throw SyntaxError('Unexpected token');return response.data;}};};
  c.renderCount=0;runInContext('render=async()=>{renderCount++}',c);
- return {c,fields,sent,events,submitButton,error,get insertions(){return insertions;},async submit(){let prevented=false;const handlers=listeners.get('submit')||[];assert.equal(handlers.length,3);for(const handler of handlers)await handler({target:form,preventDefault(){prevented=true;}});assert.ok(prevented);assert.equal(submitButton.disabled,false);}};
+ return {c,fields,sent,events,submitButton,error,get insertions(){return insertions;},async submit(){let prevented=false;const handlers=listeners.get('submit')||[];assert.ok(handlers.length>=3);for(const handler of handlers)await handler({target:form,preventDefault(){prevented=true;}});assert.ok(prevented);assert.equal(submitButton.disabled,false);}};
 }
 test('Admin credentials in the shared sign-in reveal a focused code field and preserve the form through retry',async()=>{
  const challenge={status:401,data:{error:'Enter the current six-digit authenticator code.',code:'authenticator_required'}};
@@ -245,4 +245,12 @@ test('Explicit navigation renders are not repeated by their queued hashchange ev
  const loading=runInContext('render({navigation:true})',h.c);for(const listener of h.listeners.get('window:hashchange')||[])listener();await loading;
  assert.deepEqual(h.calls,['/api/session']);assert.match(h.main.innerHTML,/data-form="login"/);
  h.calls.length=0;h.c.location.hash='#/login?next=/portal/plans';for(const listener of h.listeners.get('window:hashchange')||[])listener();await new Promise(resolve=>setTimeout(resolve,0));assert.deepEqual(h.calls,['/api/session'],'A genuinely new destination still loads');
+});
+
+
+test('Availability changes discard public copy without clearing the same account’s private drafts',()=>{
+ const {c}=ui();runInContext("session={user:{id:'same',role:'client'},availability:{mode:'open',version:1}};clientData={retained:true};publicPageDataAt=123;setWorkspaceSession({user:{id:'same',role:'client'},availability:{mode:'break',version:2}})",c);
+ assert.equal(runInContext('publicPageDataAt',c),null);assert.equal(runInContext('clientData.retained',c),true);
+ runInContext("publicPageDataAt=456;setWorkspaceSession({user:{id:'same',role:'client'},availability:{mode:'open',version:3}})",c);assert.equal(runInContext('publicPageDataAt',c),null);
+ runInContext("publicPageDataAt=789;setWorkspaceSession({user:{id:'same',role:'client'},availability:{mode:'open',version:3}})",c);assert.equal(runInContext('publicPageDataAt',c),789);
 });

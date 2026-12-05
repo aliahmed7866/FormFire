@@ -8,7 +8,7 @@ function calendarDate(timezone,now=new Date()) {
 function dateShift(date,days) {const d=new Date(date+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10);}
 function validCalendarDate(value) {return /^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(Date.parse(value))&&new Date(value).toISOString().slice(0,10)===value;}
 function dailyOptions() {
-  const timezone=query().get('zone')||session.user?.profile?.timezone||Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';
+  const timezone=query().get('zone')||session.user?.profile?.timezone||'Europe/London';
   try {new Intl.DateTimeFormat('en-GB',{timeZone:timezone});}catch{throw Error('Choose a valid time zone, such as Europe/London.');}
   const today=calendarDate(timezone),date=query().get('date')||today;
   if(!validCalendarDate(date))throw Error('Choose a valid calendar date.');
@@ -48,7 +48,7 @@ function dailyItemCard(item,entries,options) {
   const data=`data-assignment="${esc(item.assignment.id)}" data-kind="${item.kind}" data-index="${item.index}" data-date="${options.date}" data-timezone="${esc(options.timezone)}" data-completed="${!done}" data-note="${esc(done?.notes||'')}" data-effort="${done?.effort||''}"`;
   return `<article class="card daily-item ${done?'logged':''}" data-daily-item="${esc(item.assignment.id)}-${item.kind}-${item.index}"><div class="row"><div><span class="eyebrow">${isWorkout?'Move a little':'Good food'} · ${esc(item.item.day)}</span><h3>${esc(item.title)}</h3></div>${done?'<span class="pill strong">✓ Logged</span>':''}</div><p class="micro">${esc(item.assignment.title)} · version ${item.assignment.version}</p>${starterBadge(item.assignment.snapshot.is_demo)}${isWorkout?`<p>${item.item.exercises.length} exercises · ${item.item.exercises.reduce((n,e)=>n+e.sets,0)} total sets</p><details><summary>Exercises & demonstrations</summary>${item.item.exercises.map(e=>`<div class="daily-exercise"><h4>${esc(e.exercise.title)}</h4><p>${e.sets} sets · ${esc(e.reps)} reps / duration · ${e.rest_seconds}s rest</p><p class="pre">${esc(e.exercise.instructions)}</p>${e.notes?`<p class="pre">${esc(e.notes)}</p>`:''}${exerciseMedia(e.exercise)}</div>`).join('')}</details>`:`<p><strong>For you:</strong> ${Number.isFinite(item.item.quantity)?esc(item.item.quantity)+' recipe serving(s). ':''}${esc(item.item.servings)}</p>${item.item.notes?`<p class="pre">${esc(item.item.notes)}</p>`:''}<details><summary>Ingredients & preparation</summary>${recipeView(item.item.recipe)}</details>`}
   <div class="actions daily-actions">${editable?`<button type="button" class="${done?'secondary':''}" data-daily-action="toggle" ${data} aria-label="${done?'Undo log for':'Log'} ${esc(item.title)}">${done?'Undo log':isWorkout?'Workout done ✓':'Meal prepared ✓'}</button>`:'<span class="micro">Preview only — log on or after publication, up to 90 days back and through today.</span>'}${link(dailyPlanRoute(item),'Full plan ↗','secondary small')}</div>
-  ${done?.notes?`<p class="pre daily-note">${esc(done.notes)}</p>`:''}${done?.effort?`<p class="micro">Effort you reported: ${done.effort}/5</p>`:''}${editable?`<details class="daily-note-editor"><summary>${done?'Edit your note':'Add a note for Alex (optional)'}</summary>${form('activity-note',activityFields(item,options)+area('notes','How did it go?',done?.notes||'',false)+(isWorkout?select('effort','How challenging was it? (optional)',[['','Leave blank'],['1','1 · Very light'],['2','2 · Light'],['3','3 · Moderate'],['4','4 · Challenging'],['5','5 · Very challenging']],String(done?.effort||'')):'')+'<p class="micro">Saving a note also logs this item. Alex can see your note.</p>','Save log & note')}</details>`:''}</article>`;
+  ${done?.notes?`<p class="pre daily-note">${esc(done.notes)}</p>`:''}${done?.effort?`<p class="micro">Effort you reported: ${done.effort}/5</p>`:''}${editable?`<details class="daily-note-editor"><summary>${done?'Edit your note':'Add a note for Alex (optional)'}</summary>${form('activity-note',activityFields(item,options)+area('notes','How did it go?',done?.notes||'',false).replace('<textarea name="notes"','<textarea maxlength="2000" name="notes"')+(isWorkout?select('effort','How challenging was it? (optional)',[['','Leave blank'],['1','1 · Very light'],['2','2 · Light'],['3','3 · Moderate'],['4','4 · Challenging'],['5','5 · Very challenging']],String(done?.effort||'')):'')+'<p class="micro">Saving a note also logs this item. Alex can see your note.</p>','Save log & note')}</details>`:''}</article>`;
 }
 function activityHistory(d,entries) {
   if(!entries.length)return empty('A little space for your week.','Logs will appear here when you choose to add them.');
@@ -93,11 +93,31 @@ async function submitDailyForm(kind,b,f) {
     navigate('/admin/progress?from='+b.from+'&to='+b.to);return;
   }
   if(kind==='activity-note') {
-    const owner=session.user?.id,hash=location.hash;
-    await saveFormTask(f,{write:()=>api('/assignments/'+b.assignment_id+'/activity','PUT',{item_kind:b.item_kind,item_index:Number(b.item_index),activity_date:b.activity_date,timezone:b.timezone,completed:true,notes:b.notes,effort:b.effort?Number(b.effort):null}),destination:hash.slice(1),success:'Your log and note are saved.',confirmation:'Your log and note are saved. Your other unsaved notes are still here.',linkLabel:'Open my saved day',unconfirmed:'The note save wasn’t confirmed. Reopen your day to check before trying again.',canRefresh:()=>!dailyHasDrafts(f)});
+    const owner=session.user?.id,hash=location.hash,lock=lockDailyItem(f,b);if(!lock)return;let confirmed=false;
+    try { await saveFormTask(f,{write:async()=>{const saved=await api('/assignments/'+b.assignment_id+'/activity','PUT',{item_kind:b.item_kind,item_index:Number(b.item_index),activity_date:b.activity_date,timezone:b.timezone,completed:true,notes:b.notes,effort:b.effort?Number(b.effort):null});confirmed=true;return saved;},destination:hash.slice(1),success:'Your log and note are saved.',confirmation:'Your log and note are saved. Your other unsaved notes are still here.',linkLabel:'Open my saved day',unconfirmed:'The note save wasn’t confirmed. Reopen your day to check before trying again.',canRefresh:()=>!dailyHasDrafts(f)});
     if(owner===session.user?.id&&hash===location.hash&&!f.isConnected)focusDailyLog(b.assignment_id,b.item_kind,Number(b.item_index));
+    } finally {unlockDailyItem(lock);if(confirmed&&lock.card?.isConnected){const toggle=lock.card.querySelector('[data-daily-action]');if(toggle){toggle.disabled=true;toggle.textContent='Saved ✓';toggle.setAttribute('aria-label','Activity saved. Open the saved day to review or undo.');}}}
   }
 }
+// Completion and notes write the same record. Keep one write in flight per
+// account/item/day, including after a re-render, so an older toggle cannot erase a note.
+const pendingDailyItems=new Map();
+function dailyItemKey(value){return [session.user?.id,value.assignment_id,value.item_kind,Number(value.item_index),value.activity_date].join(':');}
+function lockDailyItem(source,value){
+ const key=dailyItemKey(value);if(pendingDailyItems.has(key)){toast('This item is still saving. Wait for the result before changing it again.');return null;}
+ const card=source.closest('[data-daily-item]'),lock={key,card,controls:[]};pendingDailyItems.set(key,lock);
+ for(const control of card?.querySelectorAll('[data-daily-action],button[type="submit"]')||[]){
+  if(control===source||source.contains(control))continue;
+  lock.controls.push([control,control.disabled]);control.disabled=true;
+ }
+ return lock;
+}
+function unlockDailyItem(lock){for(const [control,disabled]of lock.controls)control.disabled=disabled;if(pendingDailyItems.get(lock.key)===lock)pendingDailyItems.delete(lock.key);}
+document.addEventListener('submit',event=>{
+ const f=event.target;if(f.dataset.form!=='activity-note')return;
+ const value=Object.fromEntries(new FormData(f));
+ if(pendingDailyItems.has(dailyItemKey(value))){event.preventDefault();event.stopImmediatePropagation();toast('This item is still saving. Your words are still here.');}
+},true);
 function activityFromButton(button) {
   const d=button.dataset;
   return {assignmentId:d.assignment,payload:{item_kind:d.kind,item_index:Number(d.index),activity_date:d.date,timezone:d.timezone,completed:d.completed==='true',notes:d.note||'',effort:d.effort?Number(d.effort):null}};
@@ -118,9 +138,10 @@ function dailyHasDrafts(except=null) {
 }
 document.addEventListener('click',async e=>{
  const button=e.target.closest('[data-daily-action]');if(!button||button.disabled)return;
- const {assignmentId,payload}=activityFromButton(button),owner=session.user?.id,hash=location.hash;
- await removeRecordTask(button,{write:()=>api('/assignments/'+assignmentId+'/activity','PUT',payload),success:payload.completed?'Your activity is saved.':'Log removed. You can add it again whenever you like.',unconfirmed:'This change wasn’t confirmed. Check your saved day before trying again.',doneLabel:payload.completed?'Saved ✓':'Log removed',canRefresh:()=>!dailyHasDrafts()});
+ const {assignmentId,payload}=activityFromButton(button),owner=session.user?.id,hash=location.hash,lock=lockDailyItem(button,{...payload,assignment_id:assignmentId});if(!lock)return;
+ try { await removeRecordTask(button,{write:()=>api('/assignments/'+assignmentId+'/activity','PUT',payload),success:payload.completed?'Your activity is saved.':'Log removed. You can add it again whenever you like.',unconfirmed:'This change wasn’t confirmed. Check your saved day before trying again.',doneLabel:payload.completed?'Saved ✓':'Log removed',canRefresh:()=>!dailyHasDrafts()});
  if(owner===session.user?.id&&hash===location.hash&&!button.isConnected)focusDailyLog(assignmentId,payload.item_kind,payload.item_index);
+ } finally {unlockDailyItem(lock);}
 });
 
-function checkinMonday(timezone,now=new Date()){const parts=new Intl.DateTimeFormat('en-CA',{timeZone:timezone||Intl.DateTimeFormat().resolvedOptions().timeZone,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now),get=k=>parts.find(p=>p.type===k).value;const day=new Date(`${get('year')}-${get('month')}-${get('day')}T12:00:00Z`);day.setUTCDate(day.getUTCDate()-((day.getUTCDay()+6)%7));return day.toISOString().slice(0,10);}
+function checkinMonday(timezone,now=new Date()){const parts=new Intl.DateTimeFormat('en-CA',{timeZone:timezone||'Europe/London',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now),get=k=>parts.find(p=>p.type===k).value;const day=new Date(`${get('year')}-${get('month')}-${get('day')}T12:00:00Z`);day.setUTCDate(day.getUTCDate()-((day.getUTCDay()+6)%7));return day.toISOString().slice(0,10);}

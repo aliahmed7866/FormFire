@@ -5,7 +5,7 @@ let formEditVersion=0;
 for(const event of ['input','change'])document.addEventListener(event,()=>{formEditVersion++;});
 document.addEventListener('submit',e=>{if(pendingFormTasks.has(e.target)){e.preventDefault();e.stopImmediatePropagation();}},true);
 function formTaskView(state){return state.form.isConnected&&state.render===renderVersion&&state.hash===location.hash&&state.owner===session.user?.id;}
-async function saveFormTask(f,{write,destination,success,confirmation,linkLabel,unconfirmed,canRefresh=()=>true}){
+async function saveFormTask(f,{write,destination,success,confirmation,linkLabel,unconfirmed,canRefresh=()=>!recordPageHasDrafts(f)}){
  if(pendingFormTasks.has(f))return;
  if(typeof destination!=='function'&&typeof workspacePath==='function')destination=workspacePath(destination);
  formEditVersion++;
@@ -41,9 +41,9 @@ async function saveFormTask(f,{write,destination,success,confirmation,linkLabel,
 }
 
 // Removing a record should never remove an unrelated draft along with it.
-function recordPageHasDrafts(){
+function recordPageHasDrafts(exceptForm){
  return [...document.querySelectorAll('form[data-form] input, form[data-form] textarea, form[data-form] select')].some(control=>{
-  if(control.type==='hidden'||control.disabled)return false;
+  if(control.form===exceptForm||control.type==='hidden'||control.disabled)return false;
   if(['checkbox','radio'].includes(control.type))return control.checked!==control.defaultChecked;
   if(control.tagName==='SELECT'){
    const defaults=[...control.options].filter(option=>option.defaultSelected).map(option=>option.value);

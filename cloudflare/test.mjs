@@ -303,7 +303,7 @@ try{
  status(await call('/api/admin/site-pause','PUT',{...availability,mode:'break',message:'A little space to recharge.',return_on:'2027-01-15'},migratedClient),403);
  const pause=status(await call('/api/admin/site-pause','PUT',{...availability,mode:'break',message:'A little space to recharge.',return_on:'2027-01-15'},migratedAdmin),200);
  for(const path of ['/','/about','/index.html','/setup','/cloud-setup.html','/portal/food','/unknown-page']){
-  const response=await mf.dispatchFetch(origin+path);assert.equal(response.status,503,path);const html=await response.text();assert.match(html,/Taking a little breathing space/);assert.ok(!html.includes('data-public-render'));assert.equal(response.headers.get('cache-control'),'no-store');checks++;
+  const response=await mf.dispatchFetch(origin+path);assert.equal(response.status,503,path);const html=await response.text();assert.match(html,/Taking a little breathing space/);assert.match(html,/<template data-paused-shell>/);assert.ok(!html.includes('data-public-render'));assert.equal(response.headers.get('cache-control'),'no-store');checks++;
  }
  for(const path of ['/api/website','/api/services','/api/portfolio','/api/portfolio/media/'+media.id,'/api/contact'])status(await call(path),503);
  status(await call('/api/guest-dining','POST',{}),503);

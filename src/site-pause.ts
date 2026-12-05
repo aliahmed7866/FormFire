@@ -28,9 +28,10 @@ export function pausedDocument(template:string,pause:SitePause) {
  return template.replace('<html lang="en-GB">','<html lang="en-GB" data-site-paused="true">')
  .replace(/<title>.*?<\/title>/,'<title>Taking a little pause · FORM &amp; FIRE</title>')
  .replace(/<meta name="description" content="[^"]*">/,'<meta name="description" content="The public website is taking a pause. Existing clients can still sign in to their space."><meta name="robots" content="noindex,nofollow">')
- .replace(/<nav id="main-menu"[^>]*>[\s\S]*?<\/nav>/,'<nav id="main-menu" class="main-menu" aria-label="Main navigation"></nav>')
+ // Keep the ordinary shell inert, ready for an existing client sign-in or reopening.
+ .replace(/<nav id="main-menu"[^>]*>[\s\S]*?<\/nav>/,original=>'<nav id="main-menu" class="main-menu" aria-label="Main navigation"></nav><template data-paused-shell>'+original+'</template>')
  .replace(/<main id="main"[^>]*>[\s\S]*?<\/main>/,()=>`<main id="main" tabindex="-1">${pausedBody(pause)}</main>`)
- .replace(/<footer class="site-footer">[\s\S]*?<\/footer>/,'<footer class="site-footer"><p>FORM &amp; FIRE by Alex</p><div><a href="/privacy">Privacy</a> <a href="/delete-account">Account deletion</a></div></footer>');
+ .replace(/<footer class="site-footer">[\s\S]*?<\/footer>/,original=>'<footer class="site-footer"><p>FORM &amp; FIRE by Alex</p><div><a href="/privacy">Privacy</a> <a href="/delete-account">Account deletion</a></div></footer><template data-paused-shell>'+original+'</template>');
 }
 // A closed public site still needs the normal account/recovery and rights routes.
 export const pausePublicApis=new Set(['/api/session','/api/policies','/api/app-info','/api/auth/login','/api/auth/logout','/api/auth/register','/api/auth/recover','/api/auth/recovery-code','/api/auth/reset','/api/auth/verify','/api/auth/resend','/api/auth/google/status','/api/auth/google/start','/api/auth/google/callback']);

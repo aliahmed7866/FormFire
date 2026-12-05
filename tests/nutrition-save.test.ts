@@ -7,7 +7,7 @@ function harness(){
  const controls=[{type:'number',tagName:'INPUT',readOnly:false,value:'2'},{type:'select-one',tagName:'SELECT',disabled:false,value:'lunch'},{type:'submit',tagName:'BUTTON',disabled:true},{type:'hidden',tagName:'INPUT',value:'retry-key'}];
  const attrs=new Map<string,string>([['data-form','nutrition-log']]);
  const form={elements:controls,isConnected:true,innerHTML:'original fields',setAttribute:(k:string,v:string)=>attrs.set(k,v),removeAttribute:(k:string)=>attrs.delete(k)};
- const c=createContext({document:{addEventListener(event:string,fn:any){listeners.set(event,[...(listeners.get(event)||[]),fn]);}},session:{user:{id:'client-1'}},location:{hash:'#/portal/recipe?id=fictional'},renderVersion:1,form,
+ const c=createContext({document:{querySelectorAll:()=>[],addEventListener(event:string,fn:any){listeners.set(event,[...(listeners.get(event)||[]),fn]);}},session:{user:{id:'client-1'}},location:{hash:'#/portal/recipe?id=fictional'},renderVersion:1,form,
   api:(...args:any[])=>{calls.push(args);return new Promise((yes,no)=>{release=yes;reject=no;});},toast:(m:string)=>messages.push(m),navigate:(p:string)=>navigations.push(p),render:async()=>{renders++;},esc:(s:string)=>s,link:(p:string,t:string)=>`<a href="#${p}">${t}</a>`});
  for(const file of ['save-workflow.js','nutrition.js'])runInContext(readFileSync(new URL('../public/'+file,import.meta.url),'utf8'),c);
  const start=(kind='nutrition-log')=>runInContext(`saveNutritionEntry(${JSON.stringify(kind)},{id:'entry-1',version:'2',quantity:'2',day:'2026-10-10',idempotency_key:'retry-key'},form)`,c);

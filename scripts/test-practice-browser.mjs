@@ -24,7 +24,17 @@ try {
  await page.locator('[data-practice-panel]>summary').click();await page.getByRole('button',{name:'Prepare practice client',exact:true}).click();await page.locator('[data-practice-issue]').click();await page.locator('[data-practice-details]:visible').waitFor();
  const email=await page.locator('[data-practice-details] input').nth(1).inputValue(),password=await page.locator('[data-practice-password]').inputValue();
  assert.equal(await page.locator('[data-practice-password]').getAttribute('type'),'password');await page.getByRole('button',{name:'Show password',exact:true}).click();assert.equal(await page.locator('[data-practice-password]').getAttribute('type'),'text');
- for(const width of [320,390,1280]){await page.setViewportSize({width,height:844});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,'Credentials fit '+width);}
+ assert.equal(await page.getByRole('button',{name:'Close sign-in details ×',exact:true}).count(),1);assert.equal(await page.locator('[data-practice-action]').isVisible(),false,'Pre-creation instructions disappear after the account is ready');
+ await page.evaluate(()=>{window.practiceCopied=[];Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async value=>window.practiceCopied.push(value)}});});
+ await page.getByRole('button',{name:'Copy email',exact:true}).click();await page.waitForFunction(()=>document.querySelector('[data-practice-copy-status]')?.textContent.startsWith('Email copied.'));
+ await page.getByRole('button',{name:'Copy password',exact:true}).click();await page.waitForFunction(()=>document.querySelector('[data-practice-copy-status]')?.textContent.startsWith('Password copied.'));
+ assert.deepEqual(await page.evaluate(()=>window.practiceCopied),[email,password]);
+ await page.evaluate(()=>{navigator.clipboard.writeText=async()=>{throw new Error('Clipboard permission denied')};});
+ await page.getByRole('button',{name:'Copy password',exact:true}).click();await page.waitForFunction(()=>document.querySelector('[data-practice-copy-status]')?.textContent.includes('Automatic copying is unavailable'));
+ assert.equal(await page.locator('[data-practice-password]').evaluate(input=>input===document.activeElement&&input.selectionStart===0&&input.selectionEnd===input.value.length),true,'Denied clipboard selects the password for manual copying');
+ await page.getByRole('button',{name:'Hide password',exact:true}).click();
+
+ for(const width of [320,390,1280]){await page.setViewportSize({width,height:844});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,'Credentials fit '+width);assert.equal(await page.locator('dialog.practice-credentials').evaluate(dialog=>dialog.scrollWidth<=dialog.clientWidth+1),true,'Dialog fits '+width);assert.equal(await page.locator('[data-close-studio]').evaluate(button=>{const b=button.getBoundingClientRect(),d=button.closest('dialog').getBoundingClientRect();return b.top>=d.top&&b.bottom<=d.bottom;}),true,'Close stays reachable while reading credentials '+width);if(screenshots)await page.screenshot({path:join(screenshots,'practice-credentials-'+width+'.png'),fullPage:false});}
  // Credentials are never persisted to browser storage.
  assert.equal(await page.evaluate(secret=>JSON.stringify({...localStorage,...sessionStorage}).includes(secret),password),false);
  await client.goto(origin+'/#/login');await client.waitForSelector('[data-form=login]');await client.locator('[name=email]').fill(email);await client.locator('[name=password]').fill(password);await client.locator('[data-form=login] button[type=submit]').click();await client.waitForSelector('.practice-client-notice');
@@ -48,6 +58,24 @@ try {
  const nextPassword=await page.locator('[data-practice-password]').inputValue();assert.notEqual(nextPassword,password);
  assert.equal(await client.evaluate(async()=>(await api('/session')).user),null,'New practice password revokes old practice session');assert.equal(await page.evaluate(async()=>(await api('/session')).user.role),'admin','Admin stays signed in');
  await page.keyboard.press('Escape');
- assert.equal(app.db.prepare('SELECT COUNT(*) n FROM assignments WHERE user_id=?').get(data.user.id).n,2,'Rotation preserves plans');assert.deepEqual(errors,[]);
- console.log('PRACTICE CREATION, PRIVATE CREDENTIALS, REAL CLIENT SIGN-IN, MOBILE PAGES, SAVED ACTIVITY AND ISOLATED SESSION ROTATION PASSED');
+ assert.equal(app.db.prepare('SELECT COUNT(*) n FROM assignments WHERE user_id=?').get(data.user.id).n,2,'Rotation preserves plans');
+ // A confirmed server rotation with a lost response must offer a fresh explicit action.
+ await page.getByRole('button',{name:'Get sign-in details',exact:true}).click();
+ const issuedBefore=app.db.prepare("SELECT COUNT(*) n FROM audit WHERE action='practice-client.credentials-issued' AND entity_id=?").get(data.user.id).n;
+ const lostResponse=async route=>{if(route.request().method()!=='POST')return route.continue();await route.fetch();await route.abort('failed');};
+ await page.route('**/api/admin/practice-client',lostResponse);await page.locator('[data-practice-issue]').click();await page.locator('[data-practice-reload]').waitFor();
+ assert.equal(app.db.prepare("SELECT COUNT(*) n FROM audit WHERE action='practice-client.credentials-issued' AND entity_id=?").get(data.user.id).n,issuedBefore+1);
+ assert.equal(await page.locator('[data-practice-issue]').isDisabled(),true,'An uncertain rotation cannot silently repeat');assert.equal(await page.locator('[data-practice-password]').count(),0);
+ await page.unroute('**/api/admin/practice-client',lostResponse);await page.locator('[data-practice-reload]').click();await page.locator('dialog.practice-credentials').waitFor({state:'detached'});
+ await page.getByRole('button',{name:'Get sign-in details',exact:true}).click();await page.locator('[data-practice-issue]').click();await page.locator('[data-practice-password]').waitFor();
+ const recoveredPassword=await page.locator('[data-practice-password]').inputValue();await page.keyboard.press('Escape');
+ await go(client,'/login');await client.locator('[data-form=login] [name=email]').fill(email);await client.locator('[data-form=login] [name=password]').fill(recoveredPassword);await client.locator('[data-form=login] button[type=submit]').click();await client.locator('.practice-client-notice').waitFor();
+ assert.equal(app.db.prepare('SELECT COUNT(*) n FROM users WHERE email=?').get(email).n,1);assert.equal(app.db.prepare('SELECT COUNT(*) n FROM assignments WHERE user_id=?').get(data.user.id).n,2);
+ // Closing while a credential request is in flight must not reveal late details.
+ await page.getByRole('button',{name:'Get sign-in details',exact:true}).click();let releaseResponse;const heldResponse=new Promise(resolve=>releaseResponse=resolve);let confirmWrite;const writeArrived=new Promise(resolve=>confirmWrite=resolve);let delivered;const delivery=new Promise(resolve=>delivered=resolve);
+ const hold=async route=>{if(route.request().method()!=='POST')return route.continue();const response=await route.fetch();confirmWrite();await heldResponse;await route.fulfill({response});delivered();};await page.route('**/api/admin/practice-client',hold);
+ await page.locator('[data-practice-issue]').click();await writeArrived;await page.keyboard.press('Escape');await page.locator('dialog.practice-credentials').waitFor({state:'detached'});releaseResponse();await delivery;await page.unroute('**/api/admin/practice-client',hold);
+ await page.getByRole('button',{name:'Get sign-in details',exact:true}).waitFor();assert.equal(await page.locator('[data-practice-password]').count(),0,'Late credentials stay hidden after closing');
+ assert.deepEqual(errors,[]);
+ console.log('PRACTICE CREATION, PRIVATE CREDENTIALS, REAL CLIENT SIGN-IN, MOBILE PAGES, SAVED ACTIVITY, COPY FALLBACK, LOST RESPONSE RECOVERY AND LATE-CLOSE PRIVACY PASSED');
 } finally {await browser?.close();await new Promise(r=>app.server.close(r));app.db.close();rmSync(dir,{recursive:true,force:true});}

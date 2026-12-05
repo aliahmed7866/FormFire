@@ -66,8 +66,9 @@ test('A public pause preserves existing account access and closes every public c
 });
 
 test('Pause UI leaves only existing account journeys and escapes the preview',()=>{
- const c=createContext({document:{addEventListener(){}},window:{addEventListener(){}},Intl,session:{availability:{mode:'break'},user:null}});runInContext(readFileSync(new URL('../public/site-mode.js',import.meta.url),'utf8'),c);
+ const c=createContext({esc:(value:any)=>String(value).replace(/</g,'&lt;'),document:{addEventListener(){}},window:{addEventListener(){}},Intl,session:{availability:{mode:'break'},user:null}});runInContext(readFileSync(new URL('../public/site-mode.js',import.meta.url),'utf8'),c);
  for(const path of ['/about','/work','/chef','/creations','/contact','/register','/google-setup','/test-admin'])assert.equal(runInContext(`publicRouteVisible(${JSON.stringify(path)})`,c),false,path);
  for(const path of ['/login','/recover','/reset','/privacy','/terms','/portal','/portal/profile','/plan/x','/request/x'])assert.equal(runInContext(`publicRouteVisible(${JSON.stringify(path)})`,c),true,path);
- const html=pausedDocument(readFileSync(new URL('../public/index.html',import.meta.url),'utf8'),{mode:'break',message:'<img src=x onerror=bad()>',return_on:'',version:1});assert.ok(!html.includes('<img src=x'));assert.ok(html.includes('&lt;img src=x'));assert.doesNotMatch(html,/<nav id="main-menu"[^>]*>\s*<a/);
+ assert.match(runInContext("pauseMarkup({mode:'break',message:'   ',return_on:'2026-02-30'},true)",c),/Sorry to miss you/);assert.doesNotMatch(runInContext("pauseMarkup({mode:'break',message:'   ',return_on:'2026-02-30'},true)",c),/Planned return/);
+ const html=pausedDocument(readFileSync(new URL('../public/index.html',import.meta.url),'utf8'),{mode:'break',message:'<img src=x onerror=bad()>',return_on:'',version:1});assert.ok(!html.includes('<img src=x'));assert.ok(html.includes('&lt;img src=x'));assert.match(html,/<nav id="main-menu"[^>]*><\/nav><template data-paused-shell>/);assert.match(html,/<template data-paused-shell><footer/);
 });

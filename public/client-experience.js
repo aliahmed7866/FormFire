@@ -18,10 +18,14 @@ function clientTrainingAction(d,day,entries) {
  const remaining=scheduled.filter(i=>!entries.some(e=>sameActivity(e,i,day)));
  if(remaining.length)return ['Move',remaining[0].title,remaining.length===1?'Your scheduled session for today. Open the guidance, then record how it went.':remaining.length+' scheduled sessions without a saved log. Choose what fits your agreed plan.','/portal/today','Open today’s training'];
  if(scheduled.length)return ['Move','Your training is logged.','Your scheduled session'+(scheduled.length===1?' is':'s are')+' saved for today. Your notes are there whenever you need them.','/portal/today','Review my saved training'];
- if(items.some(i=>scheduleMatch(i.item.day,day)==='flexible'))return ['Move','Training that fits today.','Your plan has flexible sessions. Choose the timing agreed with Alex.','/portal/today','Choose a session'];
+ const flexible=items.filter(i=>scheduleMatch(i.item.day,day)==='flexible');
+ if(flexible.length){
+  if(flexible.every(i=>entries.some(e=>sameActivity(e,i,day))))return ['Move','Your flexible training is logged.','Your chosen sessions are saved for today. Revisit your notes whenever you need them.','/portal/today','Review my saved training'];
+  return ['Move','Training that fits today.','Your plan has flexible sessions. Choose the timing agreed with Alex.','/portal/today','Choose a session'];
+ }
  for(let offset=1;offset<7;offset++){
   const nextDay=dateShift(day,offset),next=items.find(i=>scheduleMatch(i.item.day,nextDay)==='scheduled');
-  if(next)return ['Move','A little breathing room.','Next on your schedule: '+next.title+' · '+rhythmDateLabel(nextDay)+'.',dailyLink(nextDay,d.user.profile?.timezone||Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'),'Preview my next session'];
+  if(next)return ['Move','A little breathing room.','Next on your schedule: '+next.title+' · '+rhythmDateLabel(nextDay)+'.',dailyLink(nextDay,d.user.profile?.timezone||'Europe/London'),'Preview my next session'];
  }
  return ['Move','Training that fits today.','See your programme and saved workout notes.','/portal/today','Open training'];
 }

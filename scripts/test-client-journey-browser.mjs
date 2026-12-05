@@ -16,7 +16,7 @@ const client=app.db.prepare("SELECT * FROM users WHERE email='example-sam@form-f
 app.db.prepare('DELETE FROM checkins WHERE user_id=?').run(client.id);
 app.db.prepare('UPDATE users SET password=?,profile=? WHERE id=?').run(passwordHash(password),JSON.stringify({...JSON.parse(client.profile),timezone:'Europe/London'}),client.id);
 const plan=app.db.prepare("SELECT * FROM assignments WHERE user_id=? AND kind='training'").get(client.id),snapshot=JSON.parse(plan.snapshot);
-snapshot.workouts=Array.from({length:2},(_,i)=>({...snapshot.workouts[0],day:'Every day',name:'Fictional strength session '+(i+1)}));
+snapshot.workouts=Array.from({length:2},(_,i)=>({...snapshot.workouts[0],day:'Every day',name:'Fictional strength session '+(i+1)+(i?' · '+('LongSessionTitle'.repeat(6)):'')}));
 app.db.prepare('UPDATE assignments SET snapshot=? WHERE id=?').run(JSON.stringify(snapshot),plan.id);
 await new Promise(r=>app.server.listen(port,'127.0.0.1',r));let browser;
 try{
@@ -67,9 +67,28 @@ try{
  await card(0).locator('[data-daily-action]').click();await toggleSeen;await go('/portal/profile');const name=page.locator('[data-form=profile] [name=name]');await name.fill('Newer unsaved account name');releaseToggle();await page.waitForResponse(r=>r.url().includes('/activity')&&r.request().method()==='PUT');
  assert.equal(await name.inputValue(),'Newer unsaved account name');assert.match(page.url(),/portal\/profile/);await page.unroute('**/api/assignments/*/activity');
  console.log('DELAYED TOGGLE PRESERVES A NEWER ACCOUNT PAGE');
+ // Completion and notes share a record: one card cannot race its own writes.
+ await go('/portal/today');f=await note(0);await f.locator('[name=notes]').fill('A draft made while completion waits.');
+ let releaseSame,startedSame,sameWrites=0;const sameGate=new Promise(r=>releaseSame=r),sameSeen=new Promise(r=>startedSame=r);
+ await page.route('**/api/assignments/*/activity',async r=>{if(r.request().method()==='PUT'){sameWrites++;startedSame();await sameGate;}await r.continue();});
+ await card(0).locator('[data-daily-action]').click();await sameSeen;
+ assert.equal(await f.locator('button[type=submit]').isDisabled(),true,'Note submission waits for the same item’s toggle');
+ await f.evaluate(form=>form.requestSubmit());releaseSame();await card(0).getByRole('button',{name:'Load latest view'}).waitFor();
+ assert.equal(sameWrites,1,'An overlapping form submit cannot add a second write');assert.equal(await f.locator('[name=notes]').inputValue(),'A draft made while completion waits.');
+ assert.equal(await f.locator('button[type=submit]').isEnabled(),true);await page.unroute('**/api/assignments/*/activity');await save(f);await page.locator('.daily-recorded').waitFor();assert.equal(records().find(r=>r.item_index===0).notes,'A draft made while completion waits.');
+ await go('/portal/today');await page.locator('.daily-recorded>summary').click();f=await note(0);await f.locator('[name=notes]').fill('The newest note wins.');
+ const other=await note(1);await other.locator('[name=notes]').fill('Unrelated draft prevents refresh.');
+ let releaseNote,startedNote,noteWrites=0;const noteGate=new Promise(r=>releaseNote=r),noteSeen=new Promise(r=>startedNote=r);
+ await page.route('**/api/assignments/*/activity',async r=>{if(r.request().method()==='PUT'){noteWrites++;startedNote();await noteGate;}await r.continue();});
+ const sameNote=save(f);await noteSeen;assert.equal(await card(0).locator('[data-daily-action]').isDisabled(),true,'Undo waits for the same item’s note');
+ await card(0).locator('[data-daily-action]').evaluate(button=>button.click());releaseNote();await sameNote;assert.equal(noteWrites,1);
+ assert.equal(records().find(r=>r.item_index===0).notes,'The newest note wins.');assert.equal(await other.locator('[name=notes]').inputValue(),'Unrelated draft prevents refresh.');
+ assert.equal(await card(0).locator('[data-daily-action]').isDisabled(),true,'An unrefreshed toggle cannot submit its old saved note');
+ await page.unroute('**/api/assignments/*/activity');
+ console.log('SAME-ITEM NOTE/TOGGLE WRITES ARE SERIALISED, NEWER NOTES AND OTHER DRAFTS SURVIVE');
  // An optional planner outage keeps genuine training and coaching choices usable.
  await page.route('**/api/planner?*',r=>r.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:'Temporary fixture outage'})}));
- await go('/portal');assert.equal(await page.locator('.daily-priority').count(),3);assert.match(await page.locator('.client-load-notice').innerText(),/your meal planner/);assert.match(await page.locator('.daily-priority').first().innerText(),/Fictional strength session 1/);
+ await go('/portal');assert.equal(await page.locator('.daily-priority').count(),3);assert.match(await page.locator('.client-load-notice').innerText(),/your meal planner/);assert.match(await page.locator('.daily-priority').first().innerText(),/Your training is logged/);
  await page.unroute('**/api/planner?*');await page.locator('.client-load-notice [data-action=retry-page]').click();await page.locator('.client-load-notice').waitFor({state:'detached'});
  console.log('PARTIAL LOAD RECOVERY RETAINS REAL NEXT ACTIONS AND RETRY SUCCEEDS');
  // Native button clicks have a microtask checkpoint between event listeners.

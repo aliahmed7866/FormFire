@@ -44,6 +44,7 @@ async function api(path,method='GET',body,options={}){
 }
 function clearWorkspaceData(){if(typeof clearFitnessView==='function')clearFitnessView();if(typeof clearPracticeClient==='function')clearPracticeClient();publicPageDataAt=null;if(typeof clearOwnerViews==='function')clearOwnerViews();adminData=null;clientData=null;workspaceDataEpoch++;if(typeof clearCareData==='function')clearCareData();if(typeof clearOwnerGuide==='function')clearOwnerGuide();if(typeof clearPublishingDraft==='function')clearPublishingDraft();}
 function setWorkspaceSession(next){
+ if(session.availability?.mode!==next.availability?.mode||session.availability?.version!==next.availability?.version)publicPageDataAt=null;
  if(session.user?.id!==next.user?.id||session.user?.role!==next.user?.role)clearWorkspaceData();
  session=next;
 }

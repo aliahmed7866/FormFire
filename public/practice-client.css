@@ -7,3 +7,9 @@
 .practice-client-notice { border: 1px dashed var(--line, #b8baa9); border-radius: 16px; padding: 14px 18px; margin: 0 0 18px; background: var(--paper, #f5f3e9); }
 .practice-client-notice p { margin: 4px 0 0; font-size: .9rem; }
 @media (max-width: 430px) { .practice-panel .actions { flex-direction: column; } .practice-dialog { overflow-wrap: anywhere; } }
+
+.practice-copy-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.practice-dialog [data-practice-copy="email"] { margin-bottom: 1rem; }
+.practice-dialog [data-practice-copy-status]:empty { display: none; }
+
+.practice-credentials > .dialog-close { float: none; display: block; width: 100%; margin: 0 0 1rem; position: sticky; top: 0; z-index: 2; background: var(--paper, #f5f3e9); box-shadow: 0 0 0 6px var(--paper, #f5f3e9); }

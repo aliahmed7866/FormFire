@@ -130,3 +130,23 @@ test('Practice credentials use real login and retain server role, ownership, Ori
   });
  } finally { await new Promise<void>(r => server.close(() => r())); w.close(); }
 });
+
+test('Missing practice catalogue data rolls back every fixture and leaves the workspace usable', () => {
+ const w = workspace(), { db } = w;
+ try {
+  owner(db);
+  const exercise = db.prepare("SELECT * FROM exercises WHERE id='starter-push'").get()!;
+  db.exec("DELETE FROM exercises WHERE id='starter-push'");
+  const counts = () => Object.fromEntries(['users','requests','replies','templates','assignments','checkins','fitness_metrics','audit','content_packs'].map(table => [table, db.prepare('SELECT COUNT(*) n FROM '+table).get()!.n]));
+  const before = counts();
+  assert.doesNotThrow(() => ensurePracticeClient(db));
+  assert.deepEqual(counts(), before, 'Startup must leave no partial practice data');
+  assert.equal(practiceClientStatus(db).ready, false);
+  assert.throws(() => practiceClientCredentials(db, { action: 'prepare' }, 'alex'), /practice examples are unavailable/);
+  assert.deepEqual(counts(), before, 'Explicit preparation must also roll back');
+  const keys = Object.keys(exercise); db.prepare('INSERT INTO exercises('+keys.join(',')+') VALUES('+keys.map(() => '?').join(',')+')').run(...Object.values(exercise));
+  const ready: any = practiceClientCredentials(db, { action: 'prepare' }, 'alex');
+  assert.equal(ready.ready, true); assert.equal(db.prepare('SELECT COUNT(*) n FROM assignments WHERE user_id=?').get(ready.id)!.n, 2);
+  assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(), []);
+ } finally { w.close(); }
+});

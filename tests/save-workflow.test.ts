@@ -1,7 +1,7 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';import {createContext,runInContext} from 'node:vm';import {readFileSync} from 'node:fs';
 const cases=[['fitness-log','/metrics','POST'],['fitness-edit','/metrics/record','PUT'],['rhythm-plan','/planner','POST'],['rhythm-plan-edit','/planner/record','PUT'],['rhythm-plan-eaten','/planner/record/log','POST'],['rhythm-repeat','/nutrition/repeat','POST']];
 function fixture(kind:string){let release:any,fail:any;const writes:any[]=[],listeners=new Map<string,any[]>(),moves:string[]=[],toasts:string[]=[];let renders=0;const attrs=new Map([['data-form',kind]]),control={type:'number',tagName:'INPUT',readOnly:false,value:'3'},form={isConnected:true,elements:[control],innerHTML:'entered data',setAttribute:(k:string,v:string)=>attrs.set(k,v),removeAttribute:(k:string)=>attrs.delete(k)};
- const c=createContext({document:{addEventListener(name:string,fn:any){listeners.set(name,[...(listeners.get(name)||[]),fn]);}},window:{},location:{hash:kind.startsWith('fitness')?'#/portal/progress?metric=energy':'#/portal/planner?day=2026-10-01'},session:{user:{id:'one'}},renderVersion:1,form,URLSearchParams,esc:(s:string)=>s,route:()=>'/portal/progress',toast:(s:string)=>toasts.push(s),navigate:(p:string)=>moves.push(p),render:async()=>{renders++;},api:(...args:any[])=>{writes.push(args);return new Promise((yes,no)=>{release=yes;fail=no;});}});
+ const c=createContext({document:{querySelectorAll:()=>[],addEventListener(name:string,fn:any){listeners.set(name,[...(listeners.get(name)||[]),fn]);}},window:{},location:{hash:kind.startsWith('fitness')?'#/portal/progress?metric=energy':'#/portal/planner?day=2026-10-01'},session:{user:{id:'one'}},renderVersion:1,form,URLSearchParams,esc:(s:string)=>s,route:()=>'/portal/progress',toast:(s:string)=>toasts.push(s),navigate:(p:string)=>moves.push(p),render:async()=>{renders++;},api:(...args:any[])=>{writes.push(args);return new Promise((yes,no)=>{release=yes;fail=no;});}});
  for(const file of ['save-workflow.js','fitness.js','rhythm.js'])runInContext(readFileSync(new URL('../public/'+file,import.meta.url),'utf8'),c);
  const run=()=>runInContext(`${kind.startsWith('fitness')?'submitFitnessForm':'submitRhythmForm'}(${JSON.stringify(kind)},{id:'record',day:'2026-10-01',quantity:'2',value:'3',version:'4',reps:'5',unit:'kg',metric:'strength_load',context:'squat',idempotency_key:'stable'},form)`,c);
  return {c,form,control,attrs,writes,moves,toasts,listeners,run,finish:()=>release({ok:true}),fail:()=>fail(Error('network outcome unknown')),get renders(){return renders;}};
@@ -53,4 +53,13 @@ test('An unconfirmed removal restores its button and does not pretend the record
 });
 test('Typing during the refresh after a confirmed removal still cancels that refresh',async()=>{
  const h=removalFixture();let releaseRender:any,guard:any,markStarted:any;const started=new Promise(resolve=>markStarted=resolve);h.c.render=async(options:any)=>{guard=options.canCommit;markStarted();await new Promise(resolve=>releaseRender=resolve);if(guard())h.button.isConnected=false;};const pending=h.run();h.finish();await started;assert.equal(typeof guard,'function');for(const listener of h.listeners.get('input')||[])listener();assert.equal(guard(),false);releaseRender();await pending;assert.equal(h.button.isConnected,true);assert.match(h.insertions[0],/Your other edits are still here/);
+});
+
+test('Saving one form preserves an unrelated draft that already existed before the request',async()=>{
+ const h=fixture('fitness-edit');h.c.document.querySelectorAll=()=>[{form:{},type:'text',tagName:'TEXTAREA',disabled:false,value:'Unsent note',defaultValue:''}];
+ const pending=h.run();h.finish();await pending;assert.equal(h.renders,0);assert.match(h.form.innerHTML,/other edits are still here/);
+});
+test('The submitted form does not count as an unrelated draft when its own save succeeds',async()=>{
+ const h=fixture('fitness-edit');h.c.document.querySelectorAll=()=>[{form:h.form,type:'number',tagName:'INPUT',disabled:false,value:'4',defaultValue:'3'}];
+ const pending=h.run();h.finish();await pending;assert.equal(h.renders,1);
 });

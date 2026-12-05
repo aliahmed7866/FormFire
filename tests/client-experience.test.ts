@@ -127,3 +127,21 @@ test('Older feedback remains reachable and personalised plans precede optional p
  c.fixture.checkins.push({week:'2026-09-28',feedback:'Current response'});html=runInContext("clientLatestFeedback(fixture,'2026-09-28')",c);assert.equal(html,'');
  html=runInContext('clientPlans(fixture)',c);assert.ok(html.indexOf('Made for your week.')<html.indexOf('Explore optional training programmes'));assert.match(html,/<details class="card client-programme-discovery">/);
 });
+
+
+test('Daily calendar and check-in fallback agree with the account-free nutrition day',()=>{
+ const c=ui();runInContext("session={user:{profile:{}}}",c);
+ assert.equal(runInContext('dailyOptions().timezone',c),'Europe/London');
+ assert.equal(runInContext("checkinMonday(undefined,new Date('2026-09-27T23:30:00Z'))",c),'2026-09-28');
+ assert.equal(runInContext("checkinMonday('America/Los_Angeles',new Date('2026-09-27T23:30:00Z'))",c),'2026-09-21');
+ c.location.hash='#/portal/today?zone=Pacific/Auckland';assert.equal(runInContext('dailyOptions().timezone',c),'Pacific/Auckland');
+ c.fixture.user.profile={};c.fixture.assignments=[{id:'training',request_id:'service',kind:'training',version:1,snapshot:{workouts:[{day:'Monday',name:'A planned session'}]}}];
+ const action=runInContext("clientTrainingAction(fixture,'2026-09-29',[])",c);assert.match(action[3],/zone=Europe%2FLondon/);
+});
+test('Flexible training completion respects the exact day, item and latest active version',()=>{
+ const c=ui();c.fixture.assignments=[{id:'old',request_id:'service',kind:'training',version:1,snapshot:{workouts:[{day:'Any day',name:'Old session'}]}},{id:'latest',request_id:'service',kind:'training',version:2,snapshot:{workouts:[{day:'Any day',name:'Session one'},{day:'Flexible',name:'Session two'}]}}];
+ c.records=[{assignment_id:'old',item_kind:'workout',item_index:0,activity_date:'2026-09-29'},{assignment_id:'latest',item_kind:'workout',item_index:0,activity_date:'2026-09-29'},{assignment_id:'latest',item_kind:'workout',item_index:1,activity_date:'2026-09-28'}];
+ let action=runInContext("clientTrainingAction(fixture,'2026-09-29',records)",c);assert.equal(action[4],'Choose a session');
+ c.records.push({assignment_id:'latest',item_kind:'workout',item_index:1,activity_date:'2026-09-29'});action=runInContext("clientTrainingAction(fixture,'2026-09-29',records)",c);assert.equal(action[1],'Your flexible training is logged.');
+ c.fixture.requests[0].active=0;action=runInContext("clientTrainingAction(fixture,'2026-09-29',records)",c);assert.equal(action[3],'/portal/movement');
+});
