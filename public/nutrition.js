@@ -153,7 +153,7 @@ document.addEventListener('click',async e=>{
  const remove=e.target.closest('[data-nutrition-remove-ingredient]');if(remove){remove.closest('.nutrition-ingredient').remove();return;}
  const favourite=e.target.closest('[data-nutrition-favourite]');if(favourite){await saveRecipeFavourite(favourite);return;}
  const button=e.target.closest('[data-nutrition-delete]');if(!button)return;
- button.disabled=true;try{await api('/nutrition/diary/'+button.dataset.nutritionDelete,'DELETE',{version:Number(button.dataset.version)});await render();}catch(error){toast(error.message);}finally{button.disabled=false;}
+ await removeRecordTask(button,{write:()=>api('/nutrition/diary/'+button.dataset.nutritionDelete,'DELETE',{version:Number(button.dataset.version)}),success:'Diary entry removed.',unconfirmed:'Removal was not confirmed. Check your food diary before trying again.'});
 });
 
 function recentMealsView(entries,day){return entries.length?`<details class="card recent-meals client-disclosure"><summary>Repeat a recent meal<small>A favourite, ready to log again</small></summary><p class="micro">Repeat a saved meal with its original nutrition estimate. You can adjust your portion before adding.</p>${entries.map(e=>`<details><summary>${esc(e.snapshot.title)}</summary>${form('rhythm-repeat',`<input type="hidden" name="source_entry_id" value="${esc(e.id)}"><input type="hidden" name="idempotency_key" value="${crypto.randomUUID()}">`+field('day','Log date',day,'date','required')+select('slot','Meal',mealSlots,e.slot)+field('quantity',e.snapshot.unit,e.quantity,'number','required min="0.01" step="0.01"'),'Repeat this meal')}</details>`).join('')}</details>`:'';}

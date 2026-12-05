@@ -1,3 +1,5 @@
+import { practiceClientStatus, practiceClientCredentials, isPracticeClient } from './practice-client.ts';
+import {pauseSettings,savePause,pausedDocument,pausePublicApis,pausePolicyPaths,isSiteDocument} from './site-pause.ts';
 import {openFollowups,followupHistory,createFollowup,changeFollowup} from './client-followups.ts';
 import {previewPlanPublication,publishPlan} from './plan-publishing.ts';
 import {mealPresets,copyMealPreset} from './meal-presets.ts';
@@ -179,6 +181,7 @@ export function createHandler(options: {
     email_verified: !!u.verified,
     profile: parse(u.profile),
     profile_version: u.profile_version,
+    is_practice: isPracticeClient(db, u.id),
   });
   const dataDir = options.dataDir || process.env.FF_DATA_DIR || 'data';
   const showcase = validateShowcase(db, options.showcase, options.resumeShowcase);
@@ -196,7 +199,7 @@ export function createHandler(options: {
           .get('form-fire-complete-fictional-demo-v1'),
       );
   const policiesReady = () => !cloud || onboardingOpen(db);
-  const registrationOpen = () => liveMode(db).registration && policiesReady();
+  const registrationOpen = () => pauseSettings(db).mode === 'open' && liveMode(db).registration && policiesReady();
   const google = createGoogleAuth(
     db,
     origin,
@@ -300,6 +303,44 @@ export function createHandler(options: {
         const value = req.headers[name];
         return typeof value === 'string' ? value : undefined;
       });
+      const cookie = (req.headers.cookie || '')
+        .split(';')
+        .map((x) => x.trim())
+        .find((x) => x.startsWith(sessionCookie + '='))
+        ?.slice(sessionCookie.length + 1);
+      let session: any = null,
+        user: any = null;
+      // Media operations can yield while another tab signs out. Callers use this
+      // again after those waits instead of trusting the earlier session lookup.
+      const refreshIdentity = () => {
+        session = cookie
+          ? get(
+              'SELECT * FROM sessions WHERE id=? AND expires>?',
+              sessionDigest(cookie),
+              Date.now(),
+            )
+          : null;
+        user = session ? get('SELECT * FROM users WHERE id=?', session.user_id) : null;
+      };
+      const csrfChanged = () =>
+        session && !['GET','HEAD'].includes(method) && req.headers['x-csrf-token'] !== session.csrf;
+      const rejectChangedSession = () =>
+        send(403, {
+          error: 'Your session changed in another tab. Refresh your session and try again.',
+          code: 'session_changed',
+        });
+      refreshIdentity();
+      if (csrfChanged()) return rejectChangedSession();
+      const paused = pauseSettings(db);
+      if (!user && paused.mode !== 'open') {
+        if (isSiteDocument(p) && !pausePolicyPaths.has(p) && ['GET','HEAD'].includes(method)) {
+          res.writeHead(p === '/login' ? 200 : 503, {'Content-Type':'text/html; charset=utf-8','X-Robots-Tag':'noindex, nofollow','Retry-After':'3600'});
+          return res.end(method === 'HEAD' ? '' : pausedDocument(options.readAsset('index.html').toString(),paused));
+        }
+        if (p === '/robots.txt') {res.writeHead(200,{'Content-Type':'text/plain'});return res.end(method==='HEAD'?'':'User-agent: *\nDisallow: /\n');}
+        if (p === '/sitemap.xml') {res.writeHead(200,{'Content-Type':'application/xml'});return res.end(method==='HEAD'?'':'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>');}
+        if (p.startsWith('/api/') && !pausePublicApis.has(p)) return send(503,{error:'The public website is taking a pause. Existing clients can sign in to their space.',code:'site_paused'});
+      }
       if (p === '/health' && method === 'GET') {
         get('SELECT 1');
         return send(200, {
@@ -348,18 +389,21 @@ export function createHandler(options: {
         return res.end(method === 'HEAD' ? '' : page.body);
       }
       if (!p.startsWith('/api/')) {
-        check(method === 'GET', 'Method not allowed.', 405);
+        check(['GET','HEAD'].includes(method), 'Method not allowed.', 405);
         const files: Record<string, [string, string]> = {
           '/site-design.js': ['site-design.js', 'text/javascript'],
           '/website-studio.js': ['website-studio.js', 'text/javascript'],
           '/website-studio.css': ['website-studio.css', 'text/css'],
           '/owner-mobile.css': ['owner-mobile.css', 'text/css'],
           '/owner-workbench.js': ['owner-workbench.js', 'text/javascript'],
+          '/practice-client.js': ['practice-client.js', 'text/javascript'],
+          '/practice-client.css': ['practice-client.css', 'text/css'],
           '/client-followups.js': ['client-followups.js', 'text/javascript'],
           '/owner-workbench.css': ['owner-workbench.css', 'text/css'],
           '/art-spices.svg': ['art-spices.svg', 'image/svg+xml'],
           '/art-strength.svg': ['art-strength.svg', 'image/svg+xml'],
           '/art-business.svg': ['art-business.svg', 'image/svg+xml'],
+          '/site-pause.css': ['site-pause.css', 'text/css'],
           '/site-mode.js': ['site-mode.js', 'text/javascript'],
           '/owner-guide.js': ['owner-guide.js', 'text/javascript'],
           '/owner-guide.css': ['owner-guide.css', 'text/css'],
@@ -377,6 +421,10 @@ export function createHandler(options: {
           '/app-install.js': ['app-install.js', 'text/javascript'],
           '/mobile-app.css': ['mobile-app.css', 'text/css'],
           '/privacy': ['privacy.html', 'text/html'],
+          '/privacy.html': ['privacy.html', 'text/html'],
+          '/delete-account.html': ['delete-account.html', 'text/html'],
+          '/setup': ['cloud-setup.html', 'text/html'],
+          '/cloud-setup.html': ['cloud-setup.html', 'text/html'],
           '/delete-account': ['delete-account.html', 'text/html'],
           '/icons/app-192.png': ['icons/app-192.png', 'image/png'],
           '/icons/app-512.png': ['icons/app-512.png', 'image/png'],
@@ -471,36 +519,8 @@ export function createHandler(options: {
         res.writeHead(200, {
           'Content-Type': type + (type.startsWith('image/') ? '' : '; charset=utf-8'),
         });
-        return res.end(output);
+        return res.end(method === 'HEAD' ? '' : output);
       }
-      const cookie = (req.headers.cookie || '')
-        .split(';')
-        .map((x) => x.trim())
-        .find((x) => x.startsWith(sessionCookie + '='))
-        ?.slice(sessionCookie.length + 1);
-      let session: any = null,
-        user: any = null;
-      // Media operations can yield while another tab signs out. Callers use this
-      // again after those waits instead of trusting the earlier session lookup.
-      const refreshIdentity = () => {
-        session = cookie
-          ? get(
-              'SELECT * FROM sessions WHERE id=? AND expires>?',
-              sessionDigest(cookie),
-              Date.now(),
-            )
-          : null;
-        user = session ? get('SELECT * FROM users WHERE id=?', session.user_id) : null;
-      };
-      const csrfChanged = () =>
-        session && method !== 'GET' && req.headers['x-csrf-token'] !== session.csrf;
-      const rejectChangedSession = () =>
-        send(403, {
-          error: 'Your session changed in another tab. Refresh your session and try again.',
-          code: 'session_changed',
-        });
-      refreshIdentity();
-      if (csrfChanged()) return rejectChangedSession();
       const signed = () => {
         check(user, 'Please sign in.', 401);
         return user;
@@ -599,6 +619,7 @@ export function createHandler(options: {
         readMedia(db, mediaMatch[1], user?.role === 'admin');
         const bytes = await photoBytes(db, mediaMatch[1], options.photoStore);
         refreshIdentity();
+        check(user || pauseSettings(db).mode === 'open', 'The public website is taking a pause.',503);
         check(user?.role === 'admin' || liveMode(db).gallery, 'Photo not found.', 404);
         readMedia(db, mediaMatch[1], user?.role === 'admin');
         res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Content-Disposition': 'inline' });
@@ -613,7 +634,19 @@ export function createHandler(options: {
         refreshIdentity();
         if (csrfChanged()) return rejectChangedSession();
       }
+      if (!user && pauseSettings(db).mode !== 'open' && !pausePublicApis.has(p)) return send(503,{error:'The public website is taking a pause. Existing clients can sign in.',code:'site_paused'});
       if (p.startsWith('/api/admin/')) admin();
+      if (p === '/api/admin/site-pause') {
+        if (method === 'GET') return send(200,pauseSettings(db));
+        if (method === 'PUT') return send(200,savePause(db,b,user.id));
+      }
+      if (p === '/api/admin/practice-client') {
+        if (method === 'GET') return send(200, practiceClientStatus(db));
+        if (method === 'POST') {
+          limit('practice-credentials', 20, user.id);
+          return send(200, practiceClientCredentials(db, b, user.id));
+        }
+      }
       if (p === '/api/admin/site-mode') {
         if (method === 'GET') return send(200, modeSettings(db));
         if (method === 'PUT') return send(200, saveMode(db, b, user.id));
@@ -643,6 +676,7 @@ export function createHandler(options: {
       }
       if (p === '/api/guest-dining' && method === 'POST') {
         const site = liveMode(db);
+        check(pauseSettings(db).mode === 'open', 'The public website is taking a pause.',503);
         check(
           site.dining && policiesReady() && (site.mode === 'portfolio' || !site.registration),
           'Guest dining enquiries are currently closed.',
@@ -780,6 +814,7 @@ export function createHandler(options: {
           requireVerification,
           instance,
           website: liveMode(db),
+          availability: pauseSettings(db),
           policiesReady: policiesReady(),
           onboarding: { open: registrationOpen() },
           connections: {

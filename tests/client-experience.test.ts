@@ -58,7 +58,7 @@ test('Meal-only clients are invited to everyday movement without promising an as
  let html=await runInContext('rhythmHome(fixture)',c);assert.ok(html.includes('Movement that feels like you.'));assert.ok(!html.includes('saved workout notes'));
  const actions=html.match(/<nav class="everyday-links"[^>]*>([\s\S]*?)<\/nav>/)?.[1]||'';
  const destinations=[...actions.matchAll(/<a\b[^>]*\bhref="([^"]+)"/g)].map(match=>match[1]);
- assert.deepEqual(destinations,['#/portal/movement','#/portal/recipes','#/portal/checkins'],'The three primary choices point to movement, food and support');
+ assert.deepEqual(destinations,['#/portal/movement','#/plan/meal-plan','#/portal/checkins'],'The three primary choices point to movement, food and support');
  const illustrations=actions.match(/<(?:svg|img)\b[^>]*>/g)||[];
  assert.equal(illustrations.length,3,'Each choice retains its decorative illustration');
  for(const illustration of illustrations){
@@ -67,7 +67,7 @@ test('Meal-only clients are invited to everyday movement without promising an as
   else assert.match(illustration,/\balt=""/,'Illustrated links already have visible names');
  }
  c.fixture.assignments.push({id:'training-plan',request_id:'service',kind:'training',version:1,snapshot:{workouts:[]}});
- html=await runInContext('rhythmHome(fixture)',c);assert.ok(html.includes('Training that fits today.'));
+ html=await runInContext('rhythmHome(fixture)',c);assert.ok(html.includes('Your guidance from Alex.'));
 });
 test('Check-in starts with writing, asks for energy explicitly, and keeps older feedback reachable',()=>{
  const c=ui();c.location.hash='#/portal/checkins?week=2026-09-28';
@@ -93,4 +93,37 @@ test('Check-in week navigation moves both ways through earlier weeks without off
  assert.ok(html.includes('Next week'));assert.ok(html.includes('Back to this week'));
  assert.equal((html.match(/aria-label="Check-in weeks"/g)||[]).length,1);
  c.fixture.requests=[];html=runInContext('clientCheckinsPage(fixture)',c);assert.ok(!html.includes('aria-label="Check-in weeks"'));
+});
+
+
+test('Today uses actual activity for training completion and previews the next scheduled session',()=>{
+ const c=ui();c.fixture.assignments=[{id:'training',request_id:'service',kind:'training',version:1,snapshot:{workouts:[{day:'Monday',name:'Fictional strength session'}]}}];
+ c.records=[];let action=runInContext("clientTrainingAction(fixture,'2026-09-28',records)",c);
+ assert.equal(action[1],'Fictional strength session');assert.equal(action[4],'Open today’s training');
+ c.records=[{assignment_id:'training',item_kind:'workout',item_index:0,activity_date:'2026-09-28'}];
+ action=runInContext("clientTrainingAction(fixture,'2026-09-28',records)",c);assert.equal(action[1],'Your training is logged.');
+ action=runInContext("clientTrainingAction(fixture,'2026-09-28',null)",c);assert.equal(action[1],'Your training, ready to open.');assert.match(action[2],/couldn’t check/);
+ action=runInContext("clientTrainingAction(fixture,'2026-09-29',records)",c);assert.match(action[2],/Fictional strength session/);assert.match(action[3],/date=2026-10-05/);
+ c.fixture.assignments[0].snapshot.workouts[0].day='Any day';action=runInContext("clientTrainingAction(fixture,'2026-09-29',records)",c);assert.equal(action[4],'Choose a session');
+});
+test('Food choices honour assigned meal guidance and personal planner records without logging anything',()=>{
+ const c=ui();c.fixture.assignments=[{id:'meals',request_id:'service',kind:'meal',version:1,snapshot:{meals:[{day:'Monday',slot:'Lunch',recipe:{title:'Fictional lunch'}}]}}];
+ let action=runInContext("clientFoodAction(fixture,'2026-09-28',{entries:[]},[])",c);assert.equal(action[1],'Fictional lunch');assert.match(action[3],/^\/plan\/meals\?part=/);
+ action=runInContext("clientFoodAction(fixture,'2026-09-28',{entries:[{day:'2026-09-28'}]},[])",c);assert.equal(action[3],'/portal/planner?day=2026-09-28');
+ c.records=[{assignment_id:'meals',item_kind:'meal',item_index:0,activity_date:'2026-09-28'}];
+ action=runInContext("clientFoodAction(fixture,'2026-09-28',{entries:[{day:'2026-09-28',logged_at:'saved'}]},records)",c);assert.equal(action[3],'/portal/nutrition?day=2026-09-28');
+});
+test('Home remains useful during partial loading failure and never labels unavailable records empty',async()=>{
+ const c=ui();c.localNutritionDay=()=> '2026-09-30';c.fitnessGoalNames={wellbeing:'General fitness'};
+ c.fixture.assignments=[{id:'training',request_id:'service',kind:'training',version:1,snapshot:{workouts:[{day:'Wednesday',name:'Test session'}]}}];
+ runInContext("session={user:fixture.user};api=async()=>{throw Object.assign(Error('Connection unavailable'),{status:503})}",c);
+ const html=await runInContext('rhythmHome(fixture)',c);
+ assert.match(html,/couldn’t load your habits, your meal planner, today’s saved activity/);assert.match(html,/data-action="retry-page"/);assert.match(html,/Your training, ready to open/);assert.doesNotMatch(html,/0.*workouts recorded/);assert.match(html,/Your habits couldn’t be loaded/);
+ runInContext("api=async()=>{throw Object.assign(Error('Sign in again'),{status:401})}",c);await assert.rejects(()=>runInContext('rhythmHome(fixture)',c),/Sign in again/);
+});
+test('Older feedback remains reachable and personalised plans precede optional programmes',()=>{
+ const c=ui();c.fixture.checkins=[{week:'2026-09-21',feedback:'A private response'}];
+ let html=runInContext("clientLatestFeedback(fixture,'2026-09-28')",c);assert.match(html,/week=2026-09-21/);assert.doesNotMatch(html,/A private response/,'The card links to feedback without repeating private text');
+ c.fixture.checkins.push({week:'2026-09-28',feedback:'Current response'});html=runInContext("clientLatestFeedback(fixture,'2026-09-28')",c);assert.equal(html,'');
+ html=runInContext('clientPlans(fixture)',c);assert.ok(html.indexOf('Made for your week.')<html.indexOf('Explore optional training programmes'));assert.match(html,/<details class="card client-programme-discovery">/);
 });

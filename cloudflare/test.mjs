@@ -286,5 +286,40 @@ try{
  const removed=status(await call(deletionPath,'POST',{revision:latest.revision,confirmation:latest.confirmation,password:pw,otp:totp(secret),backup_handling_confirmed:true},migratedAdmin),200);assert.ok(removed.receipt.id);
  assert.equal(status(await call('/api/session','GET',undefined,carol),200).user,null);
  status(await call(deletionPath,'GET',undefined,migratedAdmin),404);
+ // The ready fictional client signs in through the same boundary as a real client.
+ const practice=status(await call('/api/admin/practice-client','GET',undefined,migratedAdmin),200);assert.equal(practice.ready,true);checks++;
+ status(await call('/api/admin/practice-client','GET',undefined,migratedClient),403);
+ status(await call('/api/admin/practice-client','POST',{action:'credentials',revision:practice.revision},{cookie:migratedAdmin.cookie}),403);
+ const practiceLogin=status(await call('/api/admin/practice-client','POST',{action:'credentials',revision:practice.revision},migratedAdmin),200),practiceSession={};
+ status(await call('/api/auth/login','POST',{email:practiceLogin.email,password:practiceLogin.password},practiceSession),200);
+ const practiceDashboard=status(await call('/api/dashboard','GET',undefined,practiceSession),200);assert.equal(practiceDashboard.user.is_practice,true);assert.equal(practiceDashboard.assignments.length,2);checks+=2;
+ status(await call('/api/admin/dashboard','GET',undefined,practiceSession),403);
+ status(await call('/api/requests/'+request.id,'GET',undefined,practiceSession),404);
+ status(await call('/api/admin/practice-client','POST',{action:'credentials',revision:practiceLogin.revision},migratedAdmin),200);
+ assert.equal(status(await call('/api/session','GET',undefined,practiceSession),200).user,null);checks++;
+ status(await call('/api/dashboard','GET',undefined,migratedClient),200);
+ // A public pause is enforced on direct documents and APIs while account access survives.
+ const availability=status(await call('/api/admin/site-pause','GET',undefined,migratedAdmin),200);
+ status(await call('/api/admin/site-pause','PUT',{...availability,mode:'break',message:'A little space to recharge.',return_on:'2027-01-15'},migratedClient),403);
+ const pause=status(await call('/api/admin/site-pause','PUT',{...availability,mode:'break',message:'A little space to recharge.',return_on:'2027-01-15'},migratedAdmin),200);
+ for(const path of ['/','/about','/index.html','/setup','/cloud-setup.html','/portal/food','/unknown-page']){
+  const response=await mf.dispatchFetch(origin+path);assert.equal(response.status,503,path);const html=await response.text();assert.match(html,/Taking a little breathing space/);assert.ok(!html.includes('data-public-render'));assert.equal(response.headers.get('cache-control'),'no-store');checks++;
+ }
+ for(const path of ['/api/website','/api/services','/api/portfolio','/api/portfolio/media/'+media.id,'/api/contact'])status(await call(path),503);
+ status(await call('/api/guest-dining','POST',{}),503);
+ status(await call('/api/auth/register','POST',{name:'Blocked by pause',email:'pause-new@example.test',password:pw}),409);
+ assert.equal(status(await call('/api/session'),200).onboarding.open,false);
+ status(await call('/health'),200);status(await call('/api/policies'),200);
+ const resetAttempt=await call('/api/auth/recovery-code','POST',{email:'alice@example.test',code:'invalid',password:pw});assert.notEqual(resetAttempt.status,503);checks++;
+ const duringPause={};status(await call('/api/auth/login','POST',{email:'alice@example.test',password:pw},duringPause),200);status(await call('/api/dashboard','GET',undefined,duringPause),200);
+ status(await call('/api/admin/dashboard','GET',undefined,duringPause),403);
+ const headDuringPause=await mf.dispatchFetch(origin+'/about',{method:'HEAD',headers:{Cookie:duringPause.cookie}});assert.equal(headDuringPause.status,200);assert.equal(await headDuringPause.text(),'');checks++;
+ await mf.dispose();mf=new Miniflare({...convertV4MiniflareOptions({...options,bindings:finalBindings}),resourcePersistencePath:directory});
+ assert.equal(status(await call('/api/admin/site-pause','GET',undefined,migratedAdmin),200).mode,'break');
+ assert.equal((await mf.dispatchFetch(origin+'/index.html')).status,503);checks++;
+ status(await call('/api/dashboard','GET',undefined,duringPause),200);
+ status(await call('/api/admin/site-pause','PUT',{...pause,mode:'open'},migratedAdmin),200);
+ assert.equal((await mf.dispatchFetch(origin+'/')).status,200);checks++;
+ status(await call('/api/website'),200);
  console.log(`${checks} Cloudflare checks passed, including policy-gated onboarding, guarded deletion, staged domain migration, safe redirects, shared data, client/admin access, MFA, CSRF and persistence across process restart.`);
 }finally{await mf.dispose();await rm(directory,{recursive:true,force:true});}

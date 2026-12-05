@@ -32,6 +32,7 @@ function fixture(){
  db.prepare('INSERT INTO portfolio_entries(id,draft,published) VALUES(?,?,?)').run('creation','{"title":"Private draft","media_id":"photo"}','{"title":"Public plate","media_id":"photo"}');
  db.prepare('UPDATE site_content SET published=? WHERE id=1').run('{"hero_first":"Saved website copy"}');
  db.prepare('UPDATE workspace_settings SET published=?,published_at=CURRENT_TIMESTAMP WHERE id=1').run('{"business_name":"Owner approved business","privacy_text":"Approved policy"}');
+ db.prepare("UPDATE site_pause SET mode='break',message='Saved break message',return_on='2027-01-10',version=2 WHERE id=1").run();
  createFollowup(db,'client',{title:'Private next step in backup',due_on:'2026-12-12',idempotency_key:'backup-followup'},'owner');
  return db;
 }
@@ -47,10 +48,11 @@ test('encrypted snapshot restores complete records, binary photos, credentials a
   const serialized=frames.map(f=>JSON.stringify(f)+'\n').join('');assert.equal(Buffer.byteLength(serialized),info.total_bytes);
   for(const secret of ['private@example.test','stored-owner-hash','encrypted-in-archive-only','plaintext-code',key])assert.ok(!serialized.includes(secret));
   source.prepare('UPDATE users SET name=? WHERE id=?').run('Changed after backup','client');
-  const report=restoreWorkspaceBackup(target,frames,key);assert.equal(report.schema_version,24);assert.ok(report.restored_rows>100);
+  const report=restoreWorkspaceBackup(target,frames,key);assert.equal(report.schema_version,25);assert.ok(report.restored_rows>100);
   assert.deepEqual({...target.prepare('SELECT status,version,updated_at FROM guest_dining WHERE id=?').get('guest')},{status:'contacted',version:2,updated_at:'2026-12-03 10:00:00'});
   assert.equal(target.prepare('SELECT name FROM users WHERE id=?').get('client')!.name,'Private client');
   assert.equal(target.prepare('SELECT title FROM client_followups WHERE user_id=?').get('client')!.title,'Private next step in backup');
+  assert.deepEqual({...target.prepare('SELECT mode,message,return_on,version FROM site_pause WHERE id=1').get()},{mode:'break',message:'Saved break message',return_on:'2027-01-10',version:2});
   assert.equal(target.prepare('SELECT password FROM users WHERE id=?').get('owner')!.password,'stored-owner-hash');
   assert.equal(target.prepare('SELECT totp_secret FROM users WHERE id=?').get('owner')!.totp_secret,'encrypted-in-archive-only');
   assert.deepEqual(Buffer.from(target.prepare('SELECT bytes FROM portfolio_media').get()!.bytes as Uint8Array),jpeg);

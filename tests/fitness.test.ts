@@ -52,3 +52,14 @@ test('Progress charts use elapsed dates, preserve gaps, escape notes and compare
  c.entries=[{metric:'strength_load',context:'squat',reps:5,day:'2026-09-01',value:60},{metric:'strength_load',context:'squat',reps:10,day:'2026-09-02',value:50},{metric:'strength_load',context:'bench',reps:5,day:'2026-09-03',value:40}];assert.equal(runInContext("fitnessSeries(entries,'strength_load','squat',5).length",c),1);
  assert.equal(runInContext("displayFitnessValue(100,{unit:'kg'},{units:'imperial'}).value",c),220.46);
 });
+
+test('A delayed progress read cannot replace the comparison data for another client or account',async()=>{
+ const pending:any[]=[];const c=createContext({document:{addEventListener(){}},window:{innerWidth:1200},location:{hash:'#/admin/fitness?client=first'},session:{user:{id:'owner',role:'admin'}},URLSearchParams,crypto:{randomUUID},api:()=>new Promise(resolve=>pending.push(resolve)),esc:(v:any)=>String(v??''),artwork:()=>'',empty:()=>'',form:()=>'',select:()=>'',link:()=>''});
+ runInContext("function query(){return new URLSearchParams(location.hash.split('?')[1]);}",c);
+ runInContext(readFileSync(new URL('../public/fitness.js',import.meta.url),'utf8'),c);
+ c.dashboard={clients:[{id:'first',name:'First'},{id:'second',name:'Second'}]};
+ const payload=(name:string)=>({name,profile:{fitness_goal:'wellbeing'},goal_options:{wellbeing:{title:'Wellbeing',copy:'A steady week',metrics:['energy']}},definitions:{energy:{label:'Energy',unit:'/5',units:['/5']}},entries:[],goals:[]});
+ const first=runInContext('fitnessProgressPage(true,dashboard)',c);c.location.hash='#/admin/fitness?client=second';const second=runInContext('fitnessProgressPage(true,dashboard)',c);
+ pending[1](payload('Second'));assert.match(await second,/Second/);pending[0](payload('First'));assert.equal(await first,'');assert.equal(runInContext('fitnessViewData.name',c),'Second');
+ const third=runInContext('fitnessProgressPage(true,dashboard)',c);c.session.user.id='new-owner';runInContext('clearFitnessView()',c);pending[2](payload('Private old response'));assert.equal(await third,'');assert.equal(runInContext('fitnessViewData',c),null);
+});

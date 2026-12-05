@@ -60,6 +60,7 @@ const TABLES = [
   'requests',
   'guest_dining',
   'site_modes',
+  'site_pause',
   'services',
   'shopping_progress',
   'site_content',

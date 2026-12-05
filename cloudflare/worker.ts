@@ -1,3 +1,5 @@
+import { ensurePracticeClient } from '../src/practice-client.ts';
+import { isSiteDocument } from '../src/site-pause.ts';
 export { Photo } from './photo.ts';
 import { publicDocumentPaths } from '../src/public-site.ts';
 import { DurableObject } from 'cloudflare:workers';
@@ -147,7 +149,7 @@ export default {
       return json({ error: 'Invalid request.' }, 400);
     }
     const path = new URL(request.url).pathname;
-    if (path.startsWith('/api/') || path === '/health' || publicDocumentPaths.includes(path))
+    if (path.startsWith('/api/') || path === '/health' || publicDocumentPaths.includes(path) || isSiteDocument(path))
       // This name identifies the existing database. Renaming it would open a
       // different workspace, even if the Worker name and hostname stayed the same.
       return env.WORKSPACE.getByName('alex-workspace').respond(request);
@@ -173,6 +175,7 @@ export class Workspace extends DurableObject<Bindings> {
         });
       }
       seedContent(this.db);
+      ensurePracticeClient(this.db);
       this.db.exec(
         'CREATE TABLE IF NOT EXISTS cloud_setup(id INTEGER PRIMARY KEY CHECK(id=1),completed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)',
       );

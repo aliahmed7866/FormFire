@@ -145,3 +145,13 @@ test('Answered selected check-ins offer a scoped continuation and do not reopen 
  c.location.hash='#/admin/checkins?status=pending&client=client-paused&checkin=answered';html=runInContext('coachCheckinsPage(d)',c);
  assert.ok(!html.includes('Feedback is saved.'));assert.ok(!html.includes('Thanks for checking in.'));
 });
+
+test('Practice identity remains visible after renaming and does not inflate active client counts',()=>{
+ const {c}=ui('#/admin/clients');const d:any=fixture();d.clients[0].is_practice=true;d.clients[0].name='Renamed experiment';c.d=d;
+ const card=runInContext('coachClientCard(d.clients[0],d)',c);assert.match(card,/Renamed experiment/);assert.match(card,/Practice · fictional/);
+ assert.equal(runInContext("coachClientMatches(d.clients[0],'practice fictional')",c),true);
+ assert.equal(runInContext('coachActiveClientCount(d)',c),1,'Only the other active client is counted');
+ const queue=JSON.parse(runInContext('JSON.stringify(coachAttention(d))',c));assert.match(queue.attention.find((item:any)=>item.id==='pending').client,/Practice · fictional/);
+ const checkin=runInContext('coachCheckinCard(d.checkins[0],d)',c);assert.match(checkin,/Practice · fictional/);
+ const overview=runInContext('coachOverview(d)',c);assert.match(overview,/<strong>1<\/strong><span>Active coaching clients<\/span>/);
+});

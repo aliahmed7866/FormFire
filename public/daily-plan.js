@@ -67,7 +67,7 @@ async function todayPage(d) {
   const plans=currentActivePlans(d),items=planItems(plans),scheduled=items.filter(i=>scheduleMatch(i.item.day,date)==='scheduled'),flexible=items.filter(i=>scheduleMatch(i.item.day,date)==='flexible'),other=items.filter(i=>scheduleMatch(i.item.day,date)==='other');
   const header=`<div class="today-heading"><div><div class="eyebrow">One next step at a time</div><h2>${date===today?'A little progress.<br><span class="serif">Your way.</span>':'Your plan for '+new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'long',timeZone:'UTC'}).format(new Date(date+'T12:00:00Z'))}</h2><p class="muted">Your workouts, good food and a place to tell Alex how it went.</p></div><div class="week-totals"><strong>${entries.filter(e=>e.item_kind==='workout').length}</strong><span>workouts logged this week</span><strong>${entries.filter(e=>e.item_kind==='meal').length}</strong><span>meals prepared this week</span></div></div>`;
   const dateLabel=new Intl.DateTimeFormat('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(date+'T12:00:00Z'));
-  const controls=`<details class="daily-calendar"><summary><strong>${date===today?'Today · ':''}${esc(dateLabel)}</strong><span>Change day</span></summary><nav class="week-strip" aria-label="Days in selected week">${Array.from({length:7},(_,i)=>{const day=dateShift(monday,i),total=entries.filter(e=>e.activity_date===day).length;return `<a href="#${dailyLink(day,timezone)}" class="${day===date?'selected':''}" ${day===date?'aria-current="date"':''}><span>${dailyWeekdays[(i+1)%7].slice(0,3)}</span><strong>${Number(day.slice(8))}</strong><small>${total?'✓ '+total:'—'}</small></a>`;}).join('')}</nav><div class="row week-navigation">${link(dailyLink(dateShift(date,-7),timezone),'← Previous week','secondary small')}${link(dailyLink(today,timezone),'Today','secondary small')}${link(dailyLink(dateShift(date,7),timezone),'Next week →','secondary small')}</div><details class="date-settings"><summary>Choose a date or time zone</summary>${form('daily-date',`<div class="form-grid">${field('date','View date',date,'date','required')}${field('timezone','Time zone',timezone,'text','required placeholder="Europe/London"')}</div>`,'Show this day')}</details></details>`;
+  const controls=`<details class="daily-calendar"><summary><strong>${date===today?'Today · ':''}${esc(dateLabel)}</strong><span>Change day</span></summary><nav class="week-strip" aria-label="Days in selected week">${Array.from({length:7},(_,i)=>{const day=dateShift(monday,i),total=entries.filter(e=>e.activity_date===day).length;return `<a href="#${dailyLink(day,timezone)}" class="${day===date?'selected':''}" aria-label="${esc(new Intl.DateTimeFormat('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(day+'T12:00:00Z')))} · ${total} saved ${total===1?'record':'records'}${day===date?' · Selected day':''}" ${day===date?'aria-current="date"':''}><span>${dailyWeekdays[(i+1)%7].slice(0,3)}</span><strong>${Number(day.slice(8))}</strong><small>${total?'✓ '+total:'—'}</small></a>`;}).join('')}</nav><div class="row week-navigation">${link(dailyLink(dateShift(date,-7),timezone),'← Previous week','secondary small')}${link(dailyLink(today,timezone),'Today','secondary small')}${link(dailyLink(dateShift(date,7),timezone),'Next week →','secondary small')}</div><details class="date-settings"><summary>Choose a date or time zone</summary>${form('daily-date',`<div class="form-grid">${field('date','View date',date,'date','required')}${field('timezone','Time zone',timezone,'text','required placeholder="Europe/London"')}</div>`,'Show this day')}</details></details>`;
   const requestsNote=d.requests.some(r=>r.status==='awaiting_client_response')?`<div class="notice">Alex has a question for you. <a href="#/portal/requests">Open your requests →</a></div>`:'';
   const focus=typeof dailyFocusItems==='function'?dailyFocusItems(scheduled,entries,options):{first:scheduled,more:[],logged:[]};
   const cards=list=>list.map(i=>dailyItemCard(i,entries,options)).join('');
@@ -82,7 +82,7 @@ async function adminProgressPage() {
   const summary=report.summary.map(c=>`<article class="card"><h3>${esc(c.client_name)}</h3><div class="progress-counts"><span><strong>${c.workouts_completed}</strong>workouts logged</span><span><strong>${c.meals_prepared}</strong>meals prepared</span></div><p class="micro">${c.last_activity?'Last logged activity: '+esc(c.last_activity):'No activity logged in this period.'}</p></article>`).join('');
   return `<h2>Start with <span class="serif">how they’re doing.</span></h2><p class="muted">Client-reported workouts, meals and notes. These counts describe what was logged, not adherence or outcomes.</p><div class="card">${form('progress-range',`<div class="form-grid">${field('from','From',from,'date','required')}${field('to','To',to,'date','required')}</div><p class="micro">Up to 90 days per report. Dates use each entry’s recorded local calendar day; its time zone stays attached.</p>`,'Show progress')}</div><div class="grid">${summary||empty('No clients yet.','Client progress will appear here after they join.')}</div><h3>Notes from their week</h3>${report.entries.length?report.entries.map(e=>`<article class="card"><div class="row"><h3>${esc(e.client_name)} · ${esc(e.item_title)}</h3>${pill(e.item_kind==='workout'?'workout completed':'meal prepared')}</div><p class="micro">${esc(e.activity_date)} · ${esc(e.timezone)} · ${esc(e.plan_title)}</p>${e.effort?`<p class="micro">Reported effort: ${e.effort}/5</p>`:''}<p class="pre">${esc(e.notes||'No note added.')}</p>${link('/plan/'+e.assignment_id,'View assigned version ↗','secondary small')}</article>`).join(''):empty('No logs in this date range.','You can follow up through their request or weekly check-in.')}`;
 }
-async function submitDailyForm(kind,b) {
+async function submitDailyForm(kind,b,f) {
   if(kind==='daily-date') {
     try {new Intl.DateTimeFormat('en-GB',{timeZone:b.timezone});}catch{throw Error('Choose a valid time zone, such as Europe/London.');}
     if(!validCalendarDate(b.date))throw Error('Choose a valid date.');
@@ -93,8 +93,9 @@ async function submitDailyForm(kind,b) {
     navigate('/admin/progress?from='+b.from+'&to='+b.to);return;
   }
   if(kind==='activity-note') {
-    await api('/assignments/'+b.assignment_id+'/activity','PUT',{item_kind:b.item_kind,item_index:Number(b.item_index),activity_date:b.activity_date,timezone:b.timezone,completed:true,notes:b.notes,effort:b.effort?Number(b.effort):null});
-    toast('Your log and note are saved.');await render();focusDailyLog(b.assignment_id,b.item_kind,Number(b.item_index));
+    const owner=session.user?.id,hash=location.hash;
+    await saveFormTask(f,{write:()=>api('/assignments/'+b.assignment_id+'/activity','PUT',{item_kind:b.item_kind,item_index:Number(b.item_index),activity_date:b.activity_date,timezone:b.timezone,completed:true,notes:b.notes,effort:b.effort?Number(b.effort):null}),destination:hash.slice(1),success:'Your log and note are saved.',confirmation:'Your log and note are saved. Your other unsaved notes are still here.',linkLabel:'Open my saved day',unconfirmed:'The note save wasn’t confirmed. Reopen your day to check before trying again.',canRefresh:()=>!dailyHasDrafts(f)});
+    if(owner===session.user?.id&&hash===location.hash&&!f.isConnected)focusDailyLog(b.assignment_id,b.item_kind,Number(b.item_index));
   }
 }
 function activityFromButton(button) {
@@ -107,14 +108,19 @@ function focusDailyLog(assignmentId,kind,index) {
   for(let parent=savedButton?.parentElement;parent;parent=parent.parentElement)if(parent.tagName==='DETAILS')parent.open=true;
   savedButton?.focus({preventScroll:true});
 }
+// A completed tick must never wipe another card’s unsaved reflection.
+function dailyHasDrafts(except=null) {
+ return [...document.querySelectorAll('form[data-form="activity-note"]')].some(f=>f!==except&&[...f.elements].some(c=>{
+  if(c.type==='hidden'||!c.name)return false;
+  if(c.tagName==='SELECT')return c.value!==([...c.options].find(o=>o.defaultSelected)?.value||c.options[0]?.value||'');
+  return c.value!==c.defaultValue;
+ }));
+}
 document.addEventListener('click',async e=>{
-  const button=e.target.closest('[data-daily-action]');if(!button)return;
-  const {assignmentId,payload}=activityFromButton(button);button.disabled=true;
-  try {
-    await api('/assignments/'+assignmentId+'/activity','PUT',payload);
-    toast(payload.completed?'Saved. One step at a time.':'Log removed. You can add it again whenever you like.');await render();
-    focusDailyLog(assignmentId,payload.item_kind,payload.item_index);
-  }catch(error){toast(error.message);}finally{button.disabled=false;}
+ const button=e.target.closest('[data-daily-action]');if(!button||button.disabled)return;
+ const {assignmentId,payload}=activityFromButton(button),owner=session.user?.id,hash=location.hash;
+ await removeRecordTask(button,{write:()=>api('/assignments/'+assignmentId+'/activity','PUT',payload),success:payload.completed?'Your activity is saved.':'Log removed. You can add it again whenever you like.',unconfirmed:'This change wasn’t confirmed. Check your saved day before trying again.',doneLabel:payload.completed?'Saved ✓':'Log removed',canRefresh:()=>!dailyHasDrafts()});
+ if(owner===session.user?.id&&hash===location.hash&&!button.isConnected)focusDailyLog(assignmentId,payload.item_kind,payload.item_index);
 });
 
 function checkinMonday(timezone,now=new Date()){const parts=new Intl.DateTimeFormat('en-CA',{timeZone:timezone||Intl.DateTimeFormat().resolvedOptions().timeZone,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now),get=k=>parts.find(p=>p.type===k).value;const day=new Date(`${get('year')}-${get('month')}-${get('day')}T12:00:00Z`);day.setUTCDate(day.getUTCDate()-((day.getUTCDay()+6)%7));return day.toISOString().slice(0,10);}

@@ -1,8 +1,11 @@
 /* A focused coaching workspace. Reads saved records; every change uses an existing form. */
+function coachPracticeClient(d,userId){return (d?.clients||[]).some(client=>client.id===userId&&client.is_practice);}
+function coachClientName(d,userId,name){return (name||'Client')+(coachPracticeClient(d,userId)?' · Practice · fictional':'');}
+function coachActiveClientCount(d){const practice=new Set((d.clients||[]).filter(client=>client.is_practice).map(client=>client.id));return new Set((d.requests||[]).filter(request=>request.kind==='coaching'&&request.active&&!practice.has(request.user_id)).map(request=>request.user_id)).size;}
 function coachHasFeedback(c) { return String(c.feedback||'').trim().length>0; }
 function coachClientMatches(c,search='') {
  const term=String(search).trim().toLowerCase();
- const text=[c.name,c.email,c.profile?.goals,c.profile?.fitness_goal].map(value=>String(value||'')).join(' ').toLowerCase();
+ const text=[c.name,c.email,c.profile?.goals,c.profile?.fitness_goal,c.is_practice?'practice fictional':''].map(value=>String(value||'')).join(' ').toLowerCase();
  return term.split(/\s+/).every(word=>text.includes(word));
 }
 function coachMissingPlans(d,r) {
@@ -14,9 +17,9 @@ function coachMissingPlans(d,r) {
 }
 function coachAttention(d) {
  const attention=[],waiting=[],requests=d.requests||[];
- for(const c of d.checkins||[])if(!coachHasFeedback(c))attention.push({kind:'checkin',id:c.id,client:c.client_name,title:'Reply to a check-in',detail:'Week of '+c.week,href:'/admin/checkins?status=pending&checkin='+encodeURIComponent(c.id),action:'Read & reply',priority:1,date:c.week||''});
+ for(const c of d.checkins||[])if(!coachHasFeedback(c))attention.push({kind:'checkin',id:c.id,client:coachClientName(d,c.user_id,c.client_name),title:'Reply to a check-in',detail:'Week of '+c.week,href:'/admin/checkins?status=pending&checkin='+encodeURIComponent(c.id),action:'Read & reply',priority:1,date:c.week||''});
  for(const r of requests){
-  const base={id:r.id,client:r.client_name,date:r.created_at||'',href:'/request/'+encodeURIComponent(r.id),action:'Open request'};
+  const base={id:r.id,client:coachClientName(d,r.user_id,r.client_name),date:r.created_at||'',href:'/request/'+encodeURIComponent(r.id),action:'Open request'};
   if(['withdrawn','declined'].includes(r.status))continue;
   // A proposal does not change request status. Its booking state determines who needs to respond.
   if(r.kind==='chef'&&r.booking_status==='proposed')waiting.push({...base,kind:'proposal',title:'Waiting for proposal acceptance',detail:r.service_title});
@@ -39,16 +42,16 @@ function coachQueueRow(item) {
 }
 function coachOverview(d) {
  if(typeof ownerWorkbench==='function')return ownerWorkbench(d);
- const {attention,waiting}=coachAttention(d),active=new Set((d.requests||[]).filter(r=>r.kind==='coaching'&&r.active).map(r=>r.user_id)).size;
+ const {attention,waiting}=coachAttention(d),active=coachActiveClientCount(d);
  const today=new Date().toISOString().slice(0,10),bookings=(d.requests||[]).filter(r=>r.kind==='chef'&&r.booking_status==='confirmed'&&r.details?.date>=today).sort((a,b)=>a.details.date.localeCompare(b.details.date));
  return `<div class="coach-welcome"><div><span class="eyebrow">In their corner</span><h2>A clear next step.<br><span class="serif">A little more time for people.</span></h2><p>Review check-ins and requests, record agreed next steps, then prepare what comes next.</p></div><svg class="coach-welcome-art" viewBox="0 0 180 160" width="180" height="160" aria-hidden="true"><path d="M25 33q55-22 124 8l-13 104-112-6Z" fill="#e3e9ca"/><rect x="36" y="24" width="101" height="114" rx="11" fill="#fffdf7" stroke="#252820" stroke-width="3" transform="rotate(5 86 81)"/><rect x="67" y="14" width="40" height="22" rx="8" fill="#d6ee58" stroke="#252820" stroke-width="3"/><path d="m52 56 6 7 12-13m-18 32 6 7 12-13m-18 32 6 7 12-13m13-48h32M83 85h32M83 111h22" fill="none" stroke="#657943" stroke-width="4" stroke-linecap="round"/><path d="M144 45c-12-16-30 2 0 24 30-22 12-40 0-24Z" fill="#d88663" stroke="#252820" stroke-width="2"/></svg></div><div class="coach-summary"><a href="#/admin/checkins?status=pending"><span class="coach-summary-icon" aria-hidden="true">💬</span><strong>${(d.checkins||[]).filter(c=>!coachHasFeedback(c)).length}</strong><span>Check-ins to reply to</span><span class="coach-summary-arrow" aria-hidden="true">↗</span></a><a href="#/admin/requests?status=attention"><span class="coach-summary-icon" aria-hidden="true">✉</span><strong>${(d.requests||[]).filter(r=>['submitted','under_review'].includes(r.status)).length}</strong><span>Requests to review</span><span class="coach-summary-arrow" aria-hidden="true">↗</span></a><a href="#/admin/clients"><span class="coach-summary-icon" aria-hidden="true">✳</span><strong>${active}</strong><span>Active coaching clients</span><span class="coach-summary-arrow" aria-hidden="true">↗</span></a></div><section class="card coach-attention"><div class="row"><h3>Your next useful steps</h3><span class="pill">${attention.length} ${attention.length===1?'step':'steps'}</span></div><p class="micro">Check-ins first, then requests, inactive services and plans. Every action opens the saved record for your review.</p>${attention.length?`<ul class="coach-queue">${attention.slice(0,6).map(coachQueueRow).join('')}</ul>${attention.length>6?`<details><summary>More to review (${attention.length-6})</summary><ul class="coach-queue">${attention.slice(6).map(coachQueueRow).join('')}</ul></details>`:''}`:empty('A little breathing room.','No unanswered check-ins, requests to review or missing plans right now.')}<div class="actions coach-shortcuts">${link('/admin/clients','Find a client ↗','secondary small')}${link('/admin/plans?view=publish','Publish an agreed plan ↗','secondary small')}</div></section>${waiting.length?`<details class="card coach-waiting"><summary>Waiting for clients (${waiting.length})</summary><p class="micro">These requests need a client response. They are kept separate from your action queue.</p><ul class="coach-queue">${waiting.map(coachQueueRow).join('')}</ul></details>`:''}${bookings.length?`<section class="card"><h3>Next confirmed gatherings</h3><ul class="coach-queue">${bookings.slice(0,3).map(r=>coachQueueRow({kind:'booking',client:r.client_name,title:'Confirmed · '+r.details.date,detail:r.service_title,href:'/request/'+encodeURIComponent(r.id),action:'View booking'})).join('')}</ul>${bookings.length>3?link('/admin/requests?kind=chef','All dining requests ↗','secondary small'):''}</section>`:''}<section class="card"><span class="eyebrow">Your creative corner</span><h3>Give your work a home.</h3><p>Publish a creation, refresh your story or check your website setup.</p><div class="actions">${link('/admin/creations','Open your studio ↗','lime')}${link('/admin/setup','Launch checklist','secondary')}</div></section>`;
 }
 function coachClientCard(c,d) {
  const p=c.profile||{},requests=(d.requests||[]).filter(r=>r.user_id===c.id),active=requests.filter(r=>r.kind==='coaching'&&r.active),pending=(d.checkins||[]).filter(x=>x.user_id===c.id&&!coachHasFeedback(x));
  const profileName=typeof profileCharacter==='function'?profileCharacter(p,c.name):esc(c.name),goal=typeof fitnessGoalNames!=='undefined'?fitnessGoalNames[p.fitness_goal]:'';
- const search=[c.name,c.email,p.goals,p.fitness_goal].map(v=>String(v||'')).join(' ').toLowerCase();
+ const search=[c.name,c.email,p.goals,p.fitness_goal,c.is_practice?'practice fictional':''].map(v=>String(v||'')).join(' ').toLowerCase();
  return `<article class="card coach-client-card" data-coach-client-card data-active="${active.length>0}" data-feedback="${pending.length>0}" data-plan="${active.some(r=>coachMissingPlans(d,r).length>0)}" data-search="${esc(search)}">
-  <div class="row coach-client-header"><div class="coach-client-identity"><h3 class="profile-heading">${profileName}</h3><p class="coach-client-email">${esc(c.email)}</p></div>${pill(active.length?active.length+' active '+(active.length===1?'service':'services'):'No active coaching')}</div>
+  <div class="row coach-client-header"><div class="coach-client-identity"><h3 class="profile-heading">${profileName}</h3>${c.is_practice?pill('Practice · fictional'):''}<p class="coach-client-email">${esc(c.email)}</p></div>${pill(active.length?active.length+' active '+(active.length===1?'service':'services'):'No active coaching')}</div>
   ${goal||p.goals?`<p class="coach-client-goal"><span aria-hidden="true">✳</span> ${esc(goal||p.goals)}</p>`:''}
   <div class="actions coach-client-actions">${link('/admin/checkins?status='+ (pending.length?'pending':'all')+'&client='+encodeURIComponent(c.id),pending.length?pending.length+' '+(pending.length===1?'check-in':'check-ins')+' to reply to ↗':'Check-ins ↗',pending.length?'small':'secondary small')}${typeof fitnessProfileFields==='function'?`${link('/admin/rhythm?client='+encodeURIComponent(c.id),'Their week ↗','secondary small')}${link('/admin/fitness?client='+encodeURIComponent(c.id),'Progress ↗','secondary small')}${link('/admin/nutrition?client='+encodeURIComponent(c.id),'Nutrition ↗','secondary small')}`:''}</div>
   <div class="coach-client-records">
@@ -89,7 +92,7 @@ function coachCheckinContext(c,d) {
 function coachCheckinCard(c,d) {
  const answered=coachHasFeedback(c);
  return `<article class="card coach-checkin-card ${answered?'coach-checkin-answered':'coach-checkin-pending'}">
-  <div class="row coach-checkin-header"><div><h3>${esc(c.client_name)}</h3><p class="micro">Week of ${esc(c.week)}</p></div>${pill(answered?'feedback saved':'needs your feedback')}</div>
+  <div class="row coach-checkin-header"><div><h3>${esc(coachClientName(d,c.user_id,c.client_name))}</h3><p class="micro">Week of ${esc(c.week)}</p></div>${pill(answered?'feedback saved':'needs your feedback')}</div>
   <section class="coach-reflection" aria-label="Client reflection"><div class="coach-reflection-heading"><h4>Their week</h4><p class="coach-energy"><span aria-hidden="true">⚡</span> Energy <strong>${esc(c.energy)}<span>/5</span></strong></p></div><p class="pre">${esc(c.progress)}</p></section>
   ${c.notes||c.measurements?`<details class="coach-client-extra"><summary>Client notes${c.measurements?' & optional measurements':''}</summary>${c.notes?`<p class="pre">${esc(c.notes)}</p>`:''}${c.measurements?`<p class="pre">Optional measurements: ${esc(c.measurements)}</p>`:''}</details>`:''}
   ${coachCheckinContext(c,d)}

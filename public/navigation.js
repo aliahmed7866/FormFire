@@ -47,7 +47,7 @@ function workspaceTasks(admin=false) {
   ['progress','Review plan activity','Saved training and meal-plan activity.','workout completion history'],
   ['fitness','Review fitness progress','Comparable measurements and the client’s goal.','weight strength metrics chart trend'],
   ['creations','Publish a creation','Upload photos and tell the stories behind your work.','portfolio photo image gallery draft publish'],
-  ['site-mode','Website mode','Choose Portfolio or Business, private dining, the gallery and account creation.','settings switch signups registration'],
+  ['site-mode','Website mode','Choose your public website mode or pause for maintenance or a career break.','settings switch signups registration pause maintenance career break reopen'],
   ['website','Open website editor','Change words, colours and artwork. Arrange the homepage, preview and publish.','content cms about words copy colours colors art layout appearance'],
   ['security','Secure my account','Password, recovery codes and active sessions.','password recovery authenticator codes'],
   ['services','Manage services','Published services, descriptions and confirmed prices.','package price offers'],

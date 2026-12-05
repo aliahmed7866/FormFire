@@ -8,6 +8,39 @@ function clientCoachAction(d,day) {
   if(d.requests.some(r=>r.active))return ['Your coach','How has your week felt?','A win, a tricky moment or a question. There’s room for all of it.','/portal/checkins','Catch up with Alex'];
   return ['Your coach','A conversation comes first.','Follow your enquiry or find the support that fits you.','/portal/requests','My requests'];
 }
+// These choices describe saved plans and records, never a guessed completion or target.
+function clientTrainingAction(d,day,entries) {
+ const plans=currentActivePlans(d).filter(a=>a.kind==='training'),items=planItems(plans);
+ if(!plans.length)return ['Move','Movement that feels like you.','Keep a note of everyday movement you enjoy, at your pace.','/portal/movement','Move your way'];
+ if(!items.length)return ['Move','Your guidance from Alex.','Open your published training plan and follow the notes agreed with Alex.','/plan/'+plans[0].id,'Read my training plan'];
+ const scheduled=items.filter(i=>scheduleMatch(i.item.day,day)==='scheduled');
+ if(!entries)return ['Move','Your training, ready to open.','We couldn’t check today’s saved logs. Open training to see your programme.','/portal/today','Open training'];
+ const remaining=scheduled.filter(i=>!entries.some(e=>sameActivity(e,i,day)));
+ if(remaining.length)return ['Move',remaining[0].title,remaining.length===1?'Your scheduled session for today. Open the guidance, then record how it went.':remaining.length+' scheduled sessions without a saved log. Choose what fits your agreed plan.','/portal/today','Open today’s training'];
+ if(scheduled.length)return ['Move','Your training is logged.','Your scheduled session'+(scheduled.length===1?' is':'s are')+' saved for today. Your notes are there whenever you need them.','/portal/today','Review my saved training'];
+ if(items.some(i=>scheduleMatch(i.item.day,day)==='flexible'))return ['Move','Training that fits today.','Your plan has flexible sessions. Choose the timing agreed with Alex.','/portal/today','Choose a session'];
+ for(let offset=1;offset<7;offset++){
+  const nextDay=dateShift(day,offset),next=items.find(i=>scheduleMatch(i.item.day,nextDay)==='scheduled');
+  if(next)return ['Move','A little breathing room.','Next on your schedule: '+next.title+' · '+rhythmDateLabel(nextDay)+'.',dailyLink(nextDay,d.user.profile?.timezone||Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'),'Preview my next session'];
+ }
+ return ['Move','Training that fits today.','See your programme and saved workout notes.','/portal/today','Open training'];
+}
+function clientFoodAction(d,day,meals,entries) {
+ if(meals?.entries.some(e=>e.day===day&&!e.logged_at))return ['Eat','Something good is on the menu.','Your planned meals are ready when you are.','/portal/planner?day='+day,'Open my meals'];
+ const plans=currentActivePlans(d).filter(a=>a.kind==='meal'),scheduled=planItems(plans).filter(i=>scheduleMatch(i.item.day,day)==='scheduled');
+ const next=scheduled.find(i=>!entries||!entries.some(e=>sameActivity(e,i,day)));
+ if(next)return ['Eat',next.item.recipe.title,'From Alex’s meal plan for today. Your serving notes and preparation are together.',dailyPlanRoute(next),'Open my meal plan'];
+ if(meals?.entries.some(e=>e.day===day&&e.logged_at))return ['Eat','Your meal notes are saved.','Revisit your diary, or choose something for another day.','/portal/nutrition?day='+day,'Open my food diary'];
+ if(plans.length)return ['Eat','Good food, planned with Alex.','Your published recipes, serving notes and shopping list are ready.','/plan/'+plans[0].id,'Open my meal plan'];
+ return ['Eat','What sounds good today?','Find a recipe you enjoy. Logging food is always optional.','/portal/recipes','Find a meal'];
+}
+function clientHomeLoadNotice(names) {
+ return names.length?`<div class="notice client-load-notice" role="status"><div><strong>We couldn’t load everything yet.</strong><p>We couldn’t load ${esc(names.join(', '))}. Your saved records haven’t been changed. The other parts of your space are ready.</p></div><button type="button" class="secondary small" data-action="retry-page">Try again</button></div>`:'';
+}
+function clientLatestFeedback(d,day) {
+ const week=dateShift(day,-((new Date(day+'T12:00:00Z').getUTCDay()+6)%7)),latest=d.checkins.filter(c=>c.feedback).sort((a,b)=>b.week.localeCompare(a.week))[0];
+ return latest&&latest.week<week?`<aside class="client-feedback-return"><div><span class="eyebrow">Your latest feedback</span><p>Alex’s response to your check-in from ${clientWeekDate(latest.week)}.</p></div>${link('/portal/checkins?week='+latest.week,'Read feedback','secondary small')}</aside>`:'';
+}
 function clientActionArt(kind) {
   const scene=kind==='Eat'?'eat':kind==='Move'?'move':'coach';
   const drawings={

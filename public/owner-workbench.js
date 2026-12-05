@@ -38,7 +38,7 @@ function ownerTaskRow(item) {
  return `<li class="owner-task" data-owner-task data-group="${esc(item.group)}" data-search="${esc(search)}"><div class="owner-task-copy"><span class="owner-task-category">${names[item.group]||'Coaching'}</span><h4>${esc(item.title)}</h4><p>${item.client?`<strong>${esc(item.client)}</strong> · `:''}${esc(item.detail||'')}</p>${item.date&&!['checkin','followup'].includes(item.kind)?`<small>${esc('Saved '+ownerSavedTime(item.date))}</small>`:''}</div>${link(item.href,item.action,'secondary small')}</li>`;
 }
 function ownerWorkbench(d) {
- const {items,waiting,upcoming}=ownerQueue(d),summary=d.workbench||{},active=new Set((d.requests||[]).filter(r=>r.kind==='coaching'&&r.active).map(r=>r.user_id)).size;
+ const {items,waiting,upcoming}=ownerQueue(d),summary=d.workbench||{},active=coachActiveClientCount(d);
  const groups=[['all','Everything'],['coaching','Coaching'],['enquiries','Dining'],['money','Money'],['website','Website'],['care','Workspace care']];
  const today=new Date().toISOString().slice(0,10),bookings=(d.requests||[]).filter(r=>r.kind==='chef'&&r.booking_status==='confirmed'&&r.details?.date>=today).sort((a,b)=>a.details.date.localeCompare(b.details.date));
  return `<section class="owner-today"><div><span class="eyebrow">A little focus. More time for people.</span><h2>Let’s make room<br>for <span class="serif">the good work.</span></h2><p>Your saved requests, client follow-ups and website drafts, brought together.</p><div class="actions">${link('/admin/checkins?status=pending','Reply to check-ins','lime')}${link('/admin/creations?edit=new','Add a creation','secondary')}</div></div><img class="owner-chef-mascot" src="/art-chef-mascot.webp" alt="" width="640" height="960" decoding="async"></section>

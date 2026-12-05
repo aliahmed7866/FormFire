@@ -344,6 +344,26 @@ export function ownerGuide(cloud:boolean):OwnerGuide {
         'Net receipts are not profit: this view does not calculate business costs, taxes or independently verified revenue. A manual entry is only as accurate as the source you checked.',
       ],[destination('Open Money','/admin/money'),destination('Review Activity','/admin/audit')],['manual-payments','chef-proposals']),
 
+      article('site-pause','website','Pause the public website','Take a maintenance or career break while existing clients keep their space.',[
+        'Open Website mode and find Website availability. Choose maintenance or a career break, then write the holding-page message you want visitors to see.',
+        'Preview the holding page. An optional return date is a message to visitors; it does not automatically reopen the website.',
+        'Save the availability setting and check the website in a signed-out window. Visitors see the illustrated holding page and existing-client sign-in.',
+        'Existing accounts can sign in normally to use their plans and records. Owner access uses the same sign-in and retains its password and authenticator checks.',
+        'To reopen, return to Website availability, choose Open and save. Your Portfolio or Business options and published content are retained.',
+      ],[
+        'Pausing closes public browsing, new account creation and guest enquiries. It does not cancel active coaching, bookings or invoices, or send messages to clients.',
+        'Privacy and account recovery remain available. A paused website cannot erase content someone already downloaded or saw in a search engine.',
+      ],[destination('Website availability','/admin/site-mode')],['website-modes','account-security']),
+      article('practice-client','client','Try the app as a client','Use an explicitly fictional client to learn the complete client journey.',[
+        'Open Clients and find Practice client. Get sign-in details to generate a private password for this fictional account.',
+        'Open a private browsing window or a separate browser. Use the displayed email and password at the normal sign-in page; your owner workspace stays open in your usual browser.',
+        'Try Today, the sample training and meal plans, food logging, progress and a weekly check-in. Everything saved belongs to this practice account.',
+        'Return to your owner window to inspect that client and try feedback or plan publishing.',
+        'If you need another password, generate new sign-in details. This signs out previous practice-client sessions while retaining its saved experiments.',
+      ],[
+        'The sample records are fictional and clearly labelled. They are not Alex’s results, real client outcomes or personalised advice. Use fictional details only.',
+        'Sign-in details are shown only after the owner action and are not saved in browser storage. Keep them private; the practice login has normal client permissions, never administrator access.',
+      ],[destination('Practice client','/admin/clients')],['daily-schedule','weekly-checkins','plan-studio']),
       article('website-modes','website','Switch between Portfolio and Business','Choose what a visitor can see without changing client records.',[
         'Open Website mode in Your website. Choose Portfolio to introduce your studies, food and training, or Business to show coaching services.',
         'Choose whether to show your creations, accept private dining enquiries and allow new accounts. Each mode remembers its own switches.',
@@ -352,7 +372,7 @@ export function ownerGuide(cloud:boolean):OwnerGuide {
       ],[
         'Existing accounts keep their sign-in, recovery and records when you close registration.',
         'Guest dining needs a published private dining service. On the cloud website, publish your policies before collecting guest enquiries or opening registration.',
-      ],[destination('Website mode','/admin/site-mode')],['website-copy','business-policies','portfolio','chef-enquiries']),
+      ],[destination('Website mode','/admin/site-mode')],['site-pause','website-copy','business-policies','portfolio','chef-enquiries']),
       article('portfolio','website','Publish a creation with a photo and story','Make the collection a home for Alex’s actual work, with a private draft before it goes public.',[
         'Open Creations → Add a creation. Choose a JPG, PNG or WebP photo you have permission to share and wait for Photo stored.',
         'Describe the photo for someone who cannot see it. Add a title, collection, short summary and any story or photo credit you want to share.',
