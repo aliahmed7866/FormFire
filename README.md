@@ -2,7 +2,9 @@
 
 A coaching, food and private-dining app built around Alex’s work. Clients can find their plans, record a workout or meal, and keep in touch through check-ins. Alex manages the website and client workspace from the same sign-in.
 
-**Live site:** [formfire.uk](https://formfire.uk) · **Release:** 0.43.0
+**Live site:** [formfire.uk](https://formfire.uk) · **Release:** 0.44.0
+
+Client check-ins now use four visual steps: **Feel → Notice → Next step → Support**. Questions adapt to the client's selected weekly focus, with optional notes and configured WhatsApp contact. Private small-win stamps recognise saved activity and reflection; clients can switch them off in Account → App preferences.
 
 Alex can open **Clients → Practice client → Open as practice client** to try the real client journey. **Back to admin** returns to Clients. Experiments persist in the fictional account; other tabs in the same browser share the switch. A practice password by itself never grants admin access.
 

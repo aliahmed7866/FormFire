@@ -137,12 +137,15 @@ export function ownerGuide(cloud:boolean):OwnerGuide {
       ],[destination('Open Clients','/admin/clients'),destination('Client weeks','/admin/rhythm')],['fitness-progress','privacy','deletion-requests']),
 
       article('weekly-checkins','coaching','Read a weekly check-in and send feedback','Check-ins keep a client’s own account of their week beside your response.',[
-        'Clients with an active service open Check-ins, choose the Monday that starts the week, describe their progress and choose their energy level. Notes and measurements can be left blank.',
+        'Clients with active coaching open Check-ins and move through Feel, Notice, Next step and Support. They choose their weekly focus and tap answers about energy, their goal, a manageable next step and the help they want. Recovery, small wins, barriers, confidence and written notes are optional.',
+        'The selected focus starts from their profile goal but can be changed for that week. Changing it does not rewrite their profile or published plan. The saved entry keeps its question wording and goal even if either changes later.',
         'Open owner Check-ins. Use the client and feedback filters to find entries still needing your attention.',
-        'Read the whole entry, then write Private feedback to this client. Although it says private, this means private to that client and the owner; the client will see your response.',
+        'Read their selected answers and optional words, then write Private feedback to this client. Their support choice can help you decide what to discuss; it does not automatically change their plan. Private means shared only with that client and the owner; the client will see your response.',
         'Choose Send feedback and check the saved response. The client can reopen the same weekly entry to read it. After replying to a selected check-in, use Set a follow-up to record your next private action if one is needed.',
       ],[
-        'A client can send one check-in per Monday-based week. A draft is not a submitted check-in. An inactive service prevents a new submission.',
+        'A client can send one check-in per Monday-based week. A draft is not submitted. An unchanged visual submission can be retried after a lost response without creating another record; different answers for an already saved week are rejected for review.',
+        'When WhatsApp is configured and visible to clients, the check-in shows a chat link. It opens a generic editable greeting, never their answers or health details, and sends nothing automatically. External chats are not synced to the app.',
+        'Small-win stamps recognise confirmed records, including reflection and making room for recovery. They are not fitness scores or streaks. Clients can hide them in Account → App preferences. These coaching prompts do not assess health or prescribe a plan.',
         'The server rejects stale edits if this check-in or its feedback changed in another tab. Choose Reload saved version and compare draft, then review the current saved text before replacing it. Sending feedback records it in the app; there is no connected email notification.',
       ],[destination('Open Check-ins','/admin/checkins'),destination('Open Clients','/admin/clients')],['activate-coaching','request-updates','client-weeks']),
 

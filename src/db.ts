@@ -42,6 +42,7 @@ export function openDb(dir: string) {
     [24, '024_client_followups.sql'],
     [25, '025_site_pause.sql'],
     [26, '026_practice_sessions.sql'],
+    [27, '027_visual_checkins.sql'],
   ] as const) {
     if (db.prepare('SELECT version FROM migrations WHERE version=?').get(version)) continue;
     db.exec('BEGIN IMMEDIATE');

@@ -1,4 +1,5 @@
 import { practiceClientStatus, practiceClientCredentials, isPracticeClient } from './practice-client.ts';
+import { clientCheckinGuide, checkinInput, sameCheckin, decorateCheckin } from './checkins.ts';
 import {pauseSettings,savePause,pausedDocument,pausePublicApis,pausePolicyPaths,isSiteDocument} from './site-pause.ts';
 import {openFollowups,followupHistory,createFollowup,changeFollowup} from './client-followups.ts';
 import {previewPlanPublication,publishPlan} from './plan-publishing.ts';
@@ -414,6 +415,8 @@ export function createHandler(options: {
           '/owner-workbench.js': ['owner-workbench.js', 'text/javascript'],
           '/practice-client.js': ['practice-client.js', 'text/javascript'],
           '/practice-client.css': ['practice-client.css', 'text/css'],
+          '/checkin-journey.js': ['checkin-journey.js', 'text/javascript'],
+          '/checkin-journey.css': ['checkin-journey.css', 'text/css'],
           '/client-followups.js': ['client-followups.js', 'text/javascript'],
           '/owner-workbench.css': ['owner-workbench.css', 'text/css'],
           '/art-spices.svg': ['art-spices.svg', 'image/svg+xml'],
@@ -1637,28 +1640,35 @@ export function createHandler(options: {
           return send(200, { ok: true });
         }
       }
+      if (p === '/api/checkins/guide' && method === 'GET') {
+        activityOwner();
+        return send(200, clientCheckinGuide(parse(user.profile)));
+      }
       if (p === '/api/checkins' && method === 'POST') {
-        verified();
+        activityOwner();
         check(
-          get('SELECT id FROM requests WHERE user_id=? AND active=1', user.id),
-          'An active service is needed for a check-in.',
+          get("SELECT id FROM requests WHERE user_id=? AND kind='coaching' AND active=1 AND status NOT IN ('withdrawn','declined')", user.id),
+          'Active coaching is needed for a check-in.',
           409,
         );
         const week = date(b.week, 'week starting date');
         check(new Date(week).getUTCDay() === 1, 'Choose the Monday of your check-in week.');
-        const old = get('SELECT id FROM checkins WHERE user_id=? AND week=?', user.id, week);
+        const value = checkinInput(b), old = get('SELECT * FROM checkins WHERE user_id=? AND week=?', user.id, week);
+        if (old && sameCheckin(old, value)) return send(201, { ok: true, id: old.id, already_saved: true });
         check(!old, 'You have already checked in for this week.', 409);
+        const checkinId = id();
         run(
-          'INSERT INTO checkins(id,user_id,week,progress,energy,notes,measurements) VALUES(?,?,?,?,?,?,?)',
-          id(),
+          'INSERT INTO checkins(id,user_id,week,progress,energy,notes,measurements,reflection) VALUES(?,?,?,?,?,?,?,?)',
+          checkinId,
           user.id,
           week,
-          text(b.progress, 'Progress'),
-          integer(b.energy, 'Energy', 1, 5),
-          text(b.notes || '', 'Notes', 4000, false),
-          text(b.measurements || '', 'Measurements', 1000, false),
+          value.progress,
+          value.energy,
+          value.notes,
+          value.measurements,
+          value.reflection,
         );
-        return send(201, { ok: true });
+        return send(201, { ok: true, id: checkinId });
       }
       if (p === '/api/shopping' && method === 'GET') {
         activityOwner();
@@ -1698,7 +1708,7 @@ export function createHandler(options: {
             'SELECT * FROM assignments WHERE user_id=? ORDER BY created_at DESC,rowid DESC',
             user.id,
           ).map((a) => ({ ...a, snapshot: parse(a.snapshot) })),
-          checkins: all('SELECT * FROM checkins WHERE user_id=? ORDER BY week DESC', user.id),
+          checkins: all('SELECT * FROM checkins WHERE user_id=? ORDER BY week DESC', user.id).map(decorateCheckin),
           invoices: all(
             'SELECT * FROM invoices WHERE user_id=? ORDER BY created_at DESC',
             user.id,
@@ -1842,7 +1852,7 @@ export function createHandler(options: {
             ),
             checkins: all(
               'SELECT c.*,u.name client_name FROM checkins c JOIN users u ON u.id=c.user_id ORDER BY week DESC',
-            ).map(c => ({...c, feedback_revision: feedbackRevision(c)})),
+            ).map(c => ({...decorateCheckin(c), feedback_revision: feedbackRevision(c)})),
             invoices: all(
               'SELECT i.*,u.name client_name FROM invoices i JOIN users u ON u.id=i.user_id ORDER BY i.created_at DESC',
             ).map(decorateInvoice),

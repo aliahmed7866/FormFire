@@ -3,3 +3,23 @@
 @media(max-width:1000px){.planner-layout{grid-template-columns:1fr}.planner-shopping{margin-top:1.5rem}.habit-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:650px){.rhythm-lead{grid-template-columns:1fr;padding:1rem 0 1.6rem;gap:1rem}.rhythm-lead-art{display:none}.rhythm-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}.rhythm-shortcuts a:nth-child(2){border-right:0}.rhythm-shortcuts a:nth-child(-n+2){border-bottom:1px solid var(--line)}.rhythm-today,.rhythm-bottom,.guide-grid,.cooking-layout{grid-template-columns:1fr}.habit-tiles{grid-template-columns:1fr}.habit-tiles.compact{grid-template-columns:repeat(2,minmax(0,1fr))}.habit-tile{padding:.8rem;min-height:75px;gap:.6rem}.habit-tile strong{font-size:.8rem}.rhythm-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:1.3rem}.rhythm-summary strong{font-size:1.8rem}.cooking-instruction{font-size:1.15rem;min-height:0}.rhythm-page-heading h2{font-size:2rem}.planner-day>.row .button{font-size:.7rem}.cooking-layout .card{padding:1.2rem}.rhythm-bottom .card{padding:1.2rem}}
 @media(prefers-reduced-motion:no-preference){.habit-tile{transition:background-color .15s ease,border-color .15s ease}.habit-tile.done .habit-mark{animation:habit-noted .2s ease-out}@keyframes habit-noted{from{transform:scale(.85)}to{transform:scale(1)}}}
+
+/* Little illustrated moments stay optional and never become a score. */
+.habit-mark{position:relative;width:44px;height:48px;background:transparent;border-radius:0;color:var(--ink)}
+.habit-mark svg{display:block;max-width:100%;height:auto}
+.habit-tile.done .habit-mark{background:transparent;color:var(--ink)}
+.habit-saved-mark{position:absolute;bottom:0;right:-3px;display:grid;place-items:center;width:19px;height:19px;border-radius:50%;background:#324d20;color:#fff;font-size:.75rem;border:2px solid #e4edc9}
+.habit-tile-copy{min-width:0;overflow-wrap:anywhere}
+.habit-state{display:block;font-size:.72rem;color:var(--muted);margin-top:.45rem;font-weight:500}
+.habit-tile.done .habit-state{color:#38542b}
+.habit-tiles[data-quiet="true"] .habit-mark{animation:none}
+.client-small-wins>summary{display:list-item}
+.small-wins-collection{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));list-style:none;padding:0;margin:1rem 0;gap:.75rem}
+.small-wins-collection li{position:relative;min-width:0;display:flex;align-items:flex-start;gap:.75rem;padding:1rem;border:1px dashed #b5bea5;border-radius:14px;background:#f4f5e9}
+.small-win-art{flex:none;display:grid;place-items:center;width:48px;height:52px;border-radius:50%;background:#e8edd4;color:var(--ink)}
+.small-wins-collection strong{display:block;font-size:.9rem;line-height:1.4;overflow-wrap:anywhere;padding-right:14px}
+.small-wins-collection p{font-size:.78rem;line-height:1.5;margin:.45rem 0 0;color:var(--muted)}
+.small-win-saved{position:absolute;top:.65rem;right:.65rem;color:#38542b;font-size:.8rem;font-weight:700}
+.client-small-wins>p{max-width:70ch}
+@media(max-width:950px){.small-wins-collection{grid-template-columns:1fr}.small-wins-collection li{align-items:center}.small-wins-collection strong{padding-right:18px}}
+@media(max-width:650px){.habit-tiles.compact .habit-mark{width:32px;height:36px}.habit-tiles.compact .habit-tile{align-items:flex-start}.habit-tiles.compact .habit-saved-mark{width:16px;height:16px;font-size:.6rem;right:-1px}.habit-tiles.compact .habit-state{font-size:.65rem}.small-wins-collection li{padding:.8rem}.small-win-art{width:40px;height:44px}.small-win-art svg{width:36px;height:36px}}

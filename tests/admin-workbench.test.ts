@@ -27,6 +27,9 @@ test('Revisions include relevant saved content and record identity',()=>{
  assert.notEqual(notesRevision({id:'a',admin_notes:'one'}),notesRevision({id:'a',admin_notes:'two'}));assert.notEqual(notesRevision({id:'a'}),notesRevision({id:'b'}));
  const checkin={id:'a',week:'2026-11-30',progress:'A good week',energy:3,notes:'',measurements:'',feedback:''};
  for(const key of ['progress','notes','measurements','feedback','week'])assert.notEqual(feedbackRevision(checkin),feedbackRevision({...checkin,[key]:'changed'}));
+ const reflection={version:1,goal:{id:'strength',label:'Get stronger'},answers:[{id:'support',question:'What would help?',choice_id:'talk',label:'I would like to talk'}]};
+ assert.notEqual(feedbackRevision(checkin),feedbackRevision({...checkin,reflection}));
+ assert.equal(feedbackRevision({...checkin,reflection}),feedbackRevision({...checkin,reflection:JSON.stringify(reflection)}));
 });
 test('Summary reads real saved drafts, ignores archived creations and bounds home queue metadata',()=>{
  const dir=mkdtempSync(join(tmpdir(),'ff-workbench-')),db=openDb(dir);

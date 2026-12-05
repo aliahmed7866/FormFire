@@ -17,6 +17,8 @@ test('Metric validation converts units and rejects invalid measurements',()=>{
  assert.equal(metricInput({...input,metric:'distance',value:5,unit:'mi'}).value,8.0467);
  for(const bad of [{...input,value:-1},{...input,unit:'stone'},{...input,day:'2026-02-30'},{...input,metric:'steps',unit:'steps',value:1.2},{...input,metric:'strength_load',unit:'kg',value:50,reps:5},{...input,metric:'energy',unit:'/5',value:6}])assert.throws(()=>metricInput(bad));
  assert.throws(()=>profileInput({fitness_goal:'admin'},{}));assert.throws(()=>profileInput({maintenance_min_kg:90,maintenance_max_kg:80},{}));assert.throws(()=>profileInput({timezone:'made/up'},{}));
+ assert.throws(()=>profileInput({show_milestones:'false'},{}));
+ assert.deepEqual(profileInput({show_milestones:false},{units:'metric'}),{units:'metric',show_milestones:false});
  assert.deepEqual(profileInput({goals:'A new goal'}, {units:'imperial',fitness_goal:'strength'}),{units:'imperial',fitness_goal:'strength',goals:'A new goal'});
 });
 test('Metrics persist, profiles retain goal history, and clients cannot read or mutate each other',async t=>{
@@ -25,9 +27,9 @@ test('Metrics persist, profiles retain goal history, and clients cannot read or 
  const alice=new Client(),bob=new Client(),admin=new Client(),anon=new Client(),aid=randomUUID(),bid=randomUUID(),pw='fictional long test password';for(const [uid,email,role] of [[aid,'alice@fitness.test','client'],[bid,'bob@fitness.test','client'],[randomUUID(),'alex@fitness.test','admin']])app.db.prepare('INSERT INTO users(id,email,name,password,role,verified) VALUES(?,?,?,?,?,1)').run(uid,email,email,passwordHash(pw),role);for(const [c,email] of [[alice,'alice@fitness.test'],[bob,'bob@fitness.test'],[admin,'alex@fitness.test']] as const)await c.call('/auth/login','POST',{email,password:pw});let entry:any;
  try{
  await t.test('Profiles have configurable goals, preferences, units and optimistic concurrency',async()=>{
-   const b={name:'Alice',profile_version:1,fitness_goal:'build_muscle',units:'imperial',avatar:'chef',timezone:'Europe/London',hide_weight:true,height_cm:170,goals:'Feel stronger',goal_notes:'Do my first pull-up',favourite_foods:'Pasta',experience:'Beginner'};assert.equal((await alice.call('/profile','PUT',b)).status,200);assert.equal((await alice.call('/profile','PUT',b)).status,409);
-   const user=(await alice.call('/session')).data.user;assert.equal(user.profile.fitness_goal,'build_muscle');assert.equal(user.profile.units,'imperial');assert.equal(user.profile_version,2);
-   await alice.call('/profile','PUT',{name:'Alice',fitness_goal:'maintain',maintenance_min_kg:65,maintenance_max_kg:68});const data=(await alice.call('/metrics')).data;assert.equal(data.goals.length,2);assert.equal(data.goals[0].goal,'build_muscle');assert.equal(data.profile.experience,'Beginner');
+   const b={name:'Alice',profile_version:1,fitness_goal:'build_muscle',units:'imperial',avatar:'chef',timezone:'Europe/London',hide_weight:true,show_milestones:false,height_cm:170,goals:'Feel stronger',goal_notes:'Do my first pull-up',favourite_foods:'Pasta',experience:'Beginner'};assert.equal((await alice.call('/profile','PUT',b)).status,200);assert.equal((await alice.call('/profile','PUT',b)).status,409);
+   const user=(await alice.call('/session')).data.user;assert.equal(user.profile.fitness_goal,'build_muscle');assert.equal(user.profile.units,'imperial');assert.equal(user.profile.show_milestones,false);assert.equal(user.profile_version,2);
+   await alice.call('/profile','PUT',{name:'Alice',fitness_goal:'maintain',maintenance_min_kg:65,maintenance_max_kg:68});const data=(await alice.call('/metrics')).data;assert.equal(data.goals.length,2);assert.equal(data.goals[0].goal,'build_muscle');assert.equal(data.profile.experience,'Beginner');assert.equal(data.profile.show_milestones,false,'Unrelated edits retain the quieter interface preference');
    assert.equal((await bob.call('/admin/clients/'+aid+'/profile','PUT',{name:'Intrusion',profile_version:3})).status,403);assert.equal((await admin.call('/admin/clients/'+aid+'/profile','PUT',{name:'Alice',profile_version:3,avatar:'leaf',role:'admin'})).status,200);assert.equal((await alice.call('/session')).data.user.role,'client');assert.equal((await admin.call('/admin/clients/'+aid+'/profile','PUT',{name:'Alice',profile_version:3})).status,409);
  });
  await t.test('Logs are private, idempotent, comparable and support correction',async()=>{
@@ -39,7 +41,7 @@ test('Metrics persist, profiles retain goal history, and clients cannot read or 
    assert.equal((await alice.call('/metrics','POST',{...b,reps:8,idempotency_key:randomUUID()})).status,201);assert.equal((await admin.call('/admin/metrics/'+aid)).data.entries.length,2);
  });
  await t.test('Export and restart retain data; deletion removes only the owned record',async()=>{
-   const data=(await alice.call('/export')).data;assert.equal(data.fitness.entries.length,2);assert.equal(data.fitness.goals.length,2);assert.ok(!JSON.stringify(data).includes('admin_notes'));
+   const data=(await alice.call('/export')).data;assert.equal(data.fitness.entries.length,2);assert.equal(data.fitness.goals.length,2);assert.equal(data.user.profile.show_milestones,false);assert.ok(!JSON.stringify(data).includes('admin_notes'));
    const again=openDb(dir);assert.equal(again.prepare('SELECT COUNT(*) n FROM fitness_metrics WHERE user_id=?').get(aid)?.n,2);again.close();
    assert.equal((await alice.call('/metrics/'+entry.id,'DELETE',{version:2})).status,200);assert.equal((await alice.call('/metrics')).data.entries.length,1);
  });

@@ -142,6 +142,30 @@ try{
  status(await call('/api/admin/checkins/'+cloudCheckin.id,'PUT',{feedback:'Cloud feedback',feedback_revision:cloudCheckin.feedback_revision},admin),200);
  status(await call('/api/admin/checkins/'+cloudCheckin.id,'PUT',{feedback:'Stale feedback',feedback_revision:cloudCheckin.feedback_revision},admin),409);
  status(await call('/api/admin/checkins/'+cloudCheckin.id,'PUT',{feedback:'Intrusion',feedback_revision:cloudCheckin.feedback_revision},bob),403);
+ // Visual answers are canonical, goal-specific snapshots, not client-provided labels.
+ status(await call('/api/checkins/guide'),401);status(await call('/api/checkins/guide','GET',undefined,admin),403);
+ const visualGuide=status(await call('/api/checkins/guide','GET',undefined,alice),200);
+ assert.equal(visualGuide.goals.length,8);assert.equal(visualGuide.steps.length,4);checks+=2;
+ for(const goal of visualGuide.goals)assert.equal(visualGuide.goal_questions[goal.id].length,8);checks++;
+ const visualReflection={version:1,goal:'strength',answers:{energy:'3',goal_reflection:'technique',next_step:'practise_movement',support:'simplify',recovery:'mixed',win:'rest',barrier:'time',confidence:'need_support'}};
+ const visualBody={week:'2026-11-23',reflection:visualReflection,notes:'Private fictional coaching note',progress:'',measurements:''};
+ status(await call('/api/checkins','POST',visualBody,{cookie:alice.cookie}),403);
+ status(await call('/api/checkins','POST',visualBody,admin),403);
+ status(await call('/api/checkins','POST',{...visualBody,reflection:{...visualReflection,answers:{...visualReflection.answers,support:'made-up'}}},alice),400);
+ status(await call('/api/checkins','POST',{...visualBody,reflection:{...visualReflection,label:'Forged words'}},alice),400);
+ const visualSaved=status(await call('/api/checkins','POST',visualBody,alice),201);
+ assert.equal(status(await call('/api/checkins','POST',visualBody,alice),201).id,visualSaved.id);checks++;
+ status(await call('/api/checkins','POST',{...visualBody,notes:'Different intent'},alice),409);
+ const visualRow=status(await call('/api/dashboard','GET',undefined,alice),200).checkins.find(c=>c.id===visualSaved.id);
+ assert.equal(visualRow.reflection.goal.id,'strength');assert.equal(visualRow.energy,3);assert.equal(visualRow.reflection.answers.length,8);assert.equal(visualRow.notes,visualBody.notes);checks+=4;
+ assert.equal(status(await call('/api/admin/dashboard','GET',undefined,admin),200).checkins.find(c=>c.id===visualSaved.id).reflection.answers.find(a=>a.id==='support').label,'Help me simplify');checks++;
+ assert.ok(!JSON.stringify(status(await call('/api/export','GET',undefined,bob),200)).includes('Private fictional coaching note'));checks++;
+ const visualOwner=status(await call('/api/session','GET',undefined,alice),200).user;
+ status(await call('/api/profile','PUT',{name:visualOwner.name,profile_version:visualOwner.profile_version,fitness_goal:'endurance',show_milestones:false},alice),200);
+ assert.equal(status(await call('/api/checkins/guide','GET',undefined,alice),200).default_goal,'endurance');checks++;
+ assert.equal(status(await call('/api/dashboard','GET',undefined,alice),200).checkins.find(c=>c.id===visualSaved.id).reflection.goal.id,'strength');checks++;
+ for(const asset of ['/checkin-journey.js','/checkin-journey.css'])status(await call(asset),200);
+
 
  const foods=status(await call('/api/nutrition/foods?all=1','GET',undefined,alice),200);assert.equal(foods.foods.length,2767);
  status(await call('/api/nutrition/diary','POST',{kind:'food',source_id:foods.foods[0].id,day:'2026-11-16',slot:'lunch',quantity:100,idempotency_key:'cloud-food'},alice),201);
@@ -207,6 +231,9 @@ try{
  assert.deepEqual(status(await call('/api/website'),200).presentation,design);
  assert.equal(status(await call('/api/portfolio'),200).entries[0].id,entry.id);
  assert.equal(status(await call('/api/account/security','GET',undefined,bob),200).recovery_codes,8);
+ const persistedVisual=status(await call('/api/export','GET',undefined,alice),200);
+ assert.equal(persistedVisual.checkins.find(c=>c.id===visualSaved.id).reflection.goal.id,'strength');assert.equal(persistedVisual.user.profile.show_milestones,false);checks+=2;
+
  status(await call('/api/admin/portfolio/'+entry.id,'PUT',{version:2,action:'unpublish',document:doc},admin),200);
  status(await call('/api/portfolio/media/'+media.id),404);
  status(await call('/api/auth/recovery-code','POST',{email:'bob@example.test',code:codes.codes[0],new_password:pw}),200);

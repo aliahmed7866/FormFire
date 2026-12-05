@@ -1,6 +1,7 @@
 // Optional integration check: real HTTP/SQLite saves with the app's current script tags.
 // Provide FF_JSDOM_MODULE when jsdom is installed outside this repository.
 import assert from 'node:assert/strict';
+import {fillFormControl,prepareVisualCheckinDom} from './checkin-dom-helpers.mjs';
 import {runInContext} from 'node:vm';
 import {readFileSync,mkdtempSync,rmSync} from 'node:fs';
 import {join,resolve} from 'node:path';
@@ -43,7 +44,7 @@ w.fetch=async(path,options={})=>{
 };
 const query=selector=>w.document.querySelector(selector),all=selector=>[...w.document.querySelectorAll(selector)];
 const go=async path=>{w.history.replaceState(null,'','#'+path);await evaluate('render()');assert.equal(query('#main [data-error-code]'),null,'Route must render without an application error: '+path);};
-const fill=(f,name,value)=>{const input=f.elements.namedItem(name);assert.ok(input,'Expected field '+name);input.value=value;input.dispatchEvent(new w.Event('input',{bubbles:true}));input.dispatchEvent(new w.Event('change',{bubbles:true}));return input;};
+const fill=fillFormControl;
 const until=async predicate=>{const end=Date.now()+5000;while(!predicate()){if(Date.now()>end)throw Error('Expected saved UI state did not appear');await new Promise(resolve=>setTimeout(resolve,10));}};
 const submit=f=>new Promise((resolve,reject)=>{
  const timeout=setTimeout(()=>{w.document.removeEventListener('ff:form-result',listener);reject(Error('Form submission timed out'));},5000);
@@ -112,7 +113,7 @@ try{
  console.log('TODAY: THREE REMAINING CARDS, SAVED DISCLOSURE, VISIBLE KEYBOARD FOCUS, PERSISTENCE AND UNDO PASSED');
 
  await go('/portal/checkins');const checkin=query('form[data-form="checkin"]');assert.ok(checkin);assert.equal(checkin.elements.week.value,week);
- fill(checkin,'progress','Fictional week: two comfortable sessions.');fill(checkin,'energy','4');fill(checkin,'notes','Please simplify next week.');
+ fill(checkin,'progress','Fictional week: two comfortable sessions.');prepareVisualCheckinDom(checkin,{energy:'4'});fill(checkin,'notes','Please simplify next week.');
  assert.equal((await submit(checkin)).ok,true);assert.equal(query('form[data-form="checkin"]'),null);assert.ok(query('.checkin-saved'));
  const current=app.db.prepare('SELECT * FROM checkins WHERE user_id=? AND week=?').get(sam.id,week);
  assert.equal(current.progress,'Fictional week: two comfortable sessions.');assert.equal(current.notes,'Please simplify next week.');

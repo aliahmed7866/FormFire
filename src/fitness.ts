@@ -40,6 +40,7 @@ export function profileInput(b:any,current:any) {
  if(b.avatar!==undefined){check(['fire','leaf','barbell','chef'].includes(b.avatar),'Choose a profile illustration.');p.avatar=b.avatar;}
  if(b.timezone!==undefined){const timezone=text(b.timezone,'Time zone',80);try{new Intl.DateTimeFormat('en',{timeZone:timezone});}catch{throw new LibraryError('Choose a valid time zone, such as Europe/London.');}p.timezone=timezone;}
  if(b.hide_weight!==undefined){check(typeof b.hide_weight==='boolean','Choose whether to show weight charts.');p.hide_weight=b.hide_weight;}
+ if(b.show_milestones!==undefined){check(typeof b.show_milestones==='boolean','Choose whether to show small wins.');p.show_milestones=b.show_milestones;}
  for(const [key,min,max] of [['height_cm',50,260],['target_weight_kg',20,500],['maintenance_min_kg',20,500],['maintenance_max_kg',20,500]] as const)if(b[key]!==undefined)p[key]=b[key]===null?null:number(b[key],key.replaceAll('_',' '),min,max);
  if(p.maintenance_min_kg!=null&&p.maintenance_max_kg!=null)check(p.maintenance_min_kg<=p.maintenance_max_kg,'The lower maintenance weight must not exceed the upper weight.');
  return p;

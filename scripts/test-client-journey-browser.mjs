@@ -1,5 +1,6 @@
 // Client next actions and interrupted saves against disposable real accounts and SQLite.
 import assert from 'node:assert/strict';
+import {prepareVisualCheckin} from './checkin-browser-helpers.mjs';
 import {mkdtempSync,mkdirSync,rmSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 import {tmpdir} from 'node:os';
@@ -93,12 +94,12 @@ try{
  console.log('PARTIAL LOAD RECOVERY RETAINS REAL NEXT ACTIONS AND RETRY SUCCEEDS');
  // Native button clicks have a microtask checkpoint between event listeners.
  // Capture the selected energy before locking; ignore re-submission while it waits.
- await go('/portal/checkins');const checkin=page.locator('[data-form=checkin]');await checkin.locator('[name=progress]').fill('Fictional reflection from an actual button click.');await checkin.locator('[name=energy]').selectOption('4');
+ await go('/portal/checkins');const checkin=await prepareVisualCheckin(page,{progress:'Fictional reflection from an actual button click.'});
  let releaseCheckin,startedCheckin,checkinPosts=0;const checkinGate=new Promise(r=>releaseCheckin=r),checkinSeen=new Promise(r=>startedCheckin=r);
- await page.route('**/api/checkins',async r=>{if(r.request().method()==='POST'){checkinPosts++;assert.equal(r.request().postDataJSON().energy,4,'Selected energy survives capture and locking');startedCheckin();await checkinGate;await r.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:'Temporary check-in fixture outage'})});}else await r.continue();});
+ await page.route('**/api/checkins',async r=>{if(r.request().method()==='POST'){checkinPosts++;assert.equal(r.request().postDataJSON().reflection.answers.energy,'4','Selected energy survives capture and locking');startedCheckin();await checkinGate;await r.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:'Temporary check-in fixture outage'})});}else await r.continue();});
  const failedCheckin=save(checkin,false);await checkinSeen;await page.waitForFunction(()=>document.querySelector('[data-form=checkin] [name=energy]').disabled);
  await checkin.evaluate(f=>f.requestSubmit());releaseCheckin();await failedCheckin;assert.equal(checkinPosts,1,'A second submit cannot overwrite the first pending draft');
- assert.equal(await checkin.locator('[name=energy]').isEnabled(),true);assert.equal(await checkin.locator('[name=energy]').inputValue(),'4');assert.equal(await checkin.locator('[name=progress]').getAttribute('readonly'),null);assert.equal(await checkin.locator('[name=progress]').inputValue(),'Fictional reflection from an actual button click.');
+ assert.equal(await checkin.locator('[name=energy][value="4"]').isEnabled(),true);assert.equal(await checkin.locator('[name=energy][value="4"]').isChecked(),true);assert.equal(await checkin.locator('[name=progress]').getAttribute('readonly'),null);assert.equal(await checkin.locator('[name=progress]').inputValue(),'Fictional reflection from an actual button click.');
  await page.unroute('**/api/checkins');await save(checkin);await page.locator('.checkin-saved').waitFor();const recordedCheckins=app.db.prepare('SELECT energy FROM checkins WHERE user_id=?').all(client.id);assert.deepEqual(recordedCheckins.map(c=>c.energy),[4]);
  assert.deepEqual(errors,[]);console.log('REAL CHECK-IN CLICK PRESERVES ENERGY, PENDING DEDUPE, FAILED-SEND UNLOCK AND RETRY SAVE');
 }finally{await browser?.close();await new Promise(r=>app.server.close(r));app.db.close();rmSync(dir,{recursive:true,force:true});}

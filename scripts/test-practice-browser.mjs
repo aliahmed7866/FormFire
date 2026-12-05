@@ -1,5 +1,6 @@
 // Two separate browser contexts exercise the same real client login as customers.
 import assert from 'node:assert/strict';
+import {prepareVisualCheckin} from './checkin-browser-helpers.mjs';
 import {mkdtempSync,mkdirSync,rmSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 import {tmpdir} from 'node:os';
@@ -49,7 +50,7 @@ try {
   }
  }
  const data=await client.evaluate(()=>api('/dashboard'));assert.equal(data.assignments.length,2);assert.equal(data.checkins.length,1);assert.match(data.checkins[0].feedback,/Practice feedback/);
- await go(client,'/portal/checkins');const checkin=client.locator('[data-form=checkin]');await checkin.locator('[name=progress]').fill('Fictional test: a manageable first week.');await checkin.locator('[name=energy]').selectOption('4');const savedCheckin=client.evaluate(()=>new Promise(resolve=>document.addEventListener('ff:form-result',event=>resolve({ok:event.detail.ok,error:event.detail.error}),{once:true})));await checkin.locator('button[type=submit]').click();const savedResult=await savedCheckin;assert.equal(savedResult.ok,true,savedResult.error);await client.locator('.checkin-saved').waitFor();assert.equal(app.db.prepare('SELECT COUNT(*) n FROM checkins WHERE user_id=?').get(data.user.id).n,2,'Current week is available for practice');
+ await go(client,'/portal/checkins');const checkin=await prepareVisualCheckin(client,{progress:'Fictional test: a manageable first week.'});const savedCheckin=client.evaluate(()=>new Promise(resolve=>document.addEventListener('ff:form-result',event=>resolve({ok:event.detail.ok,error:event.detail.error}),{once:true})));await checkin.locator('button[type=submit]').click();const savedResult=await savedCheckin;assert.equal(savedResult.ok,true,savedResult.error);await client.locator('.checkin-saved').waitFor();assert.equal(app.db.prepare('SELECT COUNT(*) n FROM checkins WHERE user_id=?').get(data.user.id).n,2,'Current week is available for practice');
  // Save a real fictional workout and verify the owner can see it.
  const training=data.assignments.find(a=>a.kind==='training');
  await client.evaluate(async id=>api('/assignments/'+id+'/activity','PUT',{item_kind:'workout',item_index:0,activity_date:localNutritionDay(),timezone:'Europe/London',completed:true,notes:'Fictional practice session',effort:3}),training.id);

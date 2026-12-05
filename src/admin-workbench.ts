@@ -6,6 +6,7 @@ export const notesRevision = (client: any) => digest(JSON.stringify([client.id, 
 export const feedbackRevision = (checkin: any) => digest(JSON.stringify([
   checkin.id, checkin.week, checkin.progress, checkin.energy,
   checkin.notes, checkin.measurements, checkin.feedback || '',
+  typeof checkin.reflection === 'string' ? JSON.parse(checkin.reflection) : checkin.reflection || null,
 ]));
 
 export function workbenchSummary(db: DatabaseSync) {

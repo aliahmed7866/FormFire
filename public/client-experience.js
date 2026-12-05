@@ -5,7 +5,7 @@ function clientCoachAction(d,day) {
   const week=dateShift(day,-((new Date(day+'T12:00:00Z').getUTCDay()+6)%7));
   const saved=d.checkins.find(c=>c.week===week);
   if(saved)return ['Your coach',saved.feedback?'Alex’s feedback is here.':'Your check-in is saved.',saved.feedback?'Read the response with your weekly update.':'Alex can review it. Your saved update is here whenever you need it.','/portal/checkins',saved.feedback?'Read feedback':'View my check-in'];
-  if(d.requests.some(r=>r.active))return ['Your coach','How has your week felt?','A win, a tricky moment or a question. There’s room for all of it.','/portal/checkins','Catch up with Alex'];
+  if(d.requests.some(r=>r.active&&r.kind==='coaching'&&!['withdrawn','declined'].includes(r.status)))return ['Your coach','How has your week felt?','A win, a tricky moment or a question. There’s room for all of it.','/portal/checkins','Catch up with Alex'];
   return ['Your coach','A conversation comes first.','Follow your enquiry or find the support that fits you.','/portal/requests','My requests'];
 }
 // These choices describe saved plans and records, never a guessed completion or target.
@@ -64,12 +64,13 @@ function clientWeekDate(week) {
  return `<time datetime="${esc(week)}">${esc(label)}</time>`;
 }
 function clientCheckinHistory(c,selectedWeek='') {
- return `<article class="card checkin-history"${c.week===selectedWeek?' data-selected-week="true"':''}><div class="row"><div>${c.week===selectedWeek?'<span class="checkin-selected-label">Selected week</span>':''}<h3>Week of ${clientWeekDate(c.week)}</h3></div><span class="pill" data-feedback="${c.feedback?'ready':'waiting'}"><span aria-hidden="true">${c.feedback?'💬':'✓'}</span> ${c.feedback?'Feedback ready':'Saved'}</span></div><p class="pre checkin-reflection">${esc(c.progress)}</p><p class="micro checkin-energy">Energy you reported <strong>${c.energy}<span>/5</span></strong></p>${c.notes||c.measurements?`<details><summary>Your optional notes</summary>${c.notes?`<p class="pre">${esc(c.notes)}</p>`:''}${c.measurements?`<p class="pre">${esc(c.measurements)}</p>`:''}</details>`:''}<div class="reply" data-feedback="${c.feedback?'ready':'waiting'}"><strong>${c.feedback?'Alex’s feedback':'Awaiting Alex’s feedback'}</strong>${c.feedback?`<p class="pre">${esc(c.feedback)}</p>`:''}</div></article>`;
+ return `<article class="card checkin-history"${c.week===selectedWeek?' data-selected-week="true"':''}><div class="row"><div>${c.week===selectedWeek?'<span class="checkin-selected-label">Selected week</span>':''}<h3>Week of ${clientWeekDate(c.week)}</h3></div><span class="pill" data-feedback="${c.feedback?'ready':'waiting'}"><span aria-hidden="true">${c.feedback?'💬':'✓'}</span> ${c.feedback?'Feedback ready':'Saved'}</span></div><p class="pre checkin-reflection">${esc(c.progress)}</p>${c.reflection&&typeof checkinReflectionSummary==='function'?`<details class="checkin-choice-disclosure"><summary>Your choices · ${esc(c.reflection.goal?.label||'Your focus')}</summary>${checkinReflectionSummary(c.reflection)}</details>`:''}<p class="micro checkin-energy">Energy you reported <strong>${c.energy}<span>/5</span></strong></p>${c.notes||c.measurements?`<details><summary>Your optional notes</summary>${c.notes?`<p class="pre">${esc(c.notes)}</p>`:''}${c.measurements?`<p class="pre">${esc(c.measurements)}</p>`:''}</details>`:''}<div class="reply" data-feedback="${c.feedback?'ready':'waiting'}"><strong>${c.feedback?'Alex’s feedback':'Awaiting Alex’s feedback'}</strong>${c.feedback?`<p class="pre">${esc(c.feedback)}</p>`:''}</div></article>`;
 }
 function clientCheckinsPage(d) {
+ if(typeof clientVisualCheckinsPage==='function')return clientVisualCheckinsPage(d);
  const thisWeek=checkinMonday(d.user.profile?.timezone),week=query().get('week')||thisWeek;
  if(!validCalendarDate(week)||new Date(week+'T12:00:00Z').getUTCDay()!==1)throw Error('Choose a Monday for your check-in week.');
- const saved=d.checkins.find(c=>c.week===week),active=d.requests.some(r=>r.active);
+ const saved=d.checkins.find(c=>c.week===week),active=d.requests.some(r=>r.active&&r.kind==='coaching'&&!['withdrawn','declined'].includes(r.status));
  const sorted=[...d.checkins].sort((a,b)=>b.week.localeCompare(a.week)),ordered=saved?[saved,...sorted.filter(c=>c!==saved)]:sorted;
  const history=ordered.slice(0,3).map(c=>clientCheckinHistory(c,week)).join(''),older=ordered.slice(3);
  const weekLinks=`<nav class="actions checkin-week-links" aria-label="Check-in weeks">${link('/portal/checkins?week='+dateShift(week,-7),'Previous week','secondary small')}${week<thisWeek?link('/portal/checkins?week='+dateShift(week,7),'Next week','secondary small'):''}${week!==thisWeek?link('/portal/checkins','Back to this week','secondary small'):''}</nav>`;

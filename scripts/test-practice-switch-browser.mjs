@@ -1,5 +1,6 @@
 // Exercise the account switch through real cookies, client forms and server data.
 import assert from 'node:assert/strict';
+import {prepareVisualCheckin} from './checkin-browser-helpers.mjs';
 import {mkdtempSync,mkdirSync,rmSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 import {tmpdir} from 'node:os';
@@ -51,8 +52,7 @@ try {
   if(screenshots)await page.screenshot({path:join(screenshots,'practice-switch-'+width+'.png'),fullPage:false});
  }
  await page.reload();await page.locator('[data-practice-leave]').waitFor();assert.equal((await identity()).user.id,practice.id,'Refresh keeps the real practice session');
- await go('/portal/checkins');const checkin=page.locator('[data-form=checkin]');
- await checkin.locator('[name=progress]').fill('Fictional one-click practice check-in.');await checkin.locator('[name=energy]').selectOption('4');
+ await go('/portal/checkins');const checkin=await prepareVisualCheckin(page,{progress:'Fictional one-click practice check-in.'});
  const saving=page.evaluate(()=>new Promise(resolve=>document.addEventListener('ff:form-result',event=>resolve({ok:event.detail.ok,error:event.detail.error}),{once:true})));
  await checkin.locator('button[type=submit]').click();const saved=await saving;assert.equal(saved.ok,true,saved.error);await page.locator('.checkin-saved').waitFor();
  await leave();assert.equal((await identity()).user.id,owner);assert.equal((await identity()).practice_session,undefined);
