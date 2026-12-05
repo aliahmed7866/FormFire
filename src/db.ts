@@ -39,6 +39,7 @@ export function openDb(dir: string) {
     [21, '021_exercise_motion_expansion.sql'],
     [22, '022_signature_copy.sql'],
     [23, '023_functional_exercise_motion.sql'],
+    [24, '024_client_followups.sql'],
   ] as const) {
     if (db.prepare('SELECT version FROM migrations WHERE version=?').get(version)) continue;
     db.exec('BEGIN IMMEDIATE');

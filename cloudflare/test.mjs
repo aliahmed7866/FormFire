@@ -8,7 +8,8 @@ import {digest,totpSecret,totp} from '../src/auth.ts';
 const directory=await mkdtemp(join(tmpdir(),'form-fire-cloud-'));
 const canonical='https://form-fire.example',legacy='https://legacy.example',www='https://www.form-fire.example',key=randomBytes(32).toString('hex'),secret=totpSecret(),pw='Fictional-cloud-test-password-2026';
 let origin=legacy;
-const options={name:'form-fire',modules:true,script:await readFile('cloudflare/dist/worker.mjs','utf8'),compatibilityDate:'2026-11-16',compatibilityFlags:['nodejs_compat'],bindings:{APP_ORIGIN:origin,REDIRECT_ORIGINS:`${www},${legacy}`,SETUP_TOKEN_HASH:digest(key)},durableObjects:{WORKSPACE:{className:'Workspace',useSQLite:true},PHOTOS:{className:'Photo',useSQLite:true}},durableObjectsPersist:directory};
+const releaseScript=await readFile('cloudflare/dist/worker.mjs','utf8');
+const options={name:'form-fire',modules:true,script:process.env.FF_CLOUD_UPGRADE_FROM?await readFile(process.env.FF_CLOUD_UPGRADE_FROM,'utf8'):releaseScript,compatibilityDate:'2026-11-16',compatibilityFlags:['nodejs_compat'],bindings:{APP_ORIGIN:origin,REDIRECT_ORIGINS:`${www},${legacy}`,SETUP_TOKEN_HASH:digest(key)},durableObjects:{WORKSPACE:{className:'Workspace',useSQLite:true},PHOTOS:{className:'Photo',useSQLite:true}},durableObjectsPersist:directory};
 let mf=new Miniflare({...convertV4MiniflareOptions(options),resourcePersistencePath:directory}),checks=0;
 async function callAt(at,path,method='GET',body,client={},override={}){const res=await mf.dispatchFetch(at+path,{method,redirect:'manual',headers:{Origin:at,'Content-Type':'application/json',...(client.cookie?{Cookie:client.cookie}:{}),...(client.csrf?{'X-CSRF-Token':client.csrf}:{}),...override},body:body===undefined?undefined:JSON.stringify(body)});const raw=await res.text();let data;try{data=JSON.parse(raw);}catch{data=raw;}if(res.headers.get('set-cookie'))client.cookie=res.headers.get('set-cookie').split(';')[0];if(data.csrf)client.csrf=data.csrf;return {status:res.status,data,headers:res.headers};}
 function call(...args){return callAt(origin,...args);}
@@ -98,6 +99,29 @@ try{
  status(await call('/api/admin/clients/'+ownerClient.id,'PUT',{admin_notes:'Cloud private note',notes_revision:ownerClient.notes_revision},admin),200);
  status(await call('/api/admin/clients/'+ownerClient.id,'PUT',{admin_notes:'Stale overwrite',notes_revision:ownerClient.notes_revision},admin),409);
  assert.ok(!JSON.stringify(status(await call('/api/dashboard','GET',undefined,alice),200)).includes('Cloud private note'));
+ if(process.env.FF_CLOUD_UPGRADE_FROM){
+  // Upgrade an existing Durable Object database, including live sessions and saved client records.
+  await mf.dispose();options.script=releaseScript;
+  mf=new Miniflare({...convertV4MiniflareOptions(options),resourcePersistencePath:directory});
+  const upgraded=status(await call('/api/admin/dashboard','GET',undefined,admin),200);
+  assert.equal(upgraded.clients.find(c=>c.id===ownerClient.id).admin_notes,'Cloud private note');
+  assert.equal(upgraded.requests.find(r=>r.id===request.id).details.goals,payload.details.goals);
+  assert.deepEqual(upgraded.followups,[]);checks+=3;
+ }
+ assert.match(status(await call('/client-followups.js'),200),/function coachFollowupPanel/);
+ const followupPath='/api/admin/clients/'+ownerClient.id+'/followups',followupBody={title:'Cloud private next step',due_on:'2026-12-12',idempotency_key:'cloud-followup'};
+ status(await call(followupPath,'POST',followupBody,alice),403);
+ status(await call(followupPath,'POST',followupBody,{cookie:admin.cookie}),403);
+ const followup=status(await call(followupPath,'POST',followupBody,admin),201).entry;
+ assert.equal(status(await call(followupPath,'POST',followupBody,admin),201).entry.id,followup.id);checks++;
+ status(await call('/api/admin/followups/'+followup.id,'PUT',{version:1,action:'edit',title:'Updated cloud private step',due_on:'2026-12-13'},admin),200);
+ status(await call('/api/admin/followups/'+followup.id,'PUT',{version:1,action:'done'},admin),409);
+ status(await call('/api/admin/followups/'+followup.id,'PUT',{version:2,action:'done'},admin),200);
+ assert.equal(status(await call('/api/admin/followups/'+followup.id,'PUT',{version:2,action:'done'},admin),200).duplicate,true);checks++;
+ assert.equal(status(await call(followupPath,'GET',undefined,admin),200).entries[0].status,'done');checks++;
+ status(await call(followupPath,'GET',undefined,bob),403);
+ assert.ok(!JSON.stringify(status(await call('/api/export','GET',undefined,alice),200)).includes('cloud private step'));checks++;
+
  for(const state of ['under_review','approved'])status(await call('/api/requests/'+request.id+'/status','POST',{status:state},admin),200);
  status(await call('/api/requests/'+request.id+'/activate','POST',{active:true,package:'Fictional agreed plan'},admin),200);
  // Preview is read-only, owner-only, and the reviewed version survives retry and restart.

@@ -37,7 +37,7 @@ export function ownerGuide(cloud:boolean):OwnerGuide {
     ],
     articles:[
       article('daily-workspace','start','Work through your daily queue','A single list brings saved work together without sending messages or publishing automatically.',[
-        'Open Your space. The next useful steps combine unanswered check-ins, requests, missing plans, guest dining enquiries, outstanding invoices, unpublished content and deletion requests.',
+        'Open Your space. The next useful steps combine unanswered check-ins, due client follow-ups, requests, missing plans, guest dining enquiries, outstanding invoices, unpublished content and deletion requests.',
         'Use Find a task and Show together to narrow the queue. Each action opens the relevant record. Refresh tasks fetches the latest saved state; this page does not poll in the background.',
         'Use Clients to filter Everyone, Waiting for feedback, Missing a plan or Active coaching. Searching and filtering keep your unsaved notes and profile edits in place. Your task, client, enquiry and invoice filters stay in this signed-in tab as you move between pages; signing out clears them.',
         'Private notes, check-in feedback and request replies keep a draft in this browser tab. Signing out clears these drafts. Save or send to keep your changes on the server.',
@@ -127,18 +127,20 @@ export function ownerGuide(cloud:boolean):OwnerGuide {
         'Open Clients and search for the person. Check the email as well as the name before editing.',
         'Open Manage goals & profile to review the client’s name, goals, food preferences, dietary information and optional tracking settings. Agree meaningful changes with the client, then save.',
         'Use Private admin notes for your own working notes and save that form separately. These notes are not shown in the client’s profile or data export.',
+        'Open Next follow-up to save one clear action and a calendar date for this client. It is private to administrators; the client receives no message or notification.',
+        'Due follow-ups appear on the overview when you open or refresh it. Future steps stay under Upcoming client follow-ups. Open the client to change the date, mark the step done or cancel it. Previous follow-ups keeps the finished and cancelled history.',
         'Use the client’s progress, nutrition or Their week shortcuts to review the records they have chosen to save. Confirm the selected client and date range on the destination screen.',
         'For an account deletion request, continue in Workspace care rather than trying to remove data piecemeal.',
       ],[
         'A profile edit can conflict with a newer client or owner edit. Copy any unsaved wording, reload the current profile, and compare before saving again.',
-        'Private notes still belong to your business records and may be in an owner backup. Keep them relevant; do not copy them into a shared request update or a published plan by mistake.',
+        'Private notes and follow-ups still belong to your business records and are included in an owner backup. Keep them relevant; do not copy them into a shared request update or a published plan by mistake.',
       ],[destination('Open Clients','/admin/clients'),destination('Client weeks','/admin/rhythm')],['fitness-progress','privacy','deletion-requests']),
 
       article('weekly-checkins','coaching','Read a weekly check-in and send feedback','Check-ins keep a client’s own account of their week beside your response.',[
         'Clients with an active service open Check-ins, choose the Monday that starts the week, describe their progress and choose their energy level. Notes and measurements can be left blank.',
         'Open owner Check-ins. Use the client and feedback filters to find entries still needing your attention.',
         'Read the whole entry, then write Private feedback to this client. Although it says private, this means private to that client and the owner; the client will see your response.',
-        'Choose Send feedback and check the saved response. The client can reopen the same weekly entry to read it.',
+        'Choose Send feedback and check the saved response. The client can reopen the same weekly entry to read it. After replying to a selected check-in, use Set a follow-up to record your next private action if one is needed.',
       ],[
         'A client can send one check-in per Monday-based week. A draft is not a submitted check-in. An inactive service prevents a new submission.',
         'The server rejects stale edits if this check-in or its feedback changed in another tab. Choose Reload saved version and compare draft, then review the current saved text before replacing it. Sending feedback records it in the app; there is no connected email notification.',

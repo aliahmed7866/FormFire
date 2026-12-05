@@ -1,3 +1,4 @@
+import {createFollowup} from '../src/client-followups.ts';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtempSync,rmSync,readFileSync} from 'node:fs';
@@ -76,6 +77,9 @@ test('Client-requested deletion checks current preview, financial records and ow
   assert.equal((await call('sam','/admin/operations/deletion/sam')).status,403);
   let preview=(await call('alex','/admin/operations/deletion/sam')).data;
   assert.equal(preview.blocked,false);assert.equal(preview.counts.food_diary,1);
+  createFollowup(db,'sam',{title:'Private next step',due_on:'2026-12-12',idempotency_key:'deletion-followup'},'alex');
+  assert.notEqual(deletionPreview(db,'sam').revision,preview.revision,'A new follow-up invalidates deletion review');
+  preview=deletionPreview(db,'sam');assert.equal(preview.counts.client_followups,1);
   const input=(p:any)=>({revision:p.revision,confirmation:p.confirmation,backup_handling_confirmed:true,password,otp:totp(f.secret)});
   assert.equal((await call('alex','/admin/operations/deletion/sam','POST',{...input(preview),otp:''})).status,401);
   assert.equal((await call('alex','/admin/operations/deletion/sam','POST',{...input(preview),backup_handling_confirmed:false})).status,400);
@@ -97,7 +101,8 @@ test('Client-requested deletion checks current preview, financial records and ow
   db.exec('DROP TRIGGER reject_deletion_receipt');
   const result=await call('alex','/admin/operations/deletion/sam','POST',input(preview));assert.equal(result.status,200,JSON.stringify(result.data));
   assert.ok(!JSON.stringify(result.data.receipt).includes('sam'));
-  assert.equal(db.prepare('SELECT id FROM users WHERE id=?').get('sam'),undefined);assert.ok(db.prepare('SELECT id FROM users WHERE id=?').get('robin'));
+  assert.equal(db.prepare('SELECT id FROM users WHERE id=?').get('sam'),undefined);
+  assert.equal(db.prepare('SELECT id FROM client_followups WHERE user_id=?').get('sam'),undefined);assert.ok(db.prepare('SELECT id FROM users WHERE id=?').get('robin'));
   for(const table of ['sessions','tokens','recovery_codes','google_identities','food_diary','checkins','requests','account_requests'])assert.equal(db.prepare(`SELECT COUNT(*) n FROM ${table} WHERE user_id=?`).get('sam')!.n,0);
   const recipe=db.prepare('SELECT * FROM recipes WHERE id=?').get('recipe-private') as any;assert.equal(recipe.client_id,null);assert.equal(recipe.archived,1);assert.equal(recipe.portions,'[]');assert.ok(!JSON.stringify(recipe).includes('Private'));
   assert.equal(db.prepare("SELECT COUNT(*) n FROM audit WHERE entity_id IN ('sam','check-private','recipe-private','reply-private') OR actor_id='sam'").get()!.n,0);

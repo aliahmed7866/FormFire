@@ -134,3 +134,15 @@
 }
 @media(max-width:380px){.coach-welcome-art{display:none}.coach-welcome{padding:20px}.coach-client-card,.coach-checkin-card{padding:16px}}
 @media(prefers-reduced-motion:reduce){.coach-summary>a{transition:none}}
+
+/* One saved next step stays close to the client it belongs to. */
+.coach-followup>.coach-followup-title{color:var(--ink);font-weight:700;white-space:pre-wrap;overflow-wrap:anywhere}
+.coach-followup form textarea[name="title"]{min-height:100px}
+.coach-followup>.actions{margin:16px 0}
+.coach-followup>.actions form{margin:0}
+.followup-history-list{list-style:none;padding:0;margin:0}
+.followup-history-list li{padding:16px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.followup-history-list p{margin:6px 0;font-size:.875rem}
+.followup-history-list small{color:var(--muted)}
+
+.coach-followup>details>summary{padding:16px 0}

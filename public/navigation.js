@@ -39,7 +39,7 @@ function workspaceTasks(admin=false) {
   ['', 'What needs my attention?', 'Overview, pending replies and the next useful action.', 'home overview dashboard queue'],
   ['requests','Review a request','Enquiries, saved updates and private dining bookings.','reply message inbox booking proposal approve'],
   ['training','Review programme records','Walk/run and strength companion attempts, or copy a review draft.','programme program couch 5k running exercise strength'],
-  ['clients','Find a client','Client details, goals and private coaching notes.','people search profile notes'],
+  ['clients','Find a client','Client details, private notes and dated follow-ups.','people search profile notes followup follow-up reminder next step'],
   ['checkins','Reply to a check-in','Read the week, see their context and leave feedback.','weekly check in checkins check-in feedback reply energy'],
   ['plans','Create or publish a plan','Training, recipes and meal plans in the plan studio.','assign workout meal recipe exercise template library publish'],
   ['nutrition','Review food diaries','Recorded food and nutrition information.','meals eating diary calories'],

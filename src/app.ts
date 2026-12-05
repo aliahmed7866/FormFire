@@ -1,3 +1,4 @@
+import {openFollowups,followupHistory,createFollowup,changeFollowup} from './client-followups.ts';
 import {previewPlanPublication,publishPlan} from './plan-publishing.ts';
 import {mealPresets,copyMealPreset} from './meal-presets.ts';
 import {nutritionGuidance} from './nutrition-guidance.ts';
@@ -354,6 +355,7 @@ export function createHandler(options: {
           '/website-studio.css': ['website-studio.css', 'text/css'],
           '/owner-mobile.css': ['owner-mobile.css', 'text/css'],
           '/owner-workbench.js': ['owner-workbench.js', 'text/javascript'],
+          '/client-followups.js': ['client-followups.js', 'text/javascript'],
           '/owner-workbench.css': ['owner-workbench.css', 'text/css'],
           '/art-spices.svg': ['art-spices.svg', 'image/svg+xml'],
           '/art-strength.svg': ['art-strength.svg', 'image/svg+xml'],
@@ -1727,9 +1729,15 @@ export function createHandler(options: {
         }
         if (p === '/api/admin/activity' && method === 'GET')
           return send(200, adminActivity(db, activityRange(url.searchParams)));
+        const clientFollowup = p.match(/^\/api\/admin\/clients\/([^/]+)\/followups$/);
+        if (clientFollowup && method === 'GET') return send(200,followupHistory(db,clientFollowup[1],Number(url.searchParams.get('offset')||0)));
+        if (clientFollowup && method === 'POST') return send(201,createFollowup(db,clientFollowup[1],b,user.id));
+        const followup = p.match(/^\/api\/admin\/followups\/([^/]+)$/);
+        if (followup && method === 'PUT') return send(200,changeFollowup(db,followup[1],b,user.id));
         if (p === '/api/admin/dashboard' && method === 'GET')
           return send(200, {
             workbench: workbenchSummary(db),
+            followups: openFollowups(db),
             clients: all('SELECT * FROM users WHERE role=?', 'client').map((u) => ({
               ...safeUser(u),
               admin_notes: u.admin_notes,

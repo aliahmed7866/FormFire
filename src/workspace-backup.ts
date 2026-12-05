@@ -30,6 +30,7 @@ const TABLES = [
   'audit',
   'catering_batches',
   'checkins',
+  'client_followups',
   'contact_settings',
   'content_packs',
   'content_versions',
