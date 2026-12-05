@@ -39,4 +39,12 @@ No service, paid resource, subscription, background scheduler or additional stor
 
 ## Deployment
 
-Pending source publication and live bundle verification.
+Published to GitHub main as source commit `56e5a38659396fc64757b623881c939657b4664b` and deployed to the existing Cloudflare Worker on 5 December 2026 at 02:18 UTC (Europe/London).
+
+- Worker version: `468999a2-6cd7-4951-98ea-cbe1c6398f5b`.
+- Deployment: `0eeed6a5-6300-4d20-81a4-2a593a8d813d`, serving 100% of traffic.
+- Live module: 2,731,508 bytes; SHA-256 `79bff23614f89d754ad201c2a1b60ccfd1a0e348c0d150a24a3bf2196cb28edc`. The fetched production module exactly matches the tested build.
+- The production health endpoint returned `ok: true`, cloud mode and release `0.41.0`.
+- The public App & connection page displayed version 0.41.0; pressing Check connection returned “Connected. Version 0.41.0. Your page and edits have stayed in place.”
+
+Existing bindings, secrets, Durable Object namespaces and compatibility settings were preserved. Live verification was read-only; authenticated follow-up flows were exercised with disposable local test accounts.
