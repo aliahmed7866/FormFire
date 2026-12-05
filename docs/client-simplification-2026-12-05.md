@@ -25,4 +25,14 @@ The new script accepts FF_PLAYWRIGHT_MODULE, FF_CHROMIUM_MODULE, FF_BROWSER_EXEC
 
 ## Deployment
 
-Pending final source publication and verification of the deployed module against the tested build.
+Deployed on 5 December 2026 at 01:54:03 UTC (London time).
+
+- Source commit: `ad093110c2c75154f743a38d1eae70d88a1321a8`.
+- Worker version: `621a4acf-5d39-4369-9374-7d10c5d7e75a`.
+- Deployment: `b01f09a6-860f-4ba0-8461-0c69ecaa85bb`, serving 100% of traffic with immediate Durable Object code updates.
+- Tested and deployed Worker: 2,716,314 bytes; SHA-256 `6a182fecac684a7e5c58d4855ba6a547bb77309c4e5ff8eedbe0691cc0db3e8c`.
+- The deployed module was retrieved from Cloudflare and matched the tested build exactly. The upload reconstructed it from the verified previous bundle and a small binary delta, checking both hashes before uploading.
+- Existing five bindings, both Durable Object namespaces, secrets, migration tag, runtime compatibility and storage were preserved. No resources or subscriptions were added.
+- The live `/health` endpoint reported version 0.40.0. The browser's App & connection page also showed 0.40.0, and Check connection returned “Connected. Version 0.40.0.”
+
+Authenticated interaction checks used disposable local data; no live client records were used for test writes.
