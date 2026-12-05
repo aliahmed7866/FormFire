@@ -33,4 +33,16 @@ Migration 27 adds nullable reflection data to existing check-ins, preserving old
 - Cloudflare SQLite runtime: 480 checks passed on a fresh workspace; 484 passed when upgrading the previous deployed 0.43.0 bundle and its saved data to schema 27. The final release bundle passed the 480-check runtime suite again after UI hardening.
 - Real-browser suites: visual check-in, practice client, practice switch, client journey, coaching flow and small wins passed. Coverage includes eight goal variants, all four steps at 320/390/768/1280px, keyboard arrows/Enter, reduced motion, optional skips, goal changes, week/account draft isolation, double taps, failed-send recovery, lost-response exact retry, changed retry conflict, guide/contact outages, structured Alex feedback and old text history. WhatsApp was checked configured, hidden and unavailable; links never include answers.
 - Independent review found and fixed a failed-send button lock and a stale radio selection when switching weeks/discarding a draft. All eight sequential DOM usability suites passed. Independent held-response browser probes confirm that delayed private content cannot replace the recovery screen after an account switch, and a dashboard belonging to a different account is refused. The final guard changes also passed 71 focused rendering/navigation tests and real admin navigation.
-- Screenshots were reviewed for the mobile and desktop check-in and optional small-win collection. The release bundle and deployment dry run passed. Publication and live verification are recorded below after deployment.
+- Screenshots were reviewed for the mobile and desktop check-in and optional small-win collection. The release bundle and deployment dry run passed. Publication and live verification are recorded below.
+
+
+## Published release
+
+- Source commit: [686e7737b4b06b6b0024daec36d85c0f709e3b92](https://github.com/aliahmed7866/FormFire/commit/686e7737b4b06b6b0024daec36d85c0f709e3b92).
+- Cloudflare Worker version: `0c38a3d8-08e0-4168-aa41-616ae9b2d536`.
+- Deployment: `8396b3bd-e657-46ee-acfb-d276d20827d4`, 100% traffic, 5 December 2026 at 03:26:57 UTC (Europe/London).
+- Uploaded and re-read production module: 2,864,090 bytes, SHA-256 `cb23dc32e29e4d6515f6237a88f63e227c4e23b2e2e96855df983396ac66769f`. This exactly matches the final locally tested bundle.
+- Existing workspace/photo namespaces, origin settings and secret binding were inherited. No new service or paid resource was created.
+- Live browser: [App & connection](https://formfire.uk/#/app) showed Version 0.44.0; pressing Check connection confirmed “Connected. Version 0.44.0.” Authenticated write and account-switch tests used isolated fictional workspaces, not production client records.
+
+Alex can try the full journey from Clients → Practice client → Open as practice client, then Check-ins. A WhatsApp button appears only after an appropriate channel is configured and made visible through Contact settings. Saved coaching data is connected; WhatsApp remains an external chat handoff.
