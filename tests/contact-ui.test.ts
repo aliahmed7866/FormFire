@@ -56,3 +56,62 @@ test('Request records preserve old updates, disclose shared visibility and keep 
  c.record.status='submitted';c.record.replies=[];html=runInContext('requestRecordPanel(record,false,null)',c);
  assert.match(html,/Contact Alex/);assert.match(html,/No updates recorded yet/);assert.match(html,/data-form="reply"/);
 });
+
+function recordUi(){
+ const c=createContext({Intl,Date});
+ runInContext(`const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const stamp=v=>v;const link=(href,title)=>'<a href="#'+href+'">'+title+'</a>';const area=(name,title)=>'<label>'+title+'<textarea name="'+name+'"></textarea></label>';const form=(kind,content,title)=>'<form data-form="'+kind+'">'+content+'<button>'+title+'</button></form>';`,c);
+ runInContext(script,c);return c;
+}
+test('Request records keep the latest three updates visible without losing or mutating earlier records',()=>{
+ const c=recordUi();
+ const replies=Array.from({length:7},(_,i)=>({id:'reply-'+i,name:i===6?'Sam <script>':'Alex',role:i%2?'admin':'client',body:'Unique update '+i+(i===0?' <img src=x>':''),created_at:'2026-12-05 10:00:00'}));
+ c.record={id:'r',status:'awaiting_client_response',replies};
+ const before=JSON.stringify(replies),html=runInContext('requestRecordPanel(record,false,null)',c);
+ const visible=html.match(/<div class="request-latest-updates">([\s\S]*?)<\/div>/)?.[1]||'';
+ assert.deepEqual([...visible.matchAll(/Unique update (\d+)/g)].map(m=>Number(m[1])),[6,5,4]);
+ const earlier=html.match(/<details class="request-earlier-updates">([\s\S]*?)<\/details>/)?.[1]||'';
+ assert.match(earlier,/Earlier updates \(4\)/);
+ assert.deepEqual([...earlier.matchAll(/Unique update (\d+)/g)].map(m=>Number(m[1])),[3,2,1,0]);
+ assert.equal((html.match(/class="reply"/g)||[]).length,7);
+ assert.ok(html.indexOf('request-update-editor')<html.indexOf('request-earlier-updates'),'The update editor precedes older history');
+ assert.equal(JSON.stringify(replies),before,'Reading the record does not reorder its source data');
+ assert.match(html,/Sam &lt;script&gt;/);assert.match(html,/&lt;img src=x&gt;/);assert.doesNotMatch(html,/<script>|<img/);
+ assert.match(html,/Latest first/);assert.match(html,/Shared with Alex/);
+});
+test('Short, closed and cancelled request histories retain the right update controls',()=>{
+ const c=recordUi();
+ for(const count of [0,1,2,3]){
+  c.record={id:'r',status:'approved',kind:'chef',booking_status:'cancelled',replies:Array.from({length:count},(_,i)=>({name:'Sam',body:'Update '+i,created_at:'2026-12-05'}))};
+  const html=runInContext('requestRecordPanel(record,false,null)',c);
+  assert.doesNotMatch(html,/request-earlier-updates/);assert.equal((html.match(/class="reply"/g)||[]).length,count);
+  assert.match(html,/data-form="reply"/,'Cancelled bookings still permit agreed updates');
+  if(!count)assert.match(html,/No updates recorded yet/);
+ }
+ for(const status of ['withdrawn','declined']){
+  c.record={id:'r',status,replies:Array.from({length:5},(_,i)=>({name:'Sam',body:'Saved '+i,created_at:'2026-12-05'}))};
+  const html=runInContext('requestRecordPanel(record,false,null)',c);
+  assert.doesNotMatch(html,/data-form="reply"|request-update-editor/);assert.equal((html.match(/class="reply"/g)||[]).length,5);assert.match(html,/Earlier updates \(2\)/);
+ }
+});
+test('Signed-in Contact keeps coaching records reachable across public modes and only exposes configured channels',async()=>{
+ const c=recordUi();
+ runInContext(`const isPortfolio=()=>session.website.mode==='portfolio';const diningVisible=()=>session.website.dining===true;const shell=content=>'<main>'+content+'</main>';const intro=(eyebrow,title,copy)=>'<h1>'+title+'</h1><p>'+copy+'</p>';const copyHeading=copy=>copy;const diningInvitation=()=>'<p>Public dining invitation</p>';const api=async()=>contact;`,c);
+ c.websiteCopy={folio_contact_heading:'Portfolio heading',folio_contact_intro:'Portfolio introduction',business_contact_heading:'Business heading',business_contact_intro:'Business introduction'};
+ c.contact={channels:[{kind:'whatsapp',address:'+447700900123',label:'Chat on WhatsApp',url:'https://wa.me/447700900123'}],response_note:'Alex’s saved reply note'};
+ for(const mode of ['portfolio','business'])for(const availability of ['open','maintenance','break']){
+  c.session={user:{id:'sam',role:'client'},website:{mode,dining:true},availability:{mode:availability}};
+  const html=await runInContext('contactPage(true)',c);
+  assert.match(html,/<h2>Contact Alex<\/h2>/);assert.match(html,/#\/portal\/requests/);assert.match(html,/#\/portal\/checkins/);
+  assert.match(html,/https:\/\/wa.me\/447700900123/);assert.match(html,/Alex’s saved reply note/);assert.match(html,/Messages are not copied here/);
+  assert.doesNotMatch(html,/Portfolio heading|Business heading|Public dining invitation/);
+  if(availability!=='open')assert.doesNotMatch(html,/href="#\/(work|chef)"/);
+  if(mode==='portfolio')assert.doesNotMatch(html,/href="#\/work"/);
+ }
+ c.session={user:{id:'sam'},website:{mode:'portfolio',dining:false},availability:{mode:'break'}};
+ c.contact={channels:[{kind:'whatsapp',url:'https://evil.test/private'}],response_note:'Hidden note'};
+ const empty=await runInContext('contactPage(true)',c);
+ assert.match(empty,/hasn’t added a contact option/);assert.match(empty,/#\/portal\/requests/);assert.doesNotMatch(empty,/evil.test|Hidden note|Continue on WhatsApp|About external conversations/);
+ c.contact={channels:[],response_note:''};c.session.user=null;
+ const publicPage=await runInContext('contactPage(false)',c);
+ assert.match(publicPage,/Portfolio heading/);assert.doesNotMatch(publicPage,/contact-workspace-records/);
+});

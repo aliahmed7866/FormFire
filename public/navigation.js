@@ -12,6 +12,7 @@ function setSections(open,{focus=false}={}) {
   const nav=document.querySelector('.workspace-nav'),button=document.querySelector('[data-section-toggle]');
   if(!nav||!button)return;
   nav.classList.toggle('sections-open',open);button.setAttribute('aria-expanded',String(open));
+  const label=button.querySelector('[data-section-label]');if(label)label.textContent=open?'Close':'Browse';
   if(focus)button.focus();
 }
 function workspaceIcon(name) {
@@ -97,43 +98,49 @@ function pageTitle(path=route()) {
  return (Object.hasOwn(publicPages,p)?publicPages[p]:'Page not found')+' · FORM & FIRE';
 }
 function workspaceTaskMatches(admin,queryText) {
- const words=String(queryText).toLowerCase().trim().split(/\s+/).filter(Boolean);
+ // People often ask a question instead of typing the exact name of a page.
+ const commonWords=new Set(['a','an','and','are','can','do','for','how','i','in','is','it','me','my','of','on','the','to','where','with','your']);
+ const words=String(queryText).toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim().split(/\s+/).filter(word=>word&&!commonWords.has(word));
  if(!words.length)return [];
  return workspaceTasks(admin).filter(task=>words.every(word=>(task.title+' '+task.description+' '+task.keywords).toLowerCase().includes(word)));
 }
 function workspaceTaskSearch(admin=false) {
- return `<div class="workspace-task-finder" data-task-finder data-task-audience="${admin?'coach':'client'}"><label for="workspace-task-query"><span aria-hidden="true">⌕</span> Find a task</label><div class="workspace-task-input"><input type="search" id="workspace-task-query" data-task-query placeholder="${admin?'Client, reply, plan':'Meal or progress'}" autocomplete="off" aria-controls="workspace-task-results" aria-describedby="workspace-task-count"><button type="button" class="secondary small" data-task-clear hidden>Clear</button></div><p class="micro" id="workspace-task-count" role="status" aria-atomic="true">Search shortcuts in your space.</p><ul id="workspace-task-results" class="workspace-task-results" hidden></ul></div>`;
+ return `<div class="workspace-task-finder" data-task-finder data-task-audience="${admin?'coach':'client'}"><label for="workspace-task-query"><span aria-hidden="true">⌕</span> Find a task</label><div class="workspace-task-input"><input type="search" id="workspace-task-query" data-task-query placeholder="${admin?'Try clients or website':'Try meals or check-ins'}" autocomplete="off" aria-controls="workspace-task-results" aria-describedby="workspace-task-count"><button type="button" class="secondary small" data-task-clear hidden>Clear</button></div><p class="micro" id="workspace-task-count" role="status" aria-atomic="true">Search, or browse the sections below.</p><ul id="workspace-task-results" class="workspace-task-results" hidden></ul></div>`;
 }
 function updateWorkspaceTaskSearch(finder) {
  const input=finder.querySelector('[data-task-query]'),term=input.value.trim(),results=finder.querySelector('.workspace-task-results'),matches=workspaceTaskMatches(finder.dataset.taskAudience==='coach',term);
  finder.closest('.workspace-nav').classList.toggle('task-searching',!!term);
  finder.querySelector('[data-task-clear]').hidden=!term;results.hidden=!term;
- results.innerHTML=matches.map(task=>`<li><a href="#${task.href}"><strong>${esc(task.title)}</strong><span>${esc(task.description)}</span><b aria-hidden="true">↗︎</b></a></li>`).join('');
- finder.querySelector('[role="status"]').textContent=term?(matches.length?`${matches.length} ${matches.length===1?'shortcut':'shortcuts'} found.`:'No matching shortcut. Try a simpler word, or clear to browse all sections.'):'Search shortcuts in your space.';
+ const current=route().split('?')[0].replace(/\/$/,'').replace(/^\/admin(?=\/|$)/,'/portal');
+ results.innerHTML=matches.map(task=>`<li><a href="#${task.href}"${task.href===current?' aria-current="page"':''}><strong>${esc(task.title)}</strong><span>${esc(task.description)}</span>${task.href===current?'<em class="workspace-task-current">You’re here</em>':'<b aria-hidden="true">→</b>'}</a></li>`).join('');
+ finder.querySelector('[role="status"]').textContent=term?(matches.length?`${matches.length} ${matches.length===1?'shortcut':'shortcuts'} found.`:'No matching shortcut. Try a simpler word, or clear to browse all sections.'):'Search, or browse the sections below.';
+}
+function workspaceGroupSummary(title,preview,icon='') {
+ return `${icon?`<span aria-hidden="true">${icon}</span> `:''}<span class="workspace-group-title">${esc(title)}</span><small class="workspace-group-preview">${esc(preview)}</small>`;
 }
 function clientWorkspaceTabs() {
   const primary=[['','Today','today'],['plans','Train','train'],['recipes','Eat','eat'],['progress','Progress','progress'],['profile','Account','account']];
   const groups=[
-    ['Your week','☀️',[['today','Daily schedule'],['plans','My plans'],['checkins','Check-ins'],['movement','Move your way'],['programmes','Training programmes'],['rhythm','My rhythm']]],
-    ['Food & kitchen','🍽️',[['planner','Meal planner'],['shopping','Shop & prepare'],['nutrition','Food diary']]],
-    ['Support & ideas','💬',[['requests','My requests'],['contact','Contact Alex'],['money','Payments'],['learn','Field guide'],['feel-good','Feel-good ideas']]]
+    ['Your week','☀️',[['today','Daily schedule'],['plans','My plans'],['checkins','Check-ins'],['movement','Move your way'],['programmes','Training programmes'],['rhythm','My rhythm']],'Plans, activity, habits & check-ins'],
+    ['Food & kitchen','🍽️',[['planner','Meal planner'],['shopping','Shop & prepare'],['nutrition','Food diary']],'Meal planner, shopping & food diary'],
+    ['Support & ideas','💬',[['requests','My requests'],['contact','Contact Alex'],['money','Payments'],['learn','Field guide'],['feel-good','Feel-good ideas']],'Requests, contact, payments & guides']
   ];
   const path=route().split('?')[0].replace(/\/$/,''),active=clientPrimarySection(path);
   const titles={security:'Account security',adapt:'Recipe swaps',catering:'Group quantities',cook:'Kitchen mode',recipe:'Recipe',foods:'Food library'};
   const current=(path.startsWith('/plan/')?'Published plan':null)||titles[path.split('/')[2]]||groups.flatMap(([, ,links])=>links).find(([p])=>path==='/portal/'+p)?.[1]||primary.find(([p])=>path==='/portal'+(p?'/'+p:''))?.[1]||'Today';
-  return `<aside class="workspace-nav client-workspace-nav"><nav class="client-primary-links" aria-label="Your everyday navigation">${primary.map(([p,title,icon])=>{const target='/portal'+(p?'/'+p:''),selected=icon===active;return `<a href="#${target}" class="client-primary-link${selected?' active':''}"${selected?` aria-current="${path===target?'page':'true'}"`:''}${icon==='train'?' title="Training & meal plans"':''}>${workspaceIcon(icon)}<span class="client-primary-label">${title}</span>${icon==='train'?'<small class="client-primary-description">Training & meal plans</small>':''}</a>`;}).join('')}</nav><button type="button" class="section-toggle" data-section-toggle aria-expanded="false" aria-controls="workspace-links"><span><small>More in your space</small><strong>${esc(current)}</strong></span><span class="section-toggle-hint">Shortcuts <span aria-hidden="true">⌄</span></span></button><nav id="workspace-links" class="tabs client-shortcuts" aria-label="More client shortcuts">${workspaceTaskSearch()}${groups.map(([title,icon,links],group)=>`<details class="workspace-nav-group client-shortcut-group" role="group" aria-labelledby="workspace-group-${group}"${links.some(([p])=>path==='/portal/'+p)?' open':''}><summary id="workspace-group-${group}"><span aria-hidden="true">${icon}</span> ${esc(title)}</summary><div class="workspace-nav-links">${links.map(([p,title])=>`<a href="#/portal/${p}"${path==='/portal/'+p?' class="active" aria-current="page"':''}>${esc(title)}<span aria-hidden="true">↗︎</span></a>`).join('')}</div></details>`).join('')}</nav></aside>`;
+  return `<aside class="workspace-nav client-workspace-nav"><nav class="client-primary-links" aria-label="Your everyday navigation">${primary.map(([p,title,icon])=>{const target='/portal'+(p?'/'+p:''),selected=icon===active;return `<a href="#${target}" class="client-primary-link${selected?' active':''}"${selected?` aria-current="${path===target?'page':'true'}"`:''}${icon==='train'?' title="Training & meal plans"':''}>${workspaceIcon(icon)}<span class="client-primary-label">${title}</span>${icon==='train'?'<small class="client-primary-description">Training & meal plans</small>':''}</a>`;}).join('')}</nav><button type="button" class="section-toggle" data-section-toggle aria-expanded="false" aria-controls="workspace-links"><span><small>More in your space</small><strong>${esc(current)}</strong></span><span class="section-toggle-hint"><span data-section-label>Browse</span> <span class="section-toggle-chevron" aria-hidden="true">⌄</span></span></button><nav id="workspace-links" class="tabs client-shortcuts" aria-label="More client shortcuts">${workspaceTaskSearch()}${groups.map(([title,icon,links,preview],group)=>`<details class="workspace-nav-group client-shortcut-group" role="group" aria-labelledby="workspace-group-${group}"${links.some(([p])=>path==='/portal/'+p)?' open':''}><summary id="workspace-group-${group}">${workspaceGroupSummary(title,preview,icon)}</summary><div class="workspace-nav-links">${links.map(([p,title])=>`<a href="#/portal/${p}"${path==='/portal/'+p?' class="active" aria-current="page"':''}>${esc(title)}<span aria-hidden="true">↗︎</span></a>`).join('')}</div></details>`).join('')}</nav></aside>`;
 }
 function workspaceTabs(admin=false) {
   if(!admin)return clientWorkspaceTabs();
   const groups=[
-    ['Day to day',[['','Overview'],['requests','Requests'],['clients','Clients'],['training','Programme records'],['checkins','Check-ins']]],
-    ['Plans & progress',[['plans','Plan studio'],['nutrition','Nutrition'],['rhythm','Client weeks'],['progress','Plan activity'],['fitness','Fitness progress']]],
-    ['Your website',[['site-mode','Website mode'],['creations','Creations'],['website','Website editor'],['contact','Contact options']]],
-    ['Your business',[['services','Services'],['money','Money'],['operations','Workspace care'],['security','Account security'],['audit','Activity'],['guide','How-to guide'],['setup','Launch checklist']]]
+    ['Day to day',[['','Overview'],['requests','Requests'],['clients','Clients'],['training','Programme records'],['checkins','Check-ins']],'Requests, clients & check-ins'],
+    ['Plans & progress',[['plans','Plan studio'],['nutrition','Nutrition'],['rhythm','Client weeks'],['progress','Plan activity'],['fitness','Fitness progress']],'Create plans & review client records'],
+    ['Your website',[['site-mode','Website mode'],['creations','Creations'],['website','Website editor'],['contact','Contact options']],'Pages, portfolio & contact options'],
+    ['Your business',[['services','Services'],['money','Money'],['operations','Workspace care'],['security','Account security'],['audit','Activity'],['guide','How-to guide'],['setup','Launch checklist']],'Services, payments, settings & help']
   ];
   const items=groups.flatMap(([,links])=>links);
   const base=admin?'/admin':'/portal',current=route().endsWith('/adapt')?'Recipe swaps':route().endsWith('/catering')?'Group quantities':route()==='/portal/cook'?'Kitchen mode':route()==='/portal/recipe'?'Recipe':route()==='/portal/foods'?'Food library':items.find(([p])=>route()===base+(p?'/'+p:''))?.[1]||'Overview';
-  return `<aside class="workspace-nav"><button type="button" class="section-toggle" data-section-toggle aria-expanded="false" aria-controls="workspace-links"><span><small>${admin?'Alex’s workspace':'Your space'}</small><strong>${esc(current)}</strong></span><span class="section-toggle-hint">Sections <span aria-hidden="true">⌄</span></span></button><nav id="workspace-links" class="tabs" aria-label="Workspace sections">${workspaceTaskSearch(true)}${groups.map(([title,links],group)=>`<details class="workspace-nav-group owner-nav-group" role="group" aria-labelledby="workspace-group-${group}"${links.some(([p])=>route()===base+(p?'/'+p:''))?' open':''}><summary class="workspace-nav-label" id="workspace-group-${group}">${esc(title)}</summary><div class="workspace-nav-links">${links.map(([p,t])=>{const path=base+(p?'/'+p:'');return `<a href="#${path.replace(/^\/admin(?=\/|$)/,'/portal')}" ${route()===path?'class="active" aria-current="page"':''}>${t}<span aria-hidden="true">↗︎</span></a>`;}).join('')}</div></details>`).join('')}</nav></aside>`;
+  return `<aside class="workspace-nav"><button type="button" class="section-toggle" data-section-toggle aria-expanded="false" aria-controls="workspace-links"><span><small>${admin?'Alex’s workspace':'Your space'}</small><strong>${esc(current)}</strong></span><span class="section-toggle-hint"><span data-section-label>Browse</span> <span class="section-toggle-chevron" aria-hidden="true">⌄</span></span></button><nav id="workspace-links" class="tabs" aria-label="Workspace sections">${workspaceTaskSearch(true)}${groups.map(([title,links,preview],group)=>`<details class="workspace-nav-group owner-nav-group" role="group" aria-labelledby="workspace-group-${group}"${links.some(([p])=>route()===base+(p?'/'+p:''))?' open':''}><summary class="workspace-nav-label" id="workspace-group-${group}">${workspaceGroupSummary(title,preview)}</summary><div class="workspace-nav-links">${links.map(([p,t])=>{const path=base+(p?'/'+p:'');return `<a href="#${path.replace(/^\/admin(?=\/|$)/,'/portal')}" ${route()===path?'class="active" aria-current="page"':''}>${t}<span aria-hidden="true">↗︎</span></a>`;}).join('')}</div></details>`).join('')}</nav></aside>`;
 }
 function ownerPageHelp(tab='') {
  const articles={'site-mode':'website-modes',requests:'coaching-enquiries',clients:'client-profiles',checkins:'weekly-checkins',plans:'plan-studio',training:'training-programmes',nutrition:'food-diary',rhythm:'client-weeks',progress:'daily-schedule',fitness:'fitness-progress',services:'services',money:'manual-payments',creations:'portfolio',website:'website-copy',contact:'contact-options',operations:'business-policies',security:'account-security',audit:'privacy',setup:'launch-checklist'};
@@ -188,7 +195,7 @@ document.addEventListener('click',async e=>{
 });
 document.addEventListener('keydown',e=>{
   if(e.key!=='Escape')return;
-  const taskInput=e.target?.closest?.('[data-task-query]');if(taskInput?.value){taskInput.value='';updateWorkspaceTaskSearch(taskInput.closest('[data-task-finder]'));e.preventDefault();return;}
+  const finder=e.target?.closest?.('[data-task-finder]'),taskInput=finder?.querySelector('[data-task-query]');if(taskInput?.value){taskInput.value='';updateWorkspaceTaskSearch(finder);taskInput.focus();e.preventDefault();return;}
   if(document.querySelector('.site-header.menu-open')){setMenu(false,{focus:true});e.preventDefault();}
   else if(document.querySelector('.workspace-nav.sections-open')){setSections(false,{focus:true});e.preventDefault();}
 });

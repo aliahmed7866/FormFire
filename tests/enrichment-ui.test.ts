@@ -24,6 +24,44 @@ test('Request guidance keeps review, activation and booking confirmation separat
  assert.match(runInContext('requestNextStep(r,false)',c),/confirm the booking once/);
  c.r={kind:'coaching',status:'withdrawn',active:0};assert.match(runInContext('requestNextStep(r,false)',c),/request is closed/);
 });
+test('Client request actions distinguish proposal, question, active service and closed records',()=>{
+ const c=ui();
+ const statuses=['submitted','under_review','awaiting_client_response','approved','withdrawn','declined'];
+ const bookings=['enquiry','proposed','accepted','confirmed','cancelled'];
+ for(const status of statuses)for(const booking_status of bookings){
+  c.r={kind:'chef',status,booking_status};
+  const state=JSON.parse(runInContext('JSON.stringify(clientRequestState(r))',c));
+  const closed=['withdrawn','declined'].includes(status);
+  assert.equal(state.group,closed?'closed':booking_status==='proposed'||(booking_status==='enquiry'&&status==='awaiting_client_response')?'attention':'current',status+' / '+booking_status);
+  if(!closed&&booking_status==='accepted')assert.match(state.copy,/still needs to confirm/);
+  if(!closed&&booking_status==='cancelled')assert.match(state.copy,/cancelled/);
+ }
+ c.r={kind:'coaching',status:'approved',active:0};
+ assert.match(runInContext('clientRequestState(r).copy',c),/not currently active/);
+ c.r={kind:'coaching',status:'approved',active:1};assert.match(runInContext('clientRequestState(r).copy',c),/coaching is active/);
+ c.r={kind:'coaching',status:'awaiting_client_response',active:0};assert.equal(runInContext('clientRequestState(r).group',c),'attention');
+});
+test('Starting a request respects portfolio and paused public-service availability',()=>{
+ const c=ui();
+ for(const mode of ['portfolio','business'])for(const availability of ['open','maintenance','break']){
+  c.settings={website:{mode},availability:{mode:availability}};runInContext('session=settings',c);
+  const html=runInContext('clientRequestStartAction()',c);
+  assert.match(html,mode==='business'&&availability==='open'?/#\/work/:/#\/portal\/contact/);
+ }
+});
+test('Request groups keep every saved record reachable once without changing saved ordering',()=>{
+ const c=ui();
+ c.requests=[['new','submitted','coaching',''],['old','withdrawn','coaching',''],['question','awaiting_client_response','coaching',''],['proposal','approved','chef','proposed'],['cancelled','awaiting_client_response','chef','cancelled']].map(([id,status,kind,booking_status])=>({id,status,kind,booking_status,service_title:'<img src=x onerror=alert(1)>',created_at:'2026-12-05 08:00:00'}));
+ const before=JSON.stringify(c.requests),html=runInContext('clientRequestsPage(requests)',c);
+ assert.equal(JSON.stringify(c.requests),before);
+ for(const r of c.requests as any[])assert.equal(html.split('data-client-request="'+r.id+'"').length,2,r.id);
+ assert.ok(html.indexOf('data-client-request="question"')<html.indexOf('data-client-request="new"'));
+ assert.ok(html.indexOf('data-client-request="question"')<html.indexOf('data-client-request="proposal"'));
+ assert.match(html,/<details class="client-request-history" ><summary>Closed requests \(1\)/);
+ assert.ok(html.includes('&lt;img'));assert.ok(!html.includes('<img'));
+ c.requests=(c.requests as any[]).filter(r=>r.id==='old');assert.match(runInContext('clientRequestsPage(requests)',c),/client-request-history" open/);
+ c.requests=[];assert.match(runInContext('clientRequestsPage(requests)',c),/Your requests will appear here/);
+});
 test('Shopping escapes list content, keeps duplicate lines distinct and shows saved state',()=>{
   const c=ui();c.list={assignment_id:'id',title:'<svg onload=evil()>',version:2,items:['<img src=x onerror=evil()>','Rice 200g','Rice 200g'],purchased:[1],revision:3,is_demo:true};
   const html=runInContext('shoppingCard(list)',c);

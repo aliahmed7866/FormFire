@@ -1,13 +1,41 @@
 /* Everyday client tools and a focused coaching inbox. */
+function clientRequestStartAction(){
+ const available=(!session.availability?.mode||session.availability.mode==='open')&&session.website?.mode!=='portfolio';
+ return link(available?'/work':'/portal/contact',available?'New request':'Contact Alex','small secondary');
+}
+function clientRequestState(r){
+ if(['withdrawn','declined'].includes(r.status))return {group:'closed',copy:'This request is closed. Your answers and updates are kept for reference.',action:'View record'};
+ if(r.kind==='chef'){
+  const bookings={
+   cancelled:{group:'current',copy:'The booking is cancelled. Any refund is recorded separately.',action:'View booking record'},
+   proposed:{group:'attention',copy:'Alex’s proposal is ready for you to review. The booking is not confirmed yet.',action:'Review proposal'},
+   accepted:{group:'current',copy:'You’ve accepted the proposal. Alex still needs to confirm the booking.',action:'View proposal'},
+   confirmed:{group:'current',copy:'Your booking is confirmed. Keep the agreed details close to hand.',action:'View booking'}
+  };
+  if(bookings[r.booking_status])return bookings[r.booking_status];
+ }
+ if(r.status==='awaiting_client_response')return {group:'attention',copy:'Alex has a question for you. Open the request to read the saved updates.',action:'View next step'};
+ if(r.kind==='chef')return {group:'current',copy:'Alex will review your gathering and agree the details with you.',action:'View enquiry'};
+ if(r.active)return {group:'current',copy:'Your coaching is active. Agreed updates stay together here.',action:'View request'};
+ if(r.status==='approved')return {group:'current',copy:'Your request is approved; the coaching service is not currently active.',action:'View next step'};
+ return {group:'current',copy:r.status==='under_review'?'Alex is reviewing your request. You can read or add an agreed update.':'Your request is saved for Alex to review.',action:'View request'};
+}
+function clientRequestsPage(requests){
+ if(!requests.length)return requestCards(requests);
+ const groups={attention:[],current:[],closed:[]};
+ // Keep saved ordering within each group; this only changes how records are presented.
+ for(const request of requests)groups[clientRequestState(request).group].push(request);
+ return `${groups.attention.length?`<section class="client-request-group client-request-attention" aria-labelledby="request-attention-heading"><h3 id="request-attention-heading">Your next step <span class="pill">${groups.attention.length}</span></h3>${requestCards(groups.attention)}</section>`:''}${groups.current.length?`<section class="client-request-group" aria-labelledby="request-current-heading"><h3 id="request-current-heading">${groups.attention.length?'Other requests':'Your current requests'}</h3>${requestCards(groups.current)}</section>`:''}${groups.closed.length?`<details class="client-request-history" ${groups.attention.length||groups.current.length?'':'open'}><summary>Closed requests (${groups.closed.length})</summary><p class="micro">Your saved details and updates are still here.</p>${requestCards(groups.closed)}</details>`:''}`;
+}
 function requestNextStep(r,isAdmin=false){
  let heading='What happens next',copy;
  if(['withdrawn','declined'].includes(r.status)){heading='This request is closed';copy='Its details and history are kept here for reference. Start a new enquiry if you would like to discuss something else.';}
  else if(r.kind==='chef'){
-  const messages={enquiry:isAdmin?'Review the gathering details, then agree the menu, date and price before sending a proposal.':'Alex will review your gathering and agree the details with you. This enquiry is not a confirmed booking.',proposed:isAdmin?'The proposal is waiting for the client to review and accept. Acceptance and booking confirmation are separate.':'Read the proposal below. Accept it only when you are happy with the details; confirmation is a separate step.',accepted:isAdmin?'Check the agreed requirements and payment record, then confirm the booking.':'Your proposal is accepted. Alex will confirm the booking once its requirements are met.',confirmed:'The booking is confirmed. Keep the agreed proposal here as your reference.',cancelled:'The booking is cancelled. Any payment refund is recorded separately.'};copy=messages[r.booking_status]||messages.enquiry;
+  const messages={enquiry:isAdmin?'Review the gathering details, then agree the menu, date and price before sending a proposal.':'Alex will review your gathering and agree the details with you. This enquiry is not a confirmed booking.',proposed:isAdmin?'The proposal is waiting for the client to review and accept. Acceptance and booking confirmation are separate.':'Read the proposal below. Accept it only when you are happy with the details; confirmation is a separate step.',accepted:isAdmin?'Check the agreed requirements and payment record, then confirm the booking.':'Your proposal is accepted. Alex will confirm the booking once its requirements are met.',confirmed:'The booking is confirmed. Keep the agreed proposal here as your reference.',cancelled:'The booking is cancelled. Any payment refund is recorded separately.'};copy=messages[r.booking_status]||messages.enquiry;if(r.status==='awaiting_client_response'&&!['proposed','accepted','confirmed','cancelled'].includes(r.booking_status))copy=isAdmin?'You are waiting for the client to respond. Keep agreed details in this request.':'Alex has a question for you. Read the saved updates below and use the available contact options.';
  }else if(r.active)copy=isAdmin?'The service is active. Publish the agreed plan so the client can follow it, then review their check-ins.':'Your service is active. Published plans, your activity and check-ins stay in your space.';
- else if(r.status==='approved')copy=isAdmin?'The request is approved. Record the agreed package below and explicitly choose Activate service when onboarding is ready.':'Alex has approved the request. Your service begins once the package and onboarding are agreed and Alex activates it.';
+ else if(r.status==='approved')copy=isAdmin?'The request is approved. Record the agreed package below and explicitly choose Activate service when onboarding is ready.':'Your request is approved, but the service is not currently active. Alex can activate it once the package and onboarding are agreed.';
  else if(r.status==='awaiting_client_response')copy=isAdmin?'You are waiting for a client reply. If you discuss it elsewhere, keep agreed package or booking changes in this app.':'Alex has a question for you. Use WhatsApp below when available, then save agreed details in this request.';
- else copy=isAdmin?(r.status==='submitted'?'Read the short enquiry, then choose Start / resume review. Discuss missing details on WhatsApp and record the outcome here.':'Discuss what the client needs, then approve or decline the request. Approval alone does not activate a service.'):'Your request is saved. Alex will review it and agree the next step with you. Use WhatsApp for a chat and save agreed updates below.';
+ else copy=isAdmin?(r.status==='submitted'?'Read the short enquiry, then choose Start / resume review. Discuss missing details on WhatsApp and record the outcome here.':'Discuss what the client needs, then approve or decline the request. Approval alone does not activate a service.'):'Your request is saved. Alex will review it and agree the next step with you. Use the contact options below for a chat and save agreed updates here.';
  return `<div class="notice request-next-step"><strong>${heading}</strong><p>${esc(copy)}</p></div>`;
 }
 function clientNextStep(d) {

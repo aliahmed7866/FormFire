@@ -7,3 +7,15 @@
 .guest-filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:.8rem;align-items:end;margin:1.3rem 0}.guest-filters label{margin:0}.guest-filters button{min-height:44px}.guest-enquiry{padding:0;border:1px solid #dce1d2;border-radius:12px;margin:.7rem 0;overflow-wrap:anywhere}.guest-enquiry[hidden]{display:none!important}.guest-enquiry>summary{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1rem;cursor:pointer}.guest-enquiry>summary:before{content:'+';font-size:1.25rem}.guest-enquiry[open]>summary:before{content:'−'}.guest-enquiry>summary>span:first-of-type{flex:1;min-width:0}.guest-enquiry summary small{display:block;margin-top:.3rem;font-size:.85rem;font-weight:400}.guest-status{border-radius:20px;background:#edf0e5;padding:.3rem .65rem;white-space:nowrap;font-size:.85rem}.guest-enquiry-body{padding:0 1rem 1rem}.guest-enquiry .actions>*{min-height:44px;max-width:100%;overflow-wrap:anywhere}.guest-save-error:not(:empty){margin:1rem 0;color:#8b2923}.guest-remove{margin-top:1.3rem}.guest-remove>summary{font-size:.9rem}.guest-remove p{font-size:.9rem}
 @media(max-width:600px){.guest-filters{grid-template-columns:1fr}.guest-filters>button{justify-self:start}.guest-enquiry>summary{gap:.5rem;padding:.8rem}.guest-enquiry-body{padding:0 .8rem .8rem}.guest-enquiry .actions{align-items:stretch;flex-direction:column}.guest-status{white-space:normal;max-width:5.5rem;text-align:center}.guest-inbox.card{padding:1rem}}
 @media(max-width:600px){.guest-enquiry .actions>*{flex:0 0 auto}}
+
+/* A short starting list keeps the overview calm; every task remains searchable. */
+.owner-start{display:flex;align-items:center;flex-wrap:wrap;gap:.8rem 1.2rem;margin:1.2rem 0 0}
+.owner-start>p{display:grid;gap:.3rem;margin:0;min-width:0;flex:1 1 13rem;overflow-wrap:anywhere}
+.owner-start .owner-next-label{font-size:.75rem;line-height:1.4;font-weight:650;text-transform:uppercase;letter-spacing:.06em}
+.owner-start>p>strong{font-size:1rem;line-height:1.4}
+.owner-start>p>span:last-child:not(.owner-next-label){font-size:.88rem;color:var(--muted)}
+.owner-start>.button{flex:none;max-width:100%;min-height:44px}
+.owner-task-more{min-height:44px;margin-top:.6rem}
+.owner-task-more[hidden]{display:none!important}
+.owner-queue-note{margin:1.2rem 0 0;font-size:.8rem;line-height:1.65}
+@media(max-width:480px){.owner-start{align-items:start;flex-direction:column}.owner-start>p{flex:0 1 auto}.owner-start>.button{width:auto}.owner-task-more{width:100%}}

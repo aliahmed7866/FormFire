@@ -6,15 +6,16 @@ import {ownerGuide} from '../src/owner-guide.ts';
 
 function harness(){
  const listeners=new Map<string,any>(),windowListeners=new Map<string,any>(),nodes=new Map<string,any>();
- const element=()=>({dataset:{},attrs:new Map<string,string>(),classes:new Set<string>(),focused:false,textContent:'',setAttribute(k:string,v:string){this.attrs.set(k,v);},getAttribute(k:string){return this.attrs.get(k);},focus(){this.focused=true;},classList:{toggle(_k:string,_v:boolean){}}});
- const header=element(),nav=element(),toggle=element(),section=element(),label=element(),body=element();
+ const element=()=>({dataset:{},attrs:new Map<string,string>(),classes:new Set<string>(),focused:false,textContent:'',querySelector:(_s:string):any=>null,setAttribute(k:string,v:string){this.attrs.set(k,v);},getAttribute(k:string){return this.attrs.get(k);},focus(){this.focused=true;},classList:{toggle(_k:string,_v:boolean){}}});
+ const header=element(),nav=element(),toggle=element(),section=element(),label=element(),sectionLabel=element(),body=element();
  for(const e of [header,nav,body])e.classList.toggle=(k,v)=>{if(v)e.classes.add(k);else e.classes.delete(k);};
  Object.assign(toggle,{querySelector:()=>label});
+ section.querySelector=selector=>selector==='[data-section-label]'?sectionLabel:null;
  nodes.set('.site-header',header);nodes.set('.workspace-nav',nav);nodes.set('[data-nav-toggle]',toggle);nodes.set('[data-section-toggle]',section);
  const c=createContext({document:{body,querySelector(selector:string){if(selector==='.site-header.menu-open')return header.classes.has('menu-open')?header:null;if(selector==='.workspace-nav.sections-open')return nav.classes.has('sections-open')?nav:null;return nodes.get(selector)||null;},addEventListener:(k:string,f:any)=>listeners.set(k,f)},window:{innerWidth:390,addEventListener:(k:string,f:any)=>windowListeners.set(k,f)},location:{port:'8086'},session:{instance:{kind:'demo',label:'Fictional demo'}},route:()=>'/portal/plans',esc:(v:string)=>String(v).replaceAll('<','&lt;'),api:async()=>({instance:{label:'Fictional demo'},csrf:'fresh'})});
  runInContext(readFileSync(new URL('../public/navigation.js',import.meta.url),'utf8'),c);
  const click=(selector:string,target:any)=>listeners.get('click')({target:{closest:(s:string)=>s===selector?target:null}});
- return {c,header,nav,toggle,section,label,body,nodes,listeners,windowListeners,click};
+ return {c,header,nav,toggle,section,label,sectionLabel,body,nodes,listeners,windowListeners,click};
 }
 test('Contextual help reaches a current guide article and remains absent from client shortcuts',()=>{
  const h=harness(),ids=new Set(ownerGuide(true).articles.map(article=>article.id));
@@ -35,7 +36,9 @@ test('Phone menus toggle accessibly, close on Escape with focus restored, and re
  let prevented=false;h.listeners.get('keydown')({key:'Escape',preventDefault(){prevented=true;}});
  assert.equal(h.toggle.attrs.get('aria-expanded'),'false');assert.ok(h.toggle.focused);assert.ok(prevented);
  await h.click('[data-section-toggle]',h.section);assert.ok(h.nav.classes.has('sections-open'));assert.equal(h.section.attrs.get('aria-expanded'),'true');
+ assert.equal(h.sectionLabel.textContent,'Close');
  h.listeners.get('keydown')({key:'Escape',preventDefault(){}});assert.ok(h.section.focused);assert.equal(h.section.attrs.get('aria-expanded'),'false');
+ assert.equal(h.sectionLabel.textContent,'Browse');
  await h.click('[data-nav-toggle]',h.toggle);await h.click('.site-header a',{});assert.equal(h.toggle.attrs.get('aria-expanded'),'false');
  await h.click('[data-section-toggle]',h.section);await h.click('[data-nav-toggle]',h.toggle);h.c.window.innerWidth=1440;h.windowListeners.get('resize')();assert.equal(h.toggle.attrs.get('aria-expanded'),'false');assert.equal(h.section.attrs.get('aria-expanded'),'false');
 });
@@ -149,10 +152,14 @@ test('Task search matches everyday phrases and stays within the selected role',(
  assert.ok(search(false,'log food').some((task:any)=>task.href==='/portal/nutrition'));
  assert.ok(search(false,'check in').some((task:any)=>task.href==='/portal/checkins'));
  assert.ok(search(false,'workout').some((task:any)=>task.href==='/portal/today'));
+ assert.ok(search(false,'How do I log a workout?').some((task:any)=>task.href==='/portal/today'));
+ assert.ok(search(false,'Where are my check-ins?').some((task:any)=>task.href==='/portal/checkins'));
+ assert.ok(search(true,'How do I publish a plan?').some((task:any)=>task.href==='/portal/plans'));
  assert.ok(search(true,'publish').some((task:any)=>task.href==='/portal/plans'));
  assert.ok(search(false,'publish').every((task:any)=>task.href.startsWith('/portal')));
  assert.equal(search(false,'zzzz no task').length,0);
  assert.equal(search(false,'  ').length,0);
+ assert.equal(search(false,'How do I?').length,0);
  for(const admin of [false,true])for(const task of search(admin,'e'))assert.ok(task.href.startsWith('/portal'));
  assert.equal(search(false,'<script>').length,0);
  assert.equal(search(false,'publish a creation').length,0);assert.ok(search(true,'publish a creation').some((task:any)=>task.href==='/portal/creations'));

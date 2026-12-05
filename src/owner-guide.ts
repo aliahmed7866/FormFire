@@ -38,8 +38,8 @@ export function ownerGuide(cloud:boolean):OwnerGuide {
     articles:[
       article('daily-workspace','start','Work through your daily queue','A single list brings saved work together without sending messages or publishing automatically.',[
         'Open Your space. The next useful steps combine unanswered check-ins, due client follow-ups, requests, missing plans, guest dining enquiries, outstanding invoices, unpublished content and deletion requests.',
-        'Use Find a task and Show together to narrow the queue. Each action opens the relevant record. Refresh tasks fetches the latest saved state; this page does not poll in the background.',
-        'Use Clients to filter Everyone, Waiting for feedback, Missing a plan or Active coaching. Searching and filtering keep your unsaved notes and profile edits in place. Your task, client, enquiry and invoice filters stay in this signed-in tab as you move between pages; signing out clears them.',
+        'Up next opens the highest-priority saved task. The queue shows six tasks first; Show remaining tasks reveals the rest. Find a task and Show search the whole queue, including tasks outside that preview. Refresh tasks fetches the latest saved state; this page does not poll in the background.',
+        'Use Clients to filter Everyone, Waiting for feedback, Missing a plan or Active coaching. Searching and filtering keep your unsaved notes and profile edits in place. Your task, client, enquiry and invoice filters, and the expanded task list, stay in this signed-in tab as you move between pages; signing out clears them.',
         'Private notes, check-in feedback and request replies keep a draft in this browser tab. Signing out clears these drafts. Save or send to keep your changes on the server.',
         'If a save reports that a record changed, choose Reload saved version and compare draft. Read the latest text and your local draft, then explicitly choose which words to keep.',
       ],[
@@ -103,7 +103,7 @@ export function ownerGuide(cloud:boolean):OwnerGuide {
       ],[destination('Open Requests','/admin/requests'),destination('Review requests needing attention','/admin/requests?status=attention')],['request-updates','activate-coaching','client-profiles']),
 
       article('request-updates','coaching','Keep agreed changes in the request record','Use the shared record for decisions that both you and the client should be able to find later.',[
-        'Open the relevant request, then find Request record and Saved updates. Read the latest entries before adding another.',
+        'Open the relevant request, then find Request record and Saved updates. The latest three updates appear first; Earlier updates keeps the rest available. Clients see the conversation before their original questionnaire, which remains under Your original answers.',
         'Open Add a request update. Write the agreed change, outstanding question or next action in Update for the shared record.',
         'Choose Save update. Reopen the request if needed and check that your dated entry appears once under Saved updates.',
         'If the discussion happened on WhatsApp or Instagram, bring back only the relevant agreed details yourself. Use Clients for private admin notes that the client should not see.',
@@ -277,7 +277,7 @@ export function ownerGuide(cloud:boolean):OwnerGuide {
         'Open Clients and use the person’s progress shortcut, or open Fitness progress and select the client.',
         'Choose the relevant measurement or activity and date range. Check the displayed unit before interpreting a number.',
         'Discuss the client’s optional goals, units and time zone in Manage goals & profile. These settings shape how their records are displayed; changing them is a separate save.',
-        'Clients use Progress to add, edit or remove their own supported metrics with an explicit date and value. Review a new record after it is saved.',
+        'Clients use Progress → Add an entry, choose a date and metric, then Save entry. Energy uses five illustrated choices; measurements with one unit show it in the label. Metrics with alternative units keep a selector. Recorded entries, dated edits and removal remain available below the chart.',
         'Compare the trend with check-ins, activity notes and the circumstances the client chooses to share. Use Plan activity for assignment completion and Programme records for separate training-programme sessions.',
       ],[
         'There is no connected wearable, Health Connect or automatic measurement import. Records are entered by the client, and missing entries do not establish what happened that day.',

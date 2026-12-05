@@ -80,7 +80,12 @@ try{
  await go('/admin');visualSnapshot('overview');assert.ok(query('[data-owner-task][data-group="money"]'));assert.ok(query('[data-owner-task][data-group="enquiries"]'));
  query('[data-owner-group]').value='money';query('[data-owner-group]').dispatchEvent(new w.Event('change',{bubbles:true}));assert.ok(all('[data-owner-task]').filter(r=>!r.hidden).every(r=>r.dataset.group==='money'));
  await go('/admin/clients');await go('/admin');assert.equal(query('[data-owner-group]').value,'money','Task filter should survive opening another page');
- query('[data-owner-search]').value='not a client';query('[data-owner-search]').dispatchEvent(new w.Event('input',{bubbles:true}));assert.equal(query('[data-owner-empty]').hidden,false);query('[data-owner-clear]').click();assert.ok(all('[data-owner-task]').every(r=>!r.hidden));
+ query('[data-owner-search]').value='not a client';query('[data-owner-search]').dispatchEvent(new w.Event('input',{bubbles:true}));assert.equal(query('[data-owner-empty]').hidden,false);
+ const writesBeforeQueue=writePaths.length;query('[data-owner-clear]').click();const tasks=all('[data-owner-task]'),more=query('[data-owner-more]');
+ assert.equal(tasks.filter(row=>!row.hidden).length,Math.min(6,tasks.length),'Clearing filters restores the short starting list');
+ assert.equal(more.hidden,tasks.length<=6,'Remaining tasks have a reachable disclosure');
+ if(tasks.length>6){more.click();assert.ok(tasks.every(row=>!row.hidden),'Every remaining task can still be reached');assert.equal(w.document.activeElement,tasks[6].querySelector('a'));more.click();assert.equal(tasks.filter(row=>!row.hidden).length,6);}
+ assert.equal(writePaths.length,writesBeforeQueue,'Browsing the queue never writes a record');
  await go('/admin/money?invoice=workbench-invoice');visualSnapshot('money');f=query('form[data-form="payment"]');assert.equal(f.elements.invoice_id.value,'workbench-invoice');assert.equal(f.elements.amount.value,'');assert.match(f.querySelector('[data-invoice-context]').textContent,/GBP/);f.querySelector('[data-use-invoice-balance]').click();assert.equal(f.elements.amount.value,'125.00');fill(f,'kind','refund');assert.equal(f.elements.amount.value,'');assert.equal(f.querySelector('[data-use-invoice-balance]').disabled,true);fill(f,'kind','payment');f.querySelector('[data-use-invoice-balance]').click();fill(f,'reference','Fictional bank record');assert.equal((await submit(f)).ok,true);
  assert.equal(app.db.prepare("SELECT SUM(amount_minor) amount FROM payments WHERE invoice_id='workbench-invoice'").get().amount,12500);
  await go('/admin');assert.equal(all('[data-owner-task]').filter(r=>r.dataset.group==='money'&&r.textContent.includes('Test coaching invoice')).length,0);

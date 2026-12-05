@@ -32,35 +32,49 @@ function ownerQueue(d) {
  items.sort((a,b)=>a.priority-b.priority||String(a.date||'').localeCompare(String(b.date||''))||a.key.localeCompare(b.key));
  return {items,waiting,upcoming:followups.upcoming};
 }
-function ownerTaskRow(item) {
+const ownerTaskPreviewCount=6;
+function ownerRemainingLabel(total){const remaining=Math.max(0,total-ownerTaskPreviewCount);return `Show remaining ${remaining} ${remaining===1?'task':'tasks'}`;}
+function ownerTaskRow(item,index=-1) {
  const search=[item.client,item.title,item.detail].filter(Boolean).join(' ').toLowerCase();
  const names={coaching:'Coaching',enquiries:'Dining',money:'Money',website:'Website',care:'Workspace care'};
- return `<li class="owner-task" data-owner-task data-group="${esc(item.group)}" data-search="${esc(search)}"><div class="owner-task-copy"><span class="owner-task-category">${names[item.group]||'Coaching'}</span><h4>${esc(item.title)}</h4><p>${item.client?`<strong>${esc(item.client)}</strong> · `:''}${esc(item.detail||'')}</p>${item.date&&!['checkin','followup'].includes(item.kind)?`<small>${esc('Saved '+ownerSavedTime(item.date))}</small>`:''}</div>${link(item.href,item.action,'secondary small')}</li>`;
+ return `<li class="owner-task" data-owner-task${index>=ownerTaskPreviewCount?' hidden':''} data-group="${esc(item.group)}" data-search="${esc(search)}"><div class="owner-task-copy"><span class="owner-task-category">${names[item.group]||'Coaching'}</span><h4>${esc(item.title)}</h4><p>${item.client?`<strong>${esc(item.client)}</strong> · `:''}${esc(item.detail||'')}</p>${item.date&&!['checkin','followup'].includes(item.kind)?`<small>${esc('Saved '+ownerSavedTime(item.date))}</small>`:''}</div>${link(item.href,item.action,'secondary small')}</li>`;
 }
 function ownerWorkbench(d) {
- const {items,waiting,upcoming}=ownerQueue(d),summary=d.workbench||{},active=coachActiveClientCount(d);
+ const {items,waiting,upcoming}=ownerQueue(d),summary=d.workbench||{},active=coachActiveClientCount(d),first=items[0];
  const groups=[['all','Everything'],['coaching','Coaching'],['enquiries','Dining'],['money','Money'],['website','Website'],['care','Workspace care']];
  const today=new Date().toISOString().slice(0,10),bookings=(d.requests||[]).filter(r=>r.kind==='chef'&&r.booking_status==='confirmed'&&r.details?.date>=today).sort((a,b)=>a.details.date.localeCompare(b.details.date));
- return `<section class="owner-today"><div><span class="eyebrow">A little focus. More time for people.</span><h2>Let’s make room<br>for <span class="serif">the good work.</span></h2><p>Your saved requests, client follow-ups and website drafts, brought together.</p><div class="actions">${link('/admin/checkins?status=pending','Reply to check-ins','lime')}${link('/admin/creations?edit=new','Add a creation','secondary')}</div></div><img class="owner-chef-mascot" src="/art-chef-mascot.webp" alt="" width="640" height="960" decoding="async"></section>
+ return `<section class="owner-today"><div><span class="eyebrow">A little focus. More time for people.</span><h2>Let’s make room<br>for <span class="serif">the good work.</span></h2><p>Your saved requests, client follow-ups and website drafts, brought together.</p><div class="owner-start">${first?`<p><span class="owner-next-label">Up next</span><strong>${esc(first.title)}</strong>${first.client?`<span>${esc(first.client)}</span>`:''}</p>${link(first.href,first.action,'lime')}`:link('/admin/creations?edit=new','Add a creation','secondary')}</div></div><img class="owner-chef-mascot" src="/art-chef-mascot.webp" alt="" width="640" height="960" decoding="async"></section>
  <div class="owner-metrics"><a href="#/admin/checkins?status=pending"><strong>${(d.checkins||[]).filter(c=>!coachHasFeedback(c)).length}</strong><span>Check-ins to reply to</span></a><a href="#/admin/requests?status=attention&guest_status=new"><strong>${(d.requests||[]).filter(r=>['submitted','under_review'].includes(r.status)).length+(summary.guest_count||0)}</strong><span>Enquiries to review</span></a><a href="#/admin/clients"><strong>${active}</strong><span>Active coaching clients</span></a></div>
- <section class="card owner-queue"><div class="row"><div><span class="eyebrow">Start where you’re needed</span><h3>Your next useful steps</h3></div><button type="button" class="secondary small" data-action="retry-page">Refresh tasks</button></div><p class="micro">Sorted automatically: check-ins, due follow-ups, enquiries, service reviews, plans, balances and drafts. You decide what happens next.</p>
+ <section class="card owner-queue" data-owner-expanded="false"><div class="row"><div><span class="eyebrow">Start where you’re needed</span><h3>Your next useful steps</h3></div><button type="button" class="secondary small" data-action="retry-page">Refresh tasks</button></div><p class="micro">Check-ins and due follow-ups come first. Open any task to review it.</p>
  <div class="owner-queue-tools"><label>Find a task<input type="search" data-owner-search placeholder="Client, creation or invoice" autocomplete="off" aria-controls="owner-task-list"></label><label>Show<select data-owner-group>${groups.map(([value,title])=>`<option value="${value}">${title} (${value==='all'?items.length:items.filter(i=>i.group===value).length})</option>`).join('')}</select></label><button type="button" class="secondary small" data-owner-clear hidden>Clear filters</button></div>
- <p class="micro" data-owner-count role="status" aria-atomic="true">${items.length} ${items.length===1?'task':'tasks'} to review${summary.generated_at?' · updated '+esc(ownerSavedTime(summary.generated_at)):''}</p><ul id="owner-task-list" class="owner-task-list">${items.map(ownerTaskRow).join('')}</ul><div data-owner-empty ${items.length?'hidden':''}>${empty(items.length?'No tasks match these filters.':'A little breathing room.',items.length?'Try a different name or choose Everything.':'There are no tasks awaiting review in this list.')}</div><p class="micro">The queue updates when you open or refresh it. No automatic messages, payments or publishing.</p></section>
+ <p class="micro" data-owner-count role="status" aria-atomic="true">${items.length>ownerTaskPreviewCount?'Showing '+ownerTaskPreviewCount+' of '+items.length+' tasks':items.length+' '+(items.length===1?'task':'tasks')+' to review'}</p><ul id="owner-task-list" class="owner-task-list">${items.map(ownerTaskRow).join('')}</ul><button type="button" class="secondary owner-task-more" data-owner-more aria-expanded="false" aria-controls="owner-task-list" ${items.length<=ownerTaskPreviewCount?'hidden':''}>${ownerRemainingLabel(items.length)}</button><div data-owner-empty ${items.length?'hidden':''}>${empty(items.length?'No tasks match these filters.':'A little breathing room.',items.length?'Try a different name or choose Everything.':'There are no tasks awaiting review in this list.')}</div><p class="micro owner-queue-note">${summary.generated_at?'Updated '+esc(ownerSavedTime(summary.generated_at))+'. ':''}Opening a task never sends, charges or publishes anything.</p></section>
  ${upcoming.length?`<details class="card owner-upcoming-followups"><summary>Upcoming client follow-ups (${upcoming.length})</summary><p class="micro">These move into your task list on their planned date when you open or refresh the overview. No notifications or messages are sent.</p><ul class="coach-queue">${upcoming.map(coachQueueRow).join('')}</ul></details>`:''}
  ${waiting.length?`<details class="card"><summary>Waiting for a client response (${waiting.length})</summary><p>These are separate from your action list. An accepted proposal still needs your review.</p><ul class="coach-queue">${waiting.map(coachQueueRow).join('')}</ul></details>`:''}
  ${summary.guest_contacted_count?`<section class="card"><h3>Dining follow-ups (${summary.guest_contacted_count})</h3><p>You marked these guest enquiries as contacted. Check for replies in your email app, then close or reopen the enquiry when ready.</p>${link('/admin/requests?guest_status=contacted','Review contacted enquiries','secondary small')}</section>`:''}
  ${bookings.length?`<section class="card"><h3>Next confirmed gatherings</h3><ul class="coach-queue">${bookings.slice(0,3).map(r=>coachQueueRow({kind:'booking',client:r.client_name,title:r.details.date,detail:r.service_title,href:'/request/'+encodeURIComponent(r.id),action:'View booking'})).join('')}</ul></section>`:''}
- <div class="owner-tool-grid"><section class="card"><span class="eyebrow">Your people</span><h3>Keep their week moving.</h3><p>Find a client, pick up a conversation or prepare an agreed plan.</p><div class="actions">${link('/admin/clients','Find a client','secondary small')}${link('/admin/plans?view=publish','Publish a plan','secondary small')}</div></section><section class="card"><span class="eyebrow">Your website</span><h3>Make it feel like you.</h3><p>Update your words, showcase your work and choose what visitors see.</p><div class="actions">${link('/admin/website','Edit website','secondary small')}${link('/admin/site-mode','Website mode','secondary small')}${link('/admin/setup','Launch checklist','secondary small')}</div></section></div>`;
+ <div class="owner-tool-grid"><section class="card"><span class="eyebrow">Your people</span><h3>Keep their week moving.</h3><p>Find a client, pick up a conversation or prepare an agreed plan.</p><div class="actions">${link('/admin/clients','Find a client','secondary small')}${link('/admin/plans?view=publish','Publish a plan','secondary small')}</div></section><section class="card"><span class="eyebrow">Your website</span><h3>Make it feel like you.</h3><p>Update your words, showcase your work and choose what visitors see.</p><div class="actions">${link('/admin/creations?edit=new','Add a creation','secondary small')}${link('/admin/website','Edit website','secondary small')}${link('/admin/site-mode','Website mode','secondary small')}${link('/admin/setup','Launch checklist','secondary small')}</div></section></div>`;
 }
 function filterOwnerTasks(remember=true) {
  const input=document.querySelector('[data-owner-search]');if(!input)return;
- const group=document.querySelector('[data-owner-group]').value,words=input.value.trim().toLowerCase().split(/\s+/).filter(Boolean),rows=[...document.querySelectorAll('[data-owner-task]')];let visible=0;
- if(remember)ownerView('tasks',{search:input.value,group});
- for(const row of rows){row.hidden=(group!=='all'&&row.dataset.group!==group)||!words.every(word=>row.dataset.search.includes(word));if(!row.hidden)visible++;}
- document.querySelector('[data-owner-count]').textContent=`${visible} of ${rows.length} ${rows.length===1?'task':'tasks'} shown`;
- const blank=document.querySelector('[data-owner-empty]');blank.hidden=visible>0;blank.innerHTML=empty(rows.length?'No tasks match these filters.':'A little breathing room.',rows.length?'Try a different name or choose Everything.':'There are no tasks awaiting review in this list.');
- document.querySelector('[data-owner-clear]').hidden=group==='all'&&!words.length;
+ const group=document.querySelector('[data-owner-group]').value,words=input.value.trim().toLowerCase().split(/\s+/).filter(Boolean),rows=[...document.querySelectorAll('[data-owner-task]')];
+ const queue=input.closest('.owner-queue'),expanded=queue?.dataset.ownerExpanded==='true',filtered=group!=='all'||words.length>0;
+ if(remember)ownerView('tasks',{search:input.value,group,expanded});
+ let matched=0,visible=0;
+ // Searching covers the whole list, including tasks outside the short preview.
+ for(const row of rows){
+  const matches=(group==='all'||row.dataset.group===group)&&words.every(word=>row.dataset.search.includes(word));
+  row.hidden=!matches||(!filtered&&!expanded&&matched>=ownerTaskPreviewCount);
+  if(matches)matched++;
+  if(!row.hidden)visible++;
+ }
+ document.querySelector('[data-owner-count]').textContent=filtered?`${matched} of ${rows.length} ${rows.length===1?'task':'tasks'} match`:
+  visible<rows.length?`Showing ${visible} of ${rows.length} tasks`:`${rows.length} ${rows.length===1?'task':'tasks'} to review`;
+ const more=document.querySelector('[data-owner-more]');
+ if(more){more.hidden=filtered||rows.length<=ownerTaskPreviewCount;more.setAttribute('aria-expanded',String(expanded));more.textContent=expanded?'Show fewer tasks':ownerRemainingLabel(rows.length);}
+ const blank=document.querySelector('[data-owner-empty]');blank.hidden=matched>0;blank.innerHTML=empty(rows.length?'No tasks match these filters.':'A little breathing room.',rows.length?'Try a different name or choose Everything.':'There are no tasks awaiting review in this list.');
+ document.querySelector('[data-owner-clear]').hidden=!filtered;
 }
+
 function ownerBalances(invoices) {
  const totals=new Map();
  for(const invoice of invoices){const row=totals.get(invoice.currency)||{currency:invoice.currency,outstanding:0,paid:0,refunded:0};row.outstanding+=invoice.outstanding_minor;row.paid+=invoice.paid_minor;row.refunded+=invoice.refunded_minor;totals.set(invoice.currency,row);}
@@ -97,7 +111,7 @@ function filterOwnerInvoices(remember=true){
 function initOwnerWorkbench(){
  updateOwnerInvoice();
  const task=document.querySelector('[data-owner-search]'),client=document.querySelector('[data-coach-client-search]'),invoice=document.querySelector('[data-invoice-search]'),inbox=document.querySelector('[data-inbox-search]');
- if(task){const saved=ownerView('tasks');task.value=saved.search||'';document.querySelector('[data-owner-group]').value=saved.group||'all';if(saved.search||saved.group&&saved.group!=='all')filterOwnerTasks(false);}
+ if(task){const saved=ownerView('tasks');task.value=saved.search||'';document.querySelector('[data-owner-group]').value=saved.group||'all';task.closest('.owner-queue').dataset.ownerExpanded=String(saved.expanded===true);filterOwnerTasks(false);}
  if(client&&!query().has('client')){const saved=ownerView('clients');client.value=saved.search||'';document.querySelector('[data-coach-client-filter]').value=saved.filter||'all';updateCoachClientSearch(client,false);}
  if(invoice){invoice.value=ownerView('invoices').search||'';filterOwnerInvoices(false);}
  if(inbox){const saved=ownerView('inbox');inbox.value=saved.search||'';for(const key of ['status','kind'])if(!query().has(key))document.querySelector('[name="inbox-'+key+'"]').value=saved[key]||'';refreshInbox(false);}
@@ -113,6 +127,8 @@ document.addEventListener('change',e=>{
  if(e.target.matches?.('form[data-form=payment] [name=invoice_id],form[data-form=payment] [name=kind]')){e.target.form.elements.namedItem('amount').value='';updateOwnerInvoice();}
 });
 document.addEventListener('click',e=>{
+ const more=e.target.closest?.('[data-owner-more]');
+ if(more){const queue=more.closest('.owner-queue'),expanding=queue.dataset.ownerExpanded!=='true';queue.dataset.ownerExpanded=String(expanding);filterOwnerTasks();if(expanding)queue.querySelectorAll('[data-owner-task]')[ownerTaskPreviewCount]?.querySelector('a')?.focus();else more.scrollIntoView({block:'nearest'});}
  if(e.target.closest?.('[data-owner-clear]')){document.querySelector('[data-owner-search]').value='';document.querySelector('[data-owner-group]').value='all';filterOwnerTasks();document.querySelector('[data-owner-search]').focus();}
  const button=e.target.closest?.('[data-use-invoice-balance]');if(!button||button.disabled)return;
  const f=button.closest('form'),invoice=adminData?.invoices.find(i=>i.id===f.elements.namedItem('invoice_id').value);if(!invoice)return;
