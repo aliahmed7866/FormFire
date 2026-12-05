@@ -156,11 +156,11 @@ export function ownerGuide(cloud:boolean):OwnerGuide {
       ],[destination('Open Plan studio','/admin/plans'),destination('Publish to clients','/admin/plans?view=publish')],['training-plans','recipe-library','meal-plans','publish-plans']),
 
       article('exercise-library','plans','Create and review an exercise','Pair clear written instructions with a suitable illustration or a permitted external video.',[
-        'Open Plan studio → Exercise library. Search by name or equipment and use the Body part filter, then choose Edit exercise, Duplicate or + New exercise.',
+        'Open Plan studio → Exercise library. Search by name or equipment and use the Body part filter. Open Movement & coaching cues to preview one exercise at a time, or choose Edit exercise, Duplicate or + New exercise.',
         'Enter Exercise name, Category / focus, Equipment and Coaching cues & instructions. Keep the instructions consistent with the movement you intend to teach.',
-        'Choose an animation or No animation. Review the preview with Play/Pause, a slower speed, Show next pose or the position slider. Dragging the slider pauses the motion.',
+        'Choose an animation or No animation. Use Play/Pause or Next pose in the preview. Open More controls for slower playback, individual poses and the position slider. Dragging the slider pauses the motion.',
         'If helpful, add a complete HTTPS video URL and a written summary. Use a video you own or have permission to share, then save the exercise.',
-        'Choose Larger view to see the pose thumbnails. Movement path follows a highlighted joint; Joint guide shows the limb positions. Pause, choose a pose or scrub slowly to inspect it. Close or Escape returns you to the plan.',
+        'Choose Larger view, then More controls for pose thumbnails and optional overlays. Movement path follows a highlighted joint; Joint guide shows the limb positions. Pause, choose a pose or scrub slowly to inspect it. Close or Escape returns you to the plan.',
         'Open Technique, breathing & easier options for setup, common mistakes, counting and a simpler variation. These are original movement references, not a personal assessment; check that they fit your chosen illustration and instructions.',
         'Add the saved exercise to a workout session in a training template. Check its instructions again before publishing a client version.',
       ],[

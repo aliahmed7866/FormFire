@@ -1,51 +1,36 @@
-# Exercise library: 40 movement guides
+# Exercise library: 60 movement guides
 
-Open **Plan studio → Exercise library** from an administrator account. Search by exercise or equipment, combine it with a body-part filter, and preview a guide. Clients see guides only alongside their assigned exercises in Plans and Today.
+Open **Plan studio → Exercise library** from an administrator account. Search by name or equipment and combine it with a body-part filter. Cards show the exercise name and equipment first. Open **Movement & coaching cues** to inspect an exercise; opening another preview closes the previous one and pauses its animation.
 
-The 16 additions are:
+Clients see the same guides alongside their assigned exercises in Plans and Today.
 
-| Focus | New movements |
-| --- | --- |
-| Chest | Incline press-up; dumbbell bench press |
-| Back | Lat pulldown |
-| Shoulders | Single-arm dumbbell front raise |
-| Biceps | Concentration curl |
-| Triceps | Lying dumbbell triceps extension |
-| Core | Side plank; mountain climber |
-| Legs | Bodyweight squat; goblet squat; split squat; step-up; standing leg curl |
-| Glutes | Donkey kick; dumbbell sumo squat |
-| Calves | Single-leg calf raise |
+## Everyday controls
 
-Every guide supports Play/Pause, half- and quarter-speed, manual next-pose changes and a position slider. Dragging the slider pauses the guide; starting playback continues from there. Starting another guide pauses the previous one. Reduced-motion preferences preserve all manual controls.
+Use **Play movement / Pause movement**, **Next pose**, or **Larger view**. The written phase cue stays beside the illustration. There is no autoplay.
 
-All examples are labelled starter content. Alex can edit the instructions and select a different animation, add a demonstration-video link, then explicitly publish a client version. The controls show illustrative movement, not a prescribed tempo or a timer. Some guides demonstrate one side; follow the written cues for switching sides.
+Open **More controls** for half- or quarter-speed playback, individual poses, the position slider, and optional movement-path and joint overlays. In Larger view, the pose buttons include thumbnails. Overlays start off so the body remains clear. Closing More controls keeps the visible movement playing. Closing its library preview, leaving the page, or opening another player stops playback.
 
-## Update from main in Termux
+Dragging the slider pauses the guide; starting playback continues from there. Close or Escape leaves the larger viewer and restores focus. Reduced-motion preferences keep manual pose controls available without animation. Playback speed is a viewing aid, not a prescribed tempo.
 
-The exercise library is included in `main` from v0.7.0. On a normal main installation:
+## Catalogue and coaching
 
-```bash
-~/.local/bin/form-fire update
-```
+The 60 built-in guides cover strength, balance, seated movement and mobility. The latest eight additions are cable triceps pressdown, band pull-apart, supported one-leg balance, sideways step, seated toe raise, wall calf stretch, kneeling hip-flexor stretch and seated ankle mobility. See the [movement review](exercise-motion-review-2026-12-04.md) for sources and drawing constraints.
 
-If you previously switched to the feature branch, return to main first with a clean checkout:
+Examples are labelled starter content. Alex can edit their cues, choose an illustration or add a demonstration-video link, then explicitly publish a client plan. Custom entries without a matching illustration retain written guidance and any attached video. These original SVG drawings are explanatory examples, not a personalised technique assessment.
 
-```bash
-cd "$HOME/Form-Fire"
-git switch main
-~/.local/bin/form-fire update
-```
+## Plans and daily schedule
 
-The update command backs up the database, fetches and fast-forwards `main`, runs tests, and restarts the app. Refresh the browser at the configured origin (normally `http://127.0.0.1:8085`). The feature branch remains available as a record of the work; no branch switch is needed for new installations.
+The plan reader uses one day selector with adjacent previous/next buttons. **All days** shows the complete plan; the selection is remembered in the page link. Shared guidance remains visible. Browsing days does not log activity or change the programme.
 
-Migrations 005 and 006 extend valid animation IDs while retaining exercise rows and existing client snapshots. New content packs add missing new examples once and preserve earlier customisations and removals. Returning to code older than these migrations should use a separate test database or the matching pre-upgrade backup.
+In the daily schedule, open **Change day** to see the week, or **Choose a date or time zone** for an exact date. Your workout and meal actions stay visible below the closed calendar.
 
-## Source layout
+## Source and updates
 
 - `public/exercise-catalog.js`: original 24 definitions and catalogue assembly.
-- `public/exercise-catalog-extra.js`: additional 16 definitions and their equipment drawings.
-- `public/exercise-motion.js`: figure rendering, playback and manual controls.
-- `public/exercise-motion.css`: responsive guide styling.
-- `src/exercise-catalog.ts`: stable validated IDs and demo exercise copy.
+- `public/exercise-catalog-extra.js`: 16 additional movements.
+- `public/exercise-catalog-expanded.js`: 12 seated, supported and floor variants.
+- `public/exercise-catalog-functional.js`: 8 strength, balance and mobility variants.
+- `public/exercise-motion.js` and `.css`: rendering, playback, viewer and controls.
+- `src/exercise-catalog.ts`: stable validated keys and example exercise copy.
 
-The application uses original SVG artwork with no runtime package dependency. The [visual reference image](exercise-preview.png) is a review aid; it is not loaded in client workouts.
+For an existing Termux installation on main, run `~/.local/bin/form-fire update`, then refresh the browser. Migrations preserve exercise rows and published plan snapshots. Release 0.39.0 changes presentation only; it adds no migration or content reseeding.

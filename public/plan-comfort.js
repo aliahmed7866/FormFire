@@ -3,7 +3,7 @@
 function planDayGroups(snapshot){return [...new Set([...(snapshot.workouts||[]),...(snapshot.meals||[])].map(item=>item.day||'Flexible day'))];}
 function planReader(p){
  const days=planDayGroups(p.snapshot),choices=days.map(day=>['day:'+day,day]);
- const picker=days.length>1?`<section class="plan-day-picker card" data-plan-reader-nav aria-label="Plan day controls">${select('','View a day',choices.concat([['all','All days']])).replace('<select','<select aria-label="View a day"')}<div class="actions"><button type="button" class="secondary small" data-reader-step="-1">Previous day</button><button type="button" class="secondary small" data-reader-step="1">Next day</button><button type="button" class="secondary small" data-reader-jump>Go to selected day</button></div><p class="micro" role="status" data-reader-status></p><p class="micro">Read the shared guidance below before starting. Choosing a day does not log activity or change your schedule.</p></section>`:'';
+ const picker=days.length>1?`<section class="plan-day-picker card" data-plan-reader-nav aria-label="Plan day controls"><div class="plan-day-controls"><button type="button" class="secondary small" data-reader-step="-1" aria-label="Previous day">←</button>${select('','View a day',choices.concat([['all','All days']])).replace('<select','<select aria-label="View a day"')}<button type="button" class="secondary small" data-reader-step="1" aria-label="Next day">→</button></div><p class="micro" role="status" data-reader-status></p></section>`:'';
  return `<div class="plan-reader" data-plan-reader>${picker}${publishedPlanView(p.snapshot)}${days.length>1?'<div class="actions"><button type="button" class="secondary" data-reader-return>Choose another day</button></div>':''}</div>`;
 }
 function applyPlanDay(reader,value,{remember=false}={}){
@@ -55,11 +55,10 @@ document.addEventListener('change',e=>{
  else if(['kind','day','name'].includes(e.target.name))initPlanEditor(f,'all');
 });
 document.addEventListener('click',e=>{
- const button=e.target.closest('[data-reader-step],[data-reader-jump],[data-reader-return]');if(!button)return;
+ const button=e.target.closest('[data-reader-step],[data-reader-return]');if(!button)return;
  const reader=button.closest('[data-plan-reader]'),select=reader.querySelector('[data-plan-reader-nav] select');
  if(button.hasAttribute('data-reader-return')){select.focus({preventScroll:true});reader.querySelector('[data-plan-reader-nav]').scrollIntoView({block:'start'});}
  else if(button.hasAttribute('data-reader-step')){const options=[...select.options].filter(o=>o.value!=='all'),index=options.findIndex(o=>o.value===select.value)+Number(button.dataset.readerStep);if(options[index]){applyPlanDay(reader,options[index].value,{remember:true});if(button.disabled)select.focus();}}
- else{const section=reader.querySelector('[data-plan-day]:not([hidden])');if(section){const heading=section.querySelector('h2,h3')||section;heading.tabIndex=-1;heading.focus({preventScroll:true});section.scrollIntoView({block:'start'});}}
 });
 // Browser validation must reveal an invalid meal/session even if a different day is selected.
 document.addEventListener('invalid',e=>{const f=e.target.form;if(f?.dataset.form==='template'&&e.target.closest('[data-meal-row],[data-workout]'))initPlanEditor(f,'all');},true);

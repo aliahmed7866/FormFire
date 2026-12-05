@@ -1,6 +1,6 @@
 {
   "name": "form-and-fire",
-  "version": "0.38.0",
+  "version": "0.39.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -35,7 +35,8 @@
     "test:workspace": "node scripts/test-workspace-access-browser.mjs",
     "test:guide": "node scripts/test-owner-guide-browser.mjs",
     "test:coaching-flow": "node scripts/test-coaching-flow-browser.mjs",
-    "test:motion": "node scripts/test-exercise-motion-dom.mjs"
+    "test:motion": "node scripts/test-exercise-motion-dom.mjs",
+    "test:simplicity": "node scripts/test-simpler-workspace-browser.mjs"
   },
   "devDependencies": {
     "@types/node": "26.6.6",

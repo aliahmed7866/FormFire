@@ -27,10 +27,18 @@ try{
   const figure=q('[data-exercise-motion]'),poses=[...figure.querySelectorAll('[data-motion-action="pose"]')];
   assert.ok(poses.length>=2,key+' needs an inspectable sequence');
   const original=q('[data-motion-figure]').innerHTML;
+  const options=q('.exercise-motion-options');
+  assert.equal(options.open,false,key+' starts with optional tools tucked away');
+  q('[data-motion-action="next"]').click();
+  assert.notEqual(q('[data-motion-scrub]').value,'0',key+' next pose remains usable with options closed');
+  poses[0].click();
+  options.querySelector('summary').click();assert.equal(options.open,true);
   const pathButton=q('[data-motion-action="path"]'),jointButton=q('[data-motion-action="joints"]');
-  pathButton.click();assert.equal(pathButton.getAttribute('aria-pressed'),'false');
-  assert.equal(q('[data-motion-path]').getAttribute('visibility'),'hidden');
+  assert.equal(pathButton.getAttribute('aria-pressed'),'false');
+  assert.equal(figure.dataset.motionPathHidden,'true');
   pathButton.click();assert.equal(pathButton.getAttribute('aria-pressed'),'true');
+  assert.equal(q('[data-motion-path]').getAttribute('visibility'),'visible');
+  pathButton.click();assert.equal(q('[data-motion-path]').getAttribute('visibility'),'hidden');
   jointButton.click();assert.equal(jointButton.getAttribute('aria-pressed'),'true');
   assert.ok(q('[data-motion-joints]').querySelectorAll('circle').length>=12);
   jointButton.click();assert.equal(q('[data-motion-joints]').getAttribute('visibility'),'hidden');
@@ -51,6 +59,8 @@ try{
   assert.ok(!/NaN|Infinity|undefined/.test(q('[data-motion-figure]').innerHTML),key+' scrub geometry');
   q('[data-motion-action="play"]').click();assert.equal(figure.dataset.motionState,'playing');
   tick(1000);tick(1040);assert.equal(frames.size,1);
+  options.querySelector('summary').click();assert.equal(options.open,false);
+  tick(1080);assert.equal(figure.dataset.motionState,'playing',key+' closing options keeps playback running');
   q('[data-motion-action="play"]').click();assert.equal(figure.dataset.motionState,'paused');assert.equal(frames.size,0);
  }
  q('main').innerHTML=evaluate('exerciseArt("step-up")+exerciseArt("heel-slide")');

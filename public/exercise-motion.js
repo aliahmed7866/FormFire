@@ -14,17 +14,20 @@ function exerciseArt(exercise,{compact=false,focused=false}={}) {
   const title=typeof exercise==='object'&&exercise.title?exercise.title:item.title;
   const poses=exerciseMotionEngine.poseSteps(item);
   const initialCue=poses[0].cue;
-  return `<figure class="exercise-motion${compact?' exercise-motion--compact':''}${focused?' exercise-motion--focused':''}" data-exercise-motion="${esc(key)}" data-motion-state="paused" data-motion-title="${esc(title)}">
+  return `<figure class="exercise-motion${compact?' exercise-motion--compact':''}${focused?' exercise-motion--focused':''}" data-exercise-motion="${esc(key)}" data-motion-state="paused" data-motion-path-hidden="true" data-motion-title="${esc(title)}">
     <figcaption class="exercise-motion-heading"><span>${esc(item.group)} <span aria-hidden="true">/</span> <strong>Movement guide</strong></span><span class="exercise-motion-format">${esc(item.viewLabel||(item.view==='front'?'Front view':'Side view'))}</span></figcaption>
     <div class="exercise-motion-stage" data-motion-stage>${exerciseIllustration(key)}</div>
-    <div class="exercise-motion-tools" role="group" aria-label="Illustration options"><button type="button" data-motion-action="path" aria-pressed="true">${item.hold?'Hold guide':'Movement path'}</button><button type="button" data-motion-action="joints" aria-pressed="false">Joint guide</button>${focused?'':`<button type="button" data-motion-action="expand" aria-label="Open larger guide for ${esc(title)}">Larger view</button>`}</div>
-    <p class="exercise-motion-legend" data-motion-legend>${esc(exerciseMotionEngine.pathLabel(key))}</p>
     <div class="exercise-motion-caption"><span class="exercise-motion-step"><span data-motion-step>01 / ${String(poses.length).padStart(2,'0')}</span><span class="exercise-motion-direction" data-motion-direction>${item.hold?'Setup':'Still pose'}</span></span><p data-motion-cue>${esc(initialCue)}</p></div>
+    <div class="exercise-motion-controls"><button type="button" class="small" data-motion-action="play" aria-pressed="false" aria-label="Play ${esc(title)} illustration"><span data-motion-play-label>Play movement</span></button><button type="button" class="small secondary" data-motion-action="next" aria-label="Show next pose for ${esc(title)}">Next pose</button>${focused?'':`<button type="button" class="small secondary" data-motion-action="expand" aria-label="Open larger guide for ${esc(title)}">Larger view</button>`}</div>
+    <details class="exercise-motion-options"><summary>More controls</summary>
+    <label class="exercise-motion-speed"><span>Playback speed</span><select data-motion-speed aria-label="Playback speed for ${esc(title)}"><option value="1">1× speed</option><option value="0.5">½× speed</option><option value="0.25">¼× speed</option></select></label>
     <div class="exercise-motion-poses" role="group" aria-label="Choose a still pose for ${esc(title)}">${poses.map((pose,index)=>`<button type="button" class="exercise-motion-pose" data-motion-action="pose" data-motion-pose="${index}" aria-pressed="${index===0}" aria-label="Show ${esc(pose.label.toLowerCase())} pose for ${esc(title)}">${focused?exerciseMotionEngine.thumbnail(key,pose.progress):''}<span aria-hidden="true">${String(index+1).padStart(2,'0')}</span>${esc(pose.label)}</button>`).join('')}</div>
-    <div class="exercise-motion-track" aria-hidden="true"><span data-motion-progress></span></div>
     <label class="exercise-motion-scrub"><span>${item.hold?'Explore the hold':'Explore the movement'} <output data-motion-position aria-live="off">0%</output></span><input type="range" min="0" max="100" step="1" value="0" data-motion-scrub aria-label="${item.hold?'Hold':'Movement'} position for ${esc(title)}" aria-valuetext="${esc(poses[0].label)} position"><span class="exercise-motion-range-labels"><span>${esc(poses[0].label)}</span><span>${esc(poses.at(-1).label)}</span></span></label>
-    <div class="exercise-motion-controls"><button type="button" class="small" data-motion-action="play" aria-pressed="false" aria-label="Play ${esc(title)} illustration"><span data-motion-play-label>Play movement</span></button><button type="button" class="small secondary" data-motion-action="next" aria-label="Show next pose for ${esc(title)}">Next pose</button><label class="exercise-motion-speed"><span>Playback speed</span><select data-motion-speed aria-label="Playback speed for ${esc(title)}"><option value="1">1× speed</option><option value="0.5">½× speed</option><option value="0.25">¼× speed</option></select></label></div>
-    <p class="exercise-motion-note">Illustrated example. Follow your written plan and any attached demonstration video. The playback speed is for learning, not a prescribed tempo.</p><p class="exercise-motion-status exercise-motion-sr-only" data-motion-status role="status" aria-live="polite"></p>
+    <div class="exercise-motion-tools" role="group" aria-label="Illustration options"><button type="button" data-motion-action="path" aria-pressed="false">${item.hold?'Hold guide':'Movement path'}</button><button type="button" data-motion-action="joints" aria-pressed="false">Joint guide</button></div>
+    <p class="exercise-motion-legend" data-motion-legend hidden>${esc(exerciseMotionEngine.pathLabel(key))}</p>
+    <p class="exercise-motion-help">Playback speed is for learning. Follow your plan for tempo and timing.</p>
+    </details>
+    <p class="exercise-motion-note">Illustrated example. Follow your written plan.</p><p class="exercise-motion-status exercise-motion-sr-only" data-motion-status role="status" aria-live="polite"></p>
   </figure>`;
 }
 
@@ -266,7 +269,7 @@ const exerciseMotionEngine=(() => {
   const states=new WeakMap(),playing=new Map();
   let frameId=0,observer=null,reduced=null;
   function state(element) {
-    if(!states.has(element))states.set(element,{progress:0,elapsed:0,speed:1,last:0,playing:false,phase:0});
+    if(!states.has(element))states.set(element,{progress:0,elapsed:0,speed:1,last:0,playing:false,phase:0,path:false});
     return states.get(element);
   }
   function reducedMotion() {return Boolean(reduced?.matches);}
@@ -334,7 +337,7 @@ const exerciseMotionEngine=(() => {
   }
   function reducedNote(element,isReduced) {
     const note=element.querySelector('.exercise-motion-note');
-    if(note)note.textContent=isReduced?'Reduced motion is on. Choose a pose, use Next pose or move the slider to explore the still illustrations.':'Illustrated example. Follow your written plan and any attached demonstration video. The playback speed is for learning, not a prescribed tempo.';
+    if(note)note.textContent=isReduced?'Reduced motion is on. Use Next pose for still illustrations.':'Illustrated example. Follow your written plan.';
   }
   function play(element) {
     const s=state(element);
@@ -378,7 +381,7 @@ const exerciseMotionEngine=(() => {
       button.setAttribute('aria-pressed',String(s.joints));
       tell(element,s.joints?'Joint guide shown.':'Joint guide hidden.');
     }else{
-      s.path=s.path===false;element.dataset.motionPathHidden=String(!s.path);
+      s.path=!s.path;element.dataset.motionPathHidden=String(!s.path);
       for(const layer of element.querySelectorAll('[data-motion-path],[data-motion-tracker]'))layer.setAttribute('visibility',s.path?'visible':'hidden');
       const legend=element.querySelector('[data-motion-legend]');if(legend)legend.hidden=!s.path;
       button.setAttribute('aria-pressed',String(s.path));
