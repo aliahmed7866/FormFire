@@ -17,3 +17,16 @@ The new browser check runs against disposable local accounts at 320, 390 and 128
 Run `npm run test:simplicity` with Playwright/Chromium installed as described in DEVELOPMENT.md. The script also accepts FF_PLAYWRIGHT_MODULE, FF_CHROMIUM_MODULE, FF_BROWSER_EXECUTABLE and optional FF_UI_SCREENSHOTS. These remain development tools; no runtime dependency was added.
 
 This release needs no database migration, content reseeding, new service, plan upgrade or storage change. Preserve the existing Worker bindings and use immediate Durable Object code updates when deploying.
+
+## Deployment verified
+
+Deployed on 5 December 2026 at 01:19:58 UTC (London time).
+
+- Source: `69111c8a3b734d0334bd67683a5c24e188b23db0`.
+- Worker version: `c120fec4-ec49-423d-a123-5ec2baaf7a9d`.
+- Deployment: `d4a905bd-d854-4fac-b2d0-4019f836e067`, serving 100% of traffic.
+- Worker: 2,713,216 bytes; SHA-256 `c413123f4af32e57c2a5b6c7f1f59e74d61d51c3c9d73653bff3f2648768f699`. The deployed module was downloaded through Cloudflare and exactly matched the tested bundle.
+- Both Durable Object namespaces, all five bindings, the compatibility date/flag and existing storage were retained. No resources or subscriptions were added.
+- The live `/health` endpoint reported release 0.39.0. After refresh, the browser's App & connection page displayed 0.39.0 and its Check connection action returned “Connected. Version 0.39.0.”
+
+The first large upload was interrupted without creating a Worker version. The retry reconstructed the same tested bundle from the verified prior module and a smaller binary delta, checking both input and output hashes before upload. No partial build was deployed. Authenticated interaction checks used disposable local data; no live client records were used for test writes.
