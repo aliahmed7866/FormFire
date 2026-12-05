@@ -27,3 +27,11 @@ The owner guide, release notes and README describe these changes. No new service
 - Independent review found no remaining access, data-loss or keyboard-access blockers. Representative mobile screenshots were reviewed.
 
 Browser write tests use fictional records in disposable local databases. They do not use production client records. Publication and live verification are recorded after deployment.
+
+## Published release
+
+- Source commit: `0fa374da8c1af92cef427c37e7c98432e126c4a5` on GitHub `main`.
+- Published to the existing `form-fire` Worker at 10:00:36 UTC on 5 December 2026. Worker version `a673f66c-a3b1-4744-8cd7-197912edcd29`, deployment `d008fbd0-0770-4fc9-8f38-2ecbc8b6bcd8`, 100% traffic.
+- Downloaded production module matches the tested final build: 2,917,328 bytes; SHA-256 `9398b99ba2b822da6311b6602c78ca2f6ea584d58af96af0ca6d4eeedce60c6c`.
+- Existing origins, bindings, secrets, Durable Object namespaces, migration tag, schema and public-site mode were retained.
+- Live browser at <https://formfire.uk/#/app> displayed Version 0.46.0. Check connection returned: “Connected. Version 0.46.0. Your page and edits have stayed in place.”
