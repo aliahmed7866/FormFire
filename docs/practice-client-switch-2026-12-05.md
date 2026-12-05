@@ -25,4 +25,11 @@ The practice banner has Back to admin on visits started from an authenticated ow
 
 Authenticated feature tests used disposable fictional accounts in local/workerd environments. Production credentials and real client records were not used for testing.
 
-Publication and live verification pending.
+Version 0.43.0 was deployed to https://formfire.uk/ on 5 December 2026 at 03:07 UTC with 100% of traffic.
+
+- Source commit: `41edd03046a15da4bd4b5e2a1d40f016e0b97771`.
+- Worker version: `eafd742e-9c3e-4015-b3ab-c9914fbfaffa`.
+- Deployment: `e6e28b43-3d4c-46c8-830e-3530a7dce8b0`.
+- Verified production module: 2,801,467 bytes, SHA-256 `35553c6616bc2501569eadcbe03d3e6d64dc221981138efa6760fc296208bf2e`, matching the tested local build.
+- Live browser verification at https://formfire.uk/#/app showed Version 0.43.0. Check connection returned: “Connected. Version 0.43.0. Your page and edits have stayed in place.”
+- Existing bindings, secret reference and both storage namespaces were retained. No paid service or new Cloudflare resource was added. The public site remains open.
