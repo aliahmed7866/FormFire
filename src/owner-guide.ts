@@ -138,6 +138,7 @@ export function ownerGuide(cloud:boolean):OwnerGuide {
 
       article('weekly-checkins','coaching','Read a weekly check-in and send feedback','Check-ins keep a client’s own account of their week beside your response.',[
         'Clients with active coaching open Check-ins and move through Feel, Notice, Next step and Support. They choose their weekly focus and tap answers about energy, their goal, a manageable next step and the help they want. Recovery, small wins, barriers, confidence and written notes are optional.',
+        'An unfinished check-in resumes at the first unanswered main step. When its main choices are complete it opens Support for review; the client still explicitly chooses Send. Drafts stay in the current tab, separated by account and week.',
         'The selected focus starts from their profile goal but can be changed for that week. Changing it does not rewrite their profile or published plan. The saved entry keeps its question wording and goal even if either changes later.',
         'Open owner Check-ins. Use the client and feedback filters to find entries still needing your attention.',
         'Read their selected answers and optional words, then write Private feedback to this client. Their support choice can help you decide what to discuss; it does not automatically change their plan. Private means shared only with that client and the owner; the client will see your response.',
@@ -237,6 +238,7 @@ export function ownerGuide(cloud:boolean):OwnerGuide {
 
       article('daily-schedule','client','Understand Today and Daily schedule','See how a client uses published plans and how to read their activity record.',[
         'The client opens Today for their immediate next actions or Daily schedule for the plan items on a chosen date. Current items come from the newest published training and meal versions for active requests.',
+        'A Today workout shortcut opens the exact current session with its exercises expanded. See the whole day returns to the schedule. Old shortcuts fall back to the current plan without logging anything.',
         'They check the displayed date and time zone, then mark an item done or save an optional note. Saving a note also records the item; Undo removes that activity entry.',
         'Future dates are for preview. Clients can record eligible dates from publication onwards, through their current local day, within the 90-day window.',
         'Open owner Plan activity and choose a date range of up to 90 days to review the recorded counts and notes. Check the dates, time zones and plan versions before drawing conclusions.',
@@ -248,6 +250,7 @@ export function ownerGuide(cloud:boolean):OwnerGuide {
 
       article('food-diary','client','Review food logging and nutrition','The diary records what a client chooses to log, with the quantities and estimates saved at that time.',[
         'A client opens Food diary, checks the date and meal, then chooses the relevant food, recipe or available logging option.',
+        'Have it again shows up to three recent choices near the diary controls. The saved quantity and meal are visible; Change portion or meal lets the client adjust them before deliberately choosing Log again for the displayed date. This reuses the historical food snapshot, not a guessed new recipe.',
         'They enter the actual quantity using the unit shown. Recipe servings and food grams are different: check the unit before saving.',
         'They review the estimate and save the entry. Editing or removing an entry is an explicit action; browsing a recipe does not log a meal.',
         'Open owner Nutrition, choose Client and Diary date, then View diary. Use Optional daily targets and Guidance for this client only where agreed, then Save targets. A blank target means no target.',
@@ -260,6 +263,7 @@ export function ownerGuide(cloud:boolean):OwnerGuide {
 
       article('meal-planner','client','Explain personal meal planning and shopping','Personal meal ideas help a client organise their own week alongside your published plans.',[
         'The client opens Meal planner, chooses a day and meal, then adds a recipe with the intended servings. They can move, change or remove the saved meal idea.',
+        'The planner shows one selected day. The seven day links show how many meals are planned, and Today can open the exact meal. Weekly ingredients still include all remaining meals across that week.',
         'They review the planner shopping list and the quantities available from measured ingredients. Check recipe text for items that cannot be calculated from structured data.',
         'Kitchen mode offers a focused view while preparing a recipe. Group quantities can help review a larger batch; the client still checks the practical result.',
         'When the meal is actually eaten, the client explicitly logs it. Saving it to the planner alone does not add a food diary entry.',
@@ -282,6 +286,7 @@ export function ownerGuide(cloud:boolean):OwnerGuide {
 
       article('training-programmes','client','Explain the training-programme companion','Programme sessions are a separate client tool, with records you can review in the owner workspace.',[
         'The client opens Training programmes and reads the selected programme, session and guidance before starting.',
+        'Session movements and recording controls come before the optional programme background. Unsaved outcome, effort and notes are kept in the current tab for the same account, programme, session, date and saved version. If the server record changed, compare or discard the draft before saving.',
         'For a timed session, they use the foreground timer and its visible controls. They can pause and review the current step.',
         'Afterwards, they deliberately save the session outcome, such as completed, partial or skipped, with any supported notes. Merely starting the timer does not create a completed record.',
         'Open owner Programme records to review the client’s saved sessions. Keep them distinct from Plan activity, which tracks published assignments.',

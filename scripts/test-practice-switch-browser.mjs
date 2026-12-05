@@ -84,6 +84,17 @@ try {
  page.once('dialog',dialog=>dialog.dismiss());await page.locator('[data-practice-leave]').click();assert.equal((await identity()).user.id,practice.id);
  assert.equal(await page.locator('[data-form=profile] [name=name]').inputValue(),'Fictional unsaved practice edit');
  page.once('dialog',dialog=>dialog.accept());await leave();assert.equal((await identity()).user.id,owner);
+ // Programme drafts on another page also participate in account-switch protection.
+ await openPanel();await enter();const programmeRoute=await page.evaluate(async()=>{const data=await api('/training'),programme=data.programmes.find(p=>p.kind==='strength');return trainingRoute(programme.id,programme.sessions[0].id,data.today);});
+ await go(programmeRoute);let trainingForm=page.locator('[data-form=training-log]');const priorNotes=await trainingForm.locator('[name=notes]').inputValue();await trainingForm.locator('[name=notes]').fill('Private fictional practice training draft');await go('/portal');
+ page.once('dialog',dialog=>dialog.dismiss());await page.locator('[data-practice-leave]').click();assert.equal((await identity()).user.id,practice.id);await go(programmeRoute);assert.equal(await page.locator('[data-form=training-log] [name=notes]').inputValue(),'Private fictional practice training draft');await go('/portal');
+ page.once('dialog',dialog=>dialog.accept());await leave();assert.equal(await page.evaluate(()=>trainingDraftStoredKeys().length),0,'Confirmed practice return removes training drafts from browser storage');
+ await openPanel();await enter();await go(programmeRoute);trainingForm=page.locator('[data-form=training-log]');assert.equal(await trainingForm.locator('[name=notes]').inputValue(),priorNotes,'An accepted discard cannot return through the next practice session');
+ await trainingForm.locator('[name=outcome]').selectOption('partial');await trainingForm.locator('[name=notes]').fill('A confirmed fictional programme note');let releaseTraining,trainingStarted;const trainingGate=new Promise(resolve=>releaseTraining=resolve),trainingSeen=new Promise(resolve=>trainingStarted=resolve);
+ const holdTraining=async route=>{if(route.request().method()==='PUT'){trainingStarted();await trainingGate;}await route.continue();};await page.route('**/api/training/*/sessions/*',holdTraining);
+ const trainingResult=page.evaluate(()=>new Promise(resolve=>document.addEventListener('ff:form-result',event=>resolve(event.detail.ok),{once:true})));await trainingForm.locator('button[type=submit]').click();await trainingSeen;
+ await page.locator('[data-practice-leave]').click();assert.match(await page.locator('[data-practice-switch-status]').innerText(),/Wait for your current save/);assert.equal((await identity()).user.id,practice.id);releaseTraining();assert.equal(await trainingResult,true);await page.unroute('**/api/training/*/sessions/*',holdTraining);await leave();assert.equal((await identity()).user.id,owner);
+ console.log('TRAINING PRACTICE GUARDS: off-page draft cancellation/confirmed discard and pending-save account switch protection passed');
  // A stale client button after another tab returned is a session refresh, never a repeat switch.
  await openPanel();await enter();const second=await context.newPage();await second.goto(origin+'/#/portal');await second.locator('[data-practice-leave]').waitFor();
  await second.locator('[data-practice-leave]').click();await second.locator('[data-practice-panel]').waitFor();

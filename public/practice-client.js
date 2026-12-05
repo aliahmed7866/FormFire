@@ -19,12 +19,15 @@ function practiceSwitchMessage(button, message) {
  status.textContent = message;
 }
 function practiceHasDrafts() {
- return (typeof recordPageHasDrafts === 'function' && recordPageHasDrafts()) ||
+ return (typeof trainingDraftMemory !== 'undefined' && trainingDraftMemory.size > 0) ||
+  (typeof trainingDraftStoredKeys === 'function' && trainingDraftStoredKeys().length > 0) ||
+  (typeof recordPageHasDrafts === 'function' && recordPageHasDrafts()) ||
   (typeof coachingDraftMemory !== 'undefined' && coachingDraftMemory.size > 0) ||
   (typeof coachingDraftStoredKeys === 'function' && coachingDraftStoredKeys().length > 0) ||
   (typeof readDraft === 'function' && ['chef', 'coaching'].some(kind => Object.entries(readDraft(kind)).some(([key, value]) => !['_step', 'idempotency_key', 'service_id'].includes(key) && typeof value === 'string' && value.trim())));
 }
 function clearPracticeSwitchDrafts() {
+ if (typeof clearTrainingDrafts === 'function') clearTrainingDrafts();
  if (typeof clearCoachingDrafts === 'function') clearCoachingDrafts();
  if (typeof clearDraft === 'function') for (const kind of ['chef', 'coaching']) clearDraft(kind);
 }
@@ -33,6 +36,7 @@ async function switchPracticeClient(button, entering) {
  if (entering ? session.user?.role !== 'admin' : !session.practice_session?.can_return) return;
  if (document.querySelector('form[aria-busy="true"]') ||
      (typeof coachingDraftPending !== 'undefined' && coachingDraftPending.size) ||
+     (typeof trainingDraftPending !== 'undefined' && trainingDraftPending.size) ||
      (typeof pendingDailyItems !== 'undefined' && pendingDailyItems.size)) {
   practiceSwitchMessage(button, 'Wait for your current save to finish, then switch accounts.'); return;
  }

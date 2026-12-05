@@ -1,6 +1,6 @@
 {
   "name": "form-and-fire",
-  "version": "0.44.0",
+  "version": "0.45.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -44,7 +44,11 @@
     "test:site-pause": "node scripts/test-site-pause-browser.mjs",
     "test:practice-switch": "node scripts/test-practice-switch-browser.mjs",
     "test:checkin-journey": "node scripts/test-checkin-journey-browser.mjs",
-    "test:small-wins": "node scripts/test-small-wins-browser.mjs"
+    "test:small-wins": "node scripts/test-small-wins-browser.mjs",
+    "test:streamline": "node scripts/test-client-streamline-browser.mjs",
+    "test:checkin-resume": "node scripts/test-checkin-resume-dom.mjs",
+    "test:food-shortcuts": "node scripts/test-client-food-shortcuts-browser.mjs",
+    "test:training-drafts": "node scripts/test-training-drafts-browser.mjs"
   },
   "devDependencies": {
     "@types/node": "26.6.6",

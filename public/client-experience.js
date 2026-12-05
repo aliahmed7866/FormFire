@@ -16,21 +16,23 @@ function clientTrainingAction(d,day,entries) {
  const scheduled=items.filter(i=>scheduleMatch(i.item.day,day)==='scheduled');
  if(!entries)return ['Move','Your training, ready to open.','We couldn’t check today’s saved logs. Open training to see your programme.','/portal/today','Open training'];
  const remaining=scheduled.filter(i=>!entries.some(e=>sameActivity(e,i,day)));
- if(remaining.length)return ['Move',remaining[0].title,remaining.length===1?'Your scheduled session for today. Open the guidance, then record how it went.':remaining.length+' scheduled sessions without a saved log. Choose what fits your agreed plan.','/portal/today','Open today’s training'];
+ if(remaining.length)return ['Move',remaining[0].title,remaining.length===1?'Your scheduled session for today. Open the guidance, then record how it went.':remaining.length+' scheduled sessions without a saved log. Start here, or choose another from your day.',dailyItemRoute(remaining[0],day,d.user.profile?.timezone||'Europe/London'),'Open my session'];
  if(scheduled.length)return ['Move','Your training is logged.','Your scheduled session'+(scheduled.length===1?' is':'s are')+' saved for today. Your notes are there whenever you need them.','/portal/today','Review my saved training'];
  const flexible=items.filter(i=>scheduleMatch(i.item.day,day)==='flexible');
  if(flexible.length){
+  if(flexible.length===1&&!entries.some(e=>sameActivity(e,flexible[0],day)))return ['Move',flexible[0].title,'Your flexible session. Choose the timing agreed with Alex.',dailyItemRoute(flexible[0],day,d.user.profile?.timezone||'Europe/London'),'Open my session'];
   if(flexible.every(i=>entries.some(e=>sameActivity(e,i,day))))return ['Move','Your flexible training is logged.','Your chosen sessions are saved for today. Revisit your notes whenever you need them.','/portal/today','Review my saved training'];
   return ['Move','Training that fits today.','Your plan has flexible sessions. Choose the timing agreed with Alex.','/portal/today','Choose a session'];
  }
  for(let offset=1;offset<7;offset++){
   const nextDay=dateShift(day,offset),next=items.find(i=>scheduleMatch(i.item.day,nextDay)==='scheduled');
-  if(next)return ['Move','A little breathing room.','Next on your schedule: '+next.title+' · '+rhythmDateLabel(nextDay)+'.',dailyLink(nextDay,d.user.profile?.timezone||'Europe/London'),'Preview my next session'];
+  if(next)return ['Move','A little breathing room.','Next on your schedule: '+next.title+' · '+rhythmDateLabel(nextDay)+'.',dailyItemRoute(next,nextDay,d.user.profile?.timezone||'Europe/London'),'Preview my next session'];
  }
  return ['Move','Training that fits today.','See your programme and saved workout notes.','/portal/today','Open training'];
 }
 function clientFoodAction(d,day,meals,entries) {
- if(meals?.entries.some(e=>e.day===day&&!e.logged_at))return ['Eat','Something good is on the menu.','Your planned meals are ready when you are.','/portal/planner?day='+day,'Open my meals'];
+ const planned=meals?.entries.find(e=>e.day===day&&!e.logged_at);
+ if(planned)return ['Eat',planned.snapshot?.title||'Something good is on the menu.','Your planned meal is ready when you are. Cook it, or log your portion when eaten.','/portal/planner?day='+encodeURIComponent(day)+(planned.id?'&meal='+encodeURIComponent(planned.id):''),'Open my meal'];
  const plans=currentActivePlans(d).filter(a=>a.kind==='meal'),scheduled=planItems(plans).filter(i=>scheduleMatch(i.item.day,day)==='scheduled');
  const next=scheduled.find(i=>!entries||!entries.some(e=>sameActivity(e,i,day)));
  if(next)return ['Eat',next.item.recipe.title,'From Alex’s meal plan for today. Your serving notes and preparation are together.',dailyPlanRoute(next),'Open my meal plan'];

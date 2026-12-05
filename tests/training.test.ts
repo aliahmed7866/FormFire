@@ -96,3 +96,17 @@ test('Interval helper pauses when hidden, changes one interval at a time and nev
  document.hidden=false;await click('toggle');now+=61000;runInContext('updateTrainingTimer()',c);assert.equal(runInContext('trainingTimer.index',c),1,'An elapsed timer must not auto-advance');assert.equal(runInContext('trainingTimer.running',c),false);
  assert.equal(writes,0);c.session.user.id='other';runInContext('updateTrainingTimer()',c);assert.equal(runInContext('trainingTimer.running',c),false);
 });
+
+test('A delayed training save cannot discard a newer revision draft just because its words match',()=>{
+ const c=createContext({document:{addEventListener(){},querySelectorAll:()=>[]},window:{addEventListener(){}},session:{user:{id:'sam',role:'client'}},sessionStorage:{getItem:()=>null,setItem(){},removeItem(){}},setTimeout,clearTimeout,Date});
+ runInContext(readFileSync(new URL('../public/training.js',import.meta.url),'utf8'),c);
+ runInContext(`
+  var f={},oldValues={outcome:'partial',effort:'2',notes:'Keep these words.'};
+  var state={form:f,owner:'sam',context:'walk-run-9|w1s1|2026-12-01',key:'test-draft',savedVersion:0,baseline:{outcome:'',effort:'',notes:''}};
+  trainingDraftForms.set(f,state);
+  trainingDraftMemory.set(state.key,{owner:'sam',context:state.context,savedVersion:2,baseline:{outcome:'completed',effort:'3',notes:'A newer saved record.'},values:{...oldValues}});
+  confirmTrainingDraft(f,oldValues,{version:1});
+ `,c);
+ const kept=JSON.parse(runInContext('JSON.stringify(trainingDraftMemory.get(state.key))',c));
+ assert.equal(kept.savedVersion,2);assert.equal(kept.baseline.notes,'A newer saved record.');assert.equal(kept.values.notes,'Keep these words.');
+});

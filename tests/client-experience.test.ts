@@ -99,17 +99,17 @@ test('Check-in week navigation moves both ways through earlier weeks without off
 test('Today uses actual activity for training completion and previews the next scheduled session',()=>{
  const c=ui();c.fixture.assignments=[{id:'training',request_id:'service',kind:'training',version:1,snapshot:{workouts:[{day:'Monday',name:'Fictional strength session'}]}}];
  c.records=[];let action=runInContext("clientTrainingAction(fixture,'2026-09-28',records)",c);
- assert.equal(action[1],'Fictional strength session');assert.equal(action[4],'Open today’s training');
+ assert.equal(action[1],'Fictional strength session');assert.equal(action[4],'Open my session');assert.match(action[3],/date=2026-09-28&zone=Europe%2FLondon&item=training-workout-0$/);
  c.records=[{assignment_id:'training',item_kind:'workout',item_index:0,activity_date:'2026-09-28'}];
  action=runInContext("clientTrainingAction(fixture,'2026-09-28',records)",c);assert.equal(action[1],'Your training is logged.');
  action=runInContext("clientTrainingAction(fixture,'2026-09-28',null)",c);assert.equal(action[1],'Your training, ready to open.');assert.match(action[2],/couldn’t check/);
  action=runInContext("clientTrainingAction(fixture,'2026-09-29',records)",c);assert.match(action[2],/Fictional strength session/);assert.match(action[3],/date=2026-10-05/);
- c.fixture.assignments[0].snapshot.workouts[0].day='Any day';action=runInContext("clientTrainingAction(fixture,'2026-09-29',records)",c);assert.equal(action[4],'Choose a session');
+ c.fixture.assignments[0].snapshot.workouts[0].day='Any day';action=runInContext("clientTrainingAction(fixture,'2026-09-29',records)",c);assert.equal(action[4],'Open my session');assert.match(action[3],/item=training-workout-0$/);
 });
 test('Food choices honour assigned meal guidance and personal planner records without logging anything',()=>{
  const c=ui();c.fixture.assignments=[{id:'meals',request_id:'service',kind:'meal',version:1,snapshot:{meals:[{day:'Monday',slot:'Lunch',recipe:{title:'Fictional lunch'}}]}}];
  let action=runInContext("clientFoodAction(fixture,'2026-09-28',{entries:[]},[])",c);assert.equal(action[1],'Fictional lunch');assert.match(action[3],/^\/plan\/meals\?part=/);
- action=runInContext("clientFoodAction(fixture,'2026-09-28',{entries:[{day:'2026-09-28'}]},[])",c);assert.equal(action[3],'/portal/planner?day=2026-09-28');
+ action=runInContext("clientFoodAction(fixture,'2026-09-28',{entries:[{id:'planned-lunch',day:'2026-09-28',snapshot:{title:'My planned lunch'}}]},[])",c);assert.equal(action[1],'My planned lunch');assert.equal(action[3],'/portal/planner?day=2026-09-28&meal=planned-lunch');
  c.records=[{assignment_id:'meals',item_kind:'meal',item_index:0,activity_date:'2026-09-28'}];
  action=runInContext("clientFoodAction(fixture,'2026-09-28',{entries:[{day:'2026-09-28',logged_at:'saved'}]},records)",c);assert.equal(action[3],'/portal/nutrition?day=2026-09-28');
 });
