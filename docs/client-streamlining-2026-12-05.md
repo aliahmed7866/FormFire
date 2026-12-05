@@ -25,3 +25,11 @@ The small-win collection, reduced-motion support, five primary destinations, his
 - Mobile/desktop screenshots were reviewed. All 112 public assets in the final Worker bundle match the final source files.
 
 Authenticated browser writes use disposable fictional workspaces; production client records are not used for testing. Publication and live verification are recorded below after deployment.
+
+## Published release
+
+- Source commit: `04d1f38c6e6482c67ad86ba194762e83d2aaa7c7` on GitHub `main`.
+- Published to the existing `form-fire` Worker at 08:35:26 UTC on 5 December 2026, with 100% traffic on version `c4c41480-f1b0-497f-82d2-8c18307e3c3d` (deployment `3afde728-32d4-4eb7-9ab2-b57721f84f78`).
+- Downloaded production module verified against the final build: 2,898,298 bytes; SHA-256 `bbb850f538574296f2ecbb779e181caf1f438ad9b0cf259dc38ce9f50366a4b8`.
+- Existing bindings, secrets, Durable Object namespaces, schema version 27 and public-site mode are unchanged. No infrastructure or paid resources were added.
+- Live browser verification at <https://formfire.uk/#/app> displayed Version 0.45.0. Selecting Check connection returned: “Connected. Version 0.45.0. Your page and edits have stayed in place.”
