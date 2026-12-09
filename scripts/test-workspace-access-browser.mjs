@@ -20,7 +20,13 @@ try{
  assert.equal(await page.locator('a[href^="#/admin"]').count(),0);assert.equal(await page.locator('#account-link').getAttribute('href'),'#/login');assert.doesNotMatch(await page.locator('body').innerText(),/Alex.s admin|Try admin/);
  assert.equal(await page.evaluate(async()=> (await fetch('/api/admin/dashboard')).status),401);
  const go=async path=>page.evaluate(async path=>{history.replaceState(null,'','#'+path);await render();window.scrollTo(0,0);},path);
- const ownerClean=async()=>{assert.equal(await page.locator('a[href^="#/admin"]').count(),0);assert.match(await page.locator('#account-link').innerText(),/^Your space/);assert.equal(await page.locator('#account-link').getAttribute('href'),'#/portal');assert.doesNotMatch(await page.locator('body').innerText(),/Alex.s admin|Client view/);};
+ const ownerClean=async({standalone=false}={})=>{
+  assert.equal(await page.locator('a[href^="#/admin"]').count(),0);
+  const headerLink=page.locator('#account-link');
+  assert.match(await headerLink.innerText(),standalone?/^Your space/:/^View website$/);
+  assert.equal(await headerLink.getAttribute('href'),standalone?'#/portal':'#/');
+  assert.doesNotMatch(await page.locator('body').innerText(),/Alex.s admin|Client view/);
+ };
  const signIn=async(who,next='/portal')=>{
   await go('/login?next='+encodeURIComponent(next));const f=page.locator('form[data-form=login]');assert.equal(await f.locator('[name=otp]').count(),0);
   await f.locator('[name=email]').fill(who+'@example.test');await f.locator('[name=password]').fill(password);await f.locator('button[type=submit]').click();
@@ -58,6 +64,6 @@ try{
  await go('/request/'+request.id+'?from=workspace');assert.equal(await page.evaluate(()=>location.hash),'#/request/'+request.id+'?from=workspace');assert.equal(await page.locator('#main [data-error-code]').count(),0);assert.equal(await page.locator('form[data-form=activate]').count(),0);
  await page.evaluate(async()=>{await api('/auth/logout','POST',{});session={};});await go('/request/'+request.id+'?from=workspace');assert.equal(await page.locator('[name=next]').inputValue(),'/request/'+request.id+'?from=workspace');
  console.log('Workspace browser: authenticated request return');
- await signIn('alex','/request/'+request.id+'?from=workspace');assert.equal(await page.evaluate(()=>location.hash),'#/request/'+request.id+'?from=workspace');await ownerClean();
+ await signIn('alex','/request/'+request.id+'?from=workspace');assert.equal(await page.evaluate(()=>location.hash),'#/request/'+request.id+'?from=workspace');await ownerClean({standalone:true});
  assert.deepEqual(errors,[]);console.log('PASS: shared normal sign-in for client and owner; owner MFA; common workspace URLs; legacy bookmarks; browser Back/Forward; late links; profile alias; role-specific task search; public/client denial; direct API read/write rejection; request deep-link return; no page errors.');
 }finally{await browser?.close();await new Promise(r=>app.server.close(r));app.db.close();rmSync(dir,{recursive:true,force:true});}
