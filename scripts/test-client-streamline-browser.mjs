@@ -62,5 +62,32 @@ try{
  await page.waitForFunction(()=>!document.querySelector('#toast')?.classList.contains('show'));
  let layouts=0;const pages=[['today','/portal'],['meal-planner','/portal/planner?day='+fixture.day],['food-diary','/portal/nutrition?day='+fixture.day],['training',fixture.trainingRoute]];
  for(const width of [320,390,768,1280]){await page.setViewportSize({width,height:900});for(const [name,path]of pages){await go(path);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,name+' fits '+width);const issues=await page.locator('.workspace-content').evaluate(root=>[...root.querySelectorAll('button,select,textarea,summary')].filter(el=>el.checkVisibility({visibilityProperty:true})).flatMap(el=>{const rect=el.getBoundingClientRect();return rect.width&&rect.height&&(rect.left<-.5||rect.right>innerWidth+.5)?[el.textContent.trim().slice(0,50)]:[];}));assert.deepEqual(issues,[],name+' controls fit '+width);layouts++;if(screenshots&&(width===390||width===1280)){await page.evaluate(()=>window.scrollTo(0,0));await page.screenshot({path:join(screenshots,`streamline-${name}-${width}.png`),fullPage:true});}}}
+ // Exercise real controls with a controlled browser clock so whole-second boundaries are deterministic.
+ await go('/portal/cook?planned='+encodeURIComponent(mealId)+'&day='+fixture.day);
+ await page.clock.install();await page.clock.pauseAt(new Date(Date.now()+2000));
+ const kitchen=page.locator('[data-rhythm-clock=kitchen]'),rest=page.locator('[data-rhythm-clock=rest]');
+ const duration=kitchen.locator('[data-clock-minutes]'),display=kitchen.locator('[data-clock-display]');
+ const beforeTimers=writes.length;
+ await duration.fill('0.2');await page.locator('[data-cook-next="1"]').click();
+ assert.equal(await duration.inputValue(),'0.2');await kitchen.getByRole('button',{name:'Start',exact:true}).click();
+ await page.clock.runFor(3000);assert.equal(await display.innerText(),'00:09');
+ await kitchen.getByRole('button',{name:'Pause',exact:true}).click();await page.clock.runFor(3000);
+ assert.equal(await display.innerText(),'00:09');
+ await go('/portal/today');await page.getByText('Food diary, shopping & little helpers',{exact:true}).click();
+ await page.getByText('A timer for your agreed rest periods',{exact:true}).click();
+ assert.equal(await rest.locator('[data-clock-display]').innerText(),'00:00');
+ await rest.getByRole('button',{name:'Start',exact:true}).click();
+ await go('/portal/cook?planned='+encodeURIComponent(mealId)+'&day='+fixture.day);
+ await kitchen.getByRole('button',{name:'Resume',exact:true}).click();await page.clock.runFor(9000);
+ assert.equal(await display.innerText(),'00:00');assert.equal(await kitchen.locator('[data-clock-status]').innerText(),'Time’s up.');
+ await kitchen.getByRole('button',{name:'Start again'}).click();assert.equal(await display.innerText(),'00:12');
+ await kitchen.getByRole('button',{name:'Reset'}).click();assert.equal(await display.innerText(),'00:00');
+ assert.equal(await duration.isEditable(),true);
+ await go('/portal/today');await page.getByText('Food diary, shopping & little helpers',{exact:true}).click();await page.getByText('A timer for your agreed rest periods',{exact:true}).click();
+ assert.equal(await rest.locator('[data-clock-display]').innerText(),'00:51');
+ assert.equal(writes.length,beforeTimers,'Timer actions never record food or workout completion');
+ await page.reload();await page.locator('[data-rhythm-clock=rest]').waitFor({state:'attached'});
+ assert.equal(await rest.locator('[data-clock-display]').textContent(),'00:00');
+ console.log('TIMERS: pause, resume, completion, restart, reset, independent countdowns, kitchen step changes, reload and zero record writes passed');
  assert.deepEqual(errors,[]);console.log(`COMBINED LAYOUTS: ${layouts} pages at 320/390/768/1280px; no overflow or browser errors`);
 }finally{await browser?.close();await new Promise(resolve=>app.server.close(resolve));app.db.close();rmSync(dir,{recursive:true,force:true});}

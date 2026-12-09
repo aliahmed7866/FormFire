@@ -144,12 +144,74 @@ function cookingReturnPath(recipe){
  const meal=query().get('planned');
  return meal?'/portal/planner?'+new URLSearchParams({day:rhythmDay(),meal}):recipeJourneyRoute('recipe',recipe.id);
 }
-function cookingBody(r){const state=cookingState(r),steps=cookingSteps(r.preparation),factor=state.servings/r.yield_servings;return `<div class="cooking-layout"><section class="card cooking-ingredients"><span class="eyebrow">Get everything ready</span><h3>On the counter.</h3><label>Servings to prepare<input type="number" data-cook-servings min="0.25" max="100" step="0.25" value="${state.servings}"></label><p class="micro">Ingredient quantities scale from the recipe yield. Cooking time may change for a larger batch.</p>${(r.ingredient_items||[]).map((i,n)=>`<label class="cooking-ingredient"><input type="checkbox" data-cook-ingredient="${n}" ${state.ingredients.has(n)?'checked':''}><span><strong>${kitchenRound(i.grams*factor)}g</strong> · ${esc(i.name)}</span></label>`).join('')||`<p class="pre">${esc(r.ingredients||'')}</p>`}<p role="status" data-cook-count>${state.ingredients.size} ingredients ready</p>${r.nutrition?nutritionMacros(nutritionScaled(r.nutrition,state.servings)).replace('Estimated per serving','Estimated for the entire prepared batch'):''}</section><div><section class="card cooking-step"><span class="eyebrow">One thing at a time · ${Math.min(state.step+1,steps.length)} / ${steps.length}</span><h3 tabindex="-1" data-cook-step>${state.step>=steps.length?'Ready to bring to the table.':'Let’s make something good.'}</h3><p class="cooking-instruction">${state.step>=steps.length?'Take a moment to check everything is cooked and served as intended. Log what you eat, or cool and store portions safely.':esc(steps[state.step])}</p><div class="cooking-step-dots" aria-hidden="true">${steps.map((s,n)=>`<span class="${n<=state.step?'seen':''}"></span>`).join('')}</div><div class="actions"><button type="button" class="secondary" data-cook-next="-1" ${state.step===0?'disabled':''}>← Back</button><button type="button" data-cook-next="1" ${state.step>=steps.length?'disabled':''}>${state.step>=steps.length?'Method complete ✓':state.step===steps.length-1?'Finish the method ✓':'Next step →'}</button></div><details><summary>See the complete method</summary><p class="pre">${esc(r.preparation)}</p>${r.substitutions?`<h4>Substitutions & notes</h4><p class="pre">${esc(r.substitutions)}</p>`:''}</details></section>${rhythmClockView('A little kitchen helper')}<section class="card"><h3>Keep the good bit.</h3>${link(cookingReturnPath(r),query().get('planned')?'Back to my planned meal':'Plan or log a portion ↗','secondary')}<p class="micro">“Finished cooking” does not log food or change your diary.</p></section>${cookingSafety(r)}</div></div>`;}
+function cookingBody(r){const state=cookingState(r),steps=cookingSteps(r.preparation),factor=state.servings/r.yield_servings;return `<div class="cooking-layout"><section class="card cooking-ingredients"><span class="eyebrow">Get everything ready</span><h3>On the counter.</h3><label>Servings to prepare<input type="number" data-cook-servings min="0.25" max="100" step="0.25" value="${state.servings}"></label><p class="micro">Ingredient quantities scale from the recipe yield. Cooking time may change for a larger batch.</p>${(r.ingredient_items||[]).map((i,n)=>`<label class="cooking-ingredient"><input type="checkbox" data-cook-ingredient="${n}" ${state.ingredients.has(n)?'checked':''}><span><strong>${kitchenRound(i.grams*factor)}g</strong> · ${esc(i.name)}</span></label>`).join('')||`<p class="pre">${esc(r.ingredients||'')}</p>`}<p role="status" data-cook-count>${state.ingredients.size} ingredients ready</p>${r.nutrition?nutritionMacros(nutritionScaled(r.nutrition,state.servings)).replace('Estimated per serving','Estimated for the entire prepared batch'):''}</section><div><section class="card cooking-step"><span class="eyebrow">One thing at a time · ${Math.min(state.step+1,steps.length)} / ${steps.length}</span><h3 tabindex="-1" data-cook-step>${state.step>=steps.length?'Ready to bring to the table.':'Let’s make something good.'}</h3><p class="cooking-instruction">${state.step>=steps.length?'Take a moment to check everything is cooked and served as intended. Log what you eat, or cool and store portions safely.':esc(steps[state.step])}</p><div class="cooking-step-dots" aria-hidden="true">${steps.map((s,n)=>`<span class="${n<=state.step?'seen':''}"></span>`).join('')}</div><div class="actions"><button type="button" class="secondary" data-cook-next="-1" ${state.step===0?'disabled':''}>← Back</button><button type="button" data-cook-next="1" ${state.step>=steps.length?'disabled':''}>${state.step>=steps.length?'Method complete ✓':state.step===steps.length-1?'Finish the method ✓':'Next step →'}</button></div><details><summary>See the complete method</summary><p class="pre">${esc(r.preparation)}</p>${r.substitutions?`<h4>Substitutions & notes</h4><p class="pre">${esc(r.substitutions)}</p>`:''}</details></section>${rhythmClockView('kitchen')}<section class="card"><h3>Keep the good bit.</h3>${link(cookingReturnPath(r),query().get('planned')?'Back to my planned meal':'Plan or log a portion ↗','secondary')}<p class="micro">“Finished cooking” does not log food or change your diary.</p></section>${cookingSafety(r)}</div></div>`;}
 async function rhythmCookingPage(){if(rhythmRestricted())return rhythmRestriction();let r;if(query().get('planned')){const data=await api('/planner?day='+rhythmDay()),meal=data.entries.find(e=>e.id===query().get('planned'));if(!meal)throw Error('That planned meal is no longer available in this week. Open your planner.');r={...meal.snapshot,id:meal.snapshot.source_id,default_servings:meal.quantity};}else r=await api('/nutrition/recipes/'+encodeURIComponent(query().get('id')||''));activeCook=r;return `<a class="back" href="#${esc(cookingReturnPath(r))}">← Back to your meal</a><div class="rhythm-page-heading"><span class="eyebrow">Kitchen mode · ${r.prep_minutes} min prep / assembly estimate</span><h2>${esc(r.title)}</h2><p>Set out the ingredients. Follow the method at your pace.</p></div><div data-cooking-body>${cookingBody(r)}</div>`;}
-let rhythmClock={remaining:0,end:null},rhythmClockTimeout;
-function rhythmClockView(title='Your rest timer'){return `<section class="card rhythm-clock"><span class="eyebrow">${esc(title)}</span><h3>Take your time.</h3><p class="micro">A helper while this page is open. It does not confirm food safety or tell you how much rest you need.</p><div class="clock-display" data-clock-display role="timer" aria-label="Time remaining">${rhythmClockText()}</div><label>Timer duration (minutes)<input type="number" data-clock-minutes value="1" min="0.1" max="180" step="0.1"></label><div class="actions"><button type="button" class="small" data-clock-action="start">Start</button><button type="button" class="secondary small" data-clock-action="pause">Pause</button><button type="button" class="secondary small" data-clock-action="reset">Reset</button></div><p data-clock-status role="status"></p></section>`;}
-function rhythmClockText(){const seconds=rhythmClock.end?Math.max(0,Math.ceil((rhythmClock.end-Date.now())/1000)):rhythmClock.remaining;return String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');}
-function rhythmTick(){clearTimeout(rhythmClockTimeout);document.querySelectorAll('[data-clock-display]').forEach(el=>el.textContent=rhythmClockText());if(rhythmClock.end){if(Date.now()>=rhythmClock.end){rhythmClock={remaining:0,end:null};document.querySelectorAll('[data-clock-status]').forEach(el=>el.textContent='Timer finished. Check what you need next.');}else rhythmClockTimeout=setTimeout(rhythmTick,1000);}}
+const rhythmClocks=new Map();
+let rhythmClockTimeout;
+function clearRhythmClocks(){
+ clearTimeout(rhythmClockTimeout);
+ rhythmClocks.clear();
+}
+function getRhythmClock(scope){
+ if(!rhythmClocks.has(scope))rhythmClocks.set(scope,{phase:'idle',duration:'1',remaining:0,end:0});
+ const clock=rhythmClocks.get(scope);
+ if(clock.phase==='running'&&clock.end<=Date.now()){
+  clock.phase='finished';clock.remaining=0;clock.end=0;
+ }
+ return clock;
+}
+function rhythmClockText(clock){
+ const seconds=clock.phase==='running'?Math.max(0,Math.ceil((clock.end-Date.now())/1000)):Math.ceil(clock.remaining/1000);
+ return String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
+}
+const clockActionNames={idle:'Start',running:'Pause',paused:'Resume',finished:'Start again'};
+const clockStatusNames={idle:'',running:'Timer running.',paused:'Paused. Resume when you’re ready.',finished:'Time’s up.'};
+function rhythmClockView(scope='rest'){
+ const clock=getRhythmClock(scope),locked=clock.phase==='running'||clock.phase==='paused';
+ return `<section class="card rhythm-clock" data-rhythm-clock="${scope}"><h3>${scope==='kitchen'?'Kitchen timer':'Rest timer'}</h3><p class="micro">Stays in this tab as you move around the app. Reloading clears it.</p>
+ <div class="clock-display" data-clock-display role="timer" aria-label="Time remaining">${rhythmClockText(clock)}</div>
+ <label>Timer duration (minutes)<input type="number" data-clock-minutes value="${esc(clock.duration)}" min="0.1" max="180" step="0.1" required ${locked?'readonly':''}></label>
+ <div class="actions"><button type="button" class="small" data-clock-action="toggle">${clockActionNames[clock.phase]}</button><button type="button" class="secondary small" data-clock-action="reset">Reset</button></div>
+ <p data-clock-status role="status">${clockStatusNames[clock.phase]}</p></section>`;
+}
+function rhythmTick(){
+ clearTimeout(rhythmClockTimeout);
+ let nextTick=Infinity;
+ for(const scope of rhythmClocks.keys()){
+  const clock=getRhythmClock(scope);
+  if(clock.phase==='running')nextTick=Math.min(nextTick,Math.max(1,clock.end-Date.now())%1000||1000);
+ }
+ for(const card of document.querySelectorAll('[data-rhythm-clock]')){
+  const clock=getRhythmClock(card.dataset.rhythmClock);
+  card.querySelector('[data-clock-display]').textContent=rhythmClockText(clock);
+  card.querySelector('[data-clock-minutes]').readOnly=clock.phase==='running'||clock.phase==='paused';
+  const action=card.querySelector('[data-clock-action=toggle]'),status=card.querySelector('[data-clock-status]');
+  if(action.textContent!==clockActionNames[clock.phase])action.textContent=clockActionNames[clock.phase];
+  if(status.textContent!==clockStatusNames[clock.phase])status.textContent=clockStatusNames[clock.phase];
+ }
+ if(Number.isFinite(nextTick))rhythmClockTimeout=setTimeout(rhythmTick,nextTick);
+}
+function changeRhythmClock(button){
+ const card=button.closest('[data-rhythm-clock]'),clock=getRhythmClock(card.dataset.rhythmClock),input=card.querySelector('[data-clock-minutes]');
+ if(clock.phase==='finished'&&button.textContent===clockActionNames.running){rhythmTick();return;}
+ if(button.dataset.clockAction==='reset'){
+  clock.phase='idle';clock.remaining=0;clock.end=0;
+ }else if(clock.phase==='running'){
+  clock.remaining=Math.max(0,clock.end-Date.now());clock.end=0;clock.phase='paused';
+ }else{
+  if(clock.phase!=='paused'){
+   if(!input.reportValidity())return;
+   clock.duration=input.value;clock.remaining=Math.round(input.valueAsNumber*60000);
+  }
+  clock.end=Date.now()+clock.remaining;clock.phase='running';
+ }
+ rhythmTick();
+}
+document.addEventListener('input',e=>{
+ if(!e.target.matches?.('[data-clock-minutes]'))return;
+ const clock=getRhythmClock(e.target.closest('[data-rhythm-clock]').dataset.rhythmClock);
+ if(clock.phase==='idle'||clock.phase==='finished')clock.duration=e.target.value;
+});
 async function adminRhythmPage(d){
  const requested=query().get('client'),client=requested?d.clients.find(c=>c.id===requested):d.clients[0];
  if(!client)return requested?empty('Client unavailable.','Choose a current client to review their week.',link('/admin/rhythm','Choose a client')):empty('A little space for their week.','Client records appear when someone joins.');
@@ -171,7 +233,7 @@ document.addEventListener('click',async e=>{
  const refresh=e.target.closest('[data-shopping-refresh]');
  if(refresh){await refreshShoppingList(refresh.closest('.planner-shopping'));return;}
  const next=e.target.closest('[data-cook-next]');if(next&&activeCook){const s=cookingState(activeCook);s.step=Math.max(0,Math.min(cookingSteps(activeCook.preparation).length,s.step+Number(next.dataset.cookNext)));document.querySelector('[data-cooking-body]').innerHTML=cookingBody(activeCook);document.querySelector('[data-cook-step]').focus({preventScroll:true});return;}
- const clock=e.target.closest('[data-clock-action]');if(clock){const card=clock.closest('.rhythm-clock'),action=clock.dataset.clockAction;if(action==='start'){const minutes=Number(card.querySelector('[data-clock-minutes]').value);if(!Number.isFinite(minutes)||minutes<0.1||minutes>180){card.querySelector('[data-clock-status]').textContent='Choose between 0.1 and 180 minutes.';return;}rhythmClock={remaining:Math.round(minutes*60),end:Date.now()+Math.round(minutes*60)*1000};card.querySelector('[data-clock-status]').textContent='Timer started.';}if(action==='pause'){rhythmClock.remaining=rhythmClock.end?Math.max(0,Math.ceil((rhythmClock.end-Date.now())/1000)):rhythmClock.remaining;rhythmClock.end=null;card.querySelector('[data-clock-status]').textContent='Paused. Start begins a new timer.';}if(action==='reset'){rhythmClock={remaining:0,end:null};card.querySelector('[data-clock-status]').textContent='Reset.';}rhythmTick();return;}
+ const clockButton=e.target.closest('[data-clock-action]');if(clockButton){changeRhythmClock(clockButton);return;}
  const button=e.target.closest('[data-habit],[data-plan-log],[data-plan-delete],[data-recipe-surprise]');if(!button)return;
  if(button.dataset.recipeSurprise!==undefined){const links=[...document.querySelectorAll('.nutrition-recipe a[href*="/portal/recipe?"]')];if(links.length)location.hash=links[Math.floor(Math.random()*links.length)].hash;return;}
  if(button.dataset.planDelete){await removeRecordTask(button,{write:()=>api('/planner/'+button.dataset.planDelete,'DELETE',{version:Number(button.dataset.version)}),success:'Removed from your planner.',unconfirmed:'Removal was not confirmed. Check your meal planner before trying again.'});return;}

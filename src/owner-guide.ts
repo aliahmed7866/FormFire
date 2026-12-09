@@ -265,7 +265,7 @@ export function ownerGuide(cloud:boolean):OwnerGuide {
         'The client opens Meal planner, chooses a day and meal, then adds a recipe with the intended servings. They can move, change or remove the saved meal idea.',
         'The planner shows one selected day. The seven day links show how many meals are planned, and Today can open the exact meal. Weekly ingredients still include all remaining meals across that week.',
         'They review the planner shopping list and the quantities available from measured ingredients. Check recipe text for items that cannot be calculated from structured data.',
-        'Kitchen mode offers a focused view while preparing a recipe. Group quantities can help review a larger batch; the client still checks the practical result.',
+        'In Kitchen mode, Start, Pause and Resume control the kitchen timer. Its countdown stays in the current tab as you change steps. The rest timer in Daily schedule runs independently. Reloading or signing out clears both timers. Group quantities can help review a larger batch; the client still checks the practical result.',
         'When the meal is actually eaten, the client explicitly logs it. Saving it to the planner alone does not add a food diary entry.',
         'In Meal planner, Go to this week’s shopping list takes a phone user straight to the ingredients. Each tick saves separately. Hide picked-up items shows what is left. If a quantity or tick has changed elsewhere, Refresh shopping list brings in the saved list.',
         'Kitchen mode returns to the meal you opened. In Client weeks, Review diary for this day keeps the selected client and date. Read this week’s check-in opens their reflection when one is available.',
