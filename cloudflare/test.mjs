@@ -94,6 +94,18 @@ try{
  status(await call('/api/planner/shopping','PUT',tick,alice),409);
  const undoPick=status(await call('/api/planner/shopping','PUT',{...tick,version:firstPick.version,purchased:false},alice),200);assert.deepEqual(undoPick,{ok:true,version:2,purchased:false});
  status(await call('/api/planner/'+groceryMeal.id,'DELETE',{version:groceryMeal.version},alice),200);
+ // Recent activity choices use the client's saved journal and carry no notes into a new entry.
+ const journalDay=status(await call('/api/movement','GET',undefined,alice),200).today;
+ const activity={day:journalDay,title:'A park walk',minutes:16,intensity:'gentle',notes:'Fixture journal note',idempotency_key:'movement-mobile-retry'};
+ const movementRecord=status(await call('/api/movement','POST',activity,alice),201);
+ assert.equal(status(await call('/api/movement','POST',activity,alice),201).id,movementRecord.id);
+ const personalJournal=status(await call('/api/movement?day='+journalDay,'GET',undefined,alice),200);
+ assert.deepEqual(personalJournal.recent,[{title:'A park walk',minutes:16,intensity:'gentle'}]);
+ assert.deepEqual(status(await call('/api/movement?day='+journalDay,'GET',undefined,bob),200).recent,[]);
+ const coachJournal=status(await call('/api/admin/rhythm/'+unchanged.user.id+'?day='+journalDay,'GET',undefined,admin),200).movement;
+ assert.equal(coachJournal.entries[0].id,movementRecord.id);assert.equal('recent' in coachJournal,false);
+ status(await call('/api/movement/'+movementRecord.id,'DELETE',{version:1},alice),200);
+ assert.deepEqual(status(await call('/api/movement?day='+journalDay,'GET',undefined,alice),200).recent,[]);
  status(await call('/api/requests/'+encodeURIComponent("' OR 1=1 --"),'GET',undefined,bob),404);
  status(await call('/api/admin/dashboard','GET',undefined,alice),403);
  status(await call('/api/admin/guide','GET',undefined,alice),403);

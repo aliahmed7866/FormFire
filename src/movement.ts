@@ -49,10 +49,23 @@ export function movementSummary(entries:any[]) {
  const minutes=(type:string)=>entries.filter(e=>e.intensity===type).reduce((n,e)=>n+e.minutes,0);
  return {records:entries.length,recorded_days:new Set(entries.map(e=>e.day)).size,total_minutes:entries.reduce((n,e)=>n+e.minutes,0),gentle_minutes:minutes('gentle'),moderate_minutes:minutes('moderate'),vigorous_minutes:minutes('vigorous'),strength_minutes:minutes('strength'),strength_days:new Set(entries.filter(e=>e.intensity==='strength').map(e=>e.day)).size,equivalent_minutes:minutes('moderate')+2*minutes('vigorous')};
 }
-export function movementData(db:DatabaseSync,userId:string,day:string) {
+// Suggestions carry only the fields needed to start a new entry. Old notes stay with their date.
+function recentMovementChoices(history:any[],day:string) {
+ const seen=new Set<string>(),choices:{title:string,minutes:number,intensity:string}[]=[];
+ for(const entry of history){
+  if(entry.day>day)continue;
+  const identity=JSON.stringify([entry.title.toLowerCase().replace(/\s+/g,' ').trim(),entry.intensity]);
+  if(seen.has(identity))continue;
+  seen.add(identity);
+  choices.push({title:entry.title,minutes:entry.minutes,intensity:entry.intensity});
+  if(choices.length===3)break;
+ }
+ return choices;
+}
+export function movementData(db:DatabaseSync,userId:string,day:string,{includeRecent=false}={}) {
  const week=weekStart(day),to=shiftDay(week,6),from=shiftDay(week,-49);
- const history=db.prepare(`SELECT ${fields} FROM movement_entries WHERE user_id=? AND deleted_at IS NULL AND day BETWEEN ? AND ? ORDER BY day DESC,created_at DESC,id`).all(userId,from,to) as any[];
+ const history=db.prepare(`SELECT ${fields} FROM movement_entries WHERE user_id=? AND deleted_at IS NULL AND day BETWEEN ? AND ? ORDER BY day DESC,created_at DESC,rowid DESC`).all(userId,from,to) as any[];
  const entries=history.filter(e=>e.day>=week);
- return {day,week,to,today:userToday(db,userId),entries,summary:movementSummary(entries),weeks:Array.from({length:8},(_,i)=>{const start=shiftDay(from,i*7),end=shiftDay(start,6);return {week:start,to:end,...movementSummary(history.filter(e=>e.day>=start&&e.day<=end))};}),types:movementTypes};
+ return {day,week,to,today:userToday(db,userId),entries,...(includeRecent?{recent:recentMovementChoices(history,day)}:{}),summary:movementSummary(entries),weeks:Array.from({length:8},(_,i)=>{const start=shiftDay(from,i*7),end=shiftDay(start,6);return {week:start,to:end,...movementSummary(history.filter(e=>e.day>=start&&e.day<=end))};}),types:movementTypes};
 }
 export function movementExport(db:DatabaseSync,userId:string){return db.prepare(`SELECT ${fields} FROM movement_entries WHERE user_id=? AND deleted_at IS NULL ORDER BY day,id`).all(userId);}

@@ -1309,7 +1309,7 @@ export function createHandler(options: {
         if (method === 'GET')
           return send(
             200,
-            movementData(db, user.id, url.searchParams.get('day') || userToday(db, user.id)),
+            movementData(db, user.id, url.searchParams.get('day') || userToday(db, user.id), {includeRecent:true}),
           );
         if (method === 'POST') {
           limit('movement', 120);

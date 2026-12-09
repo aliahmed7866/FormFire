@@ -51,6 +51,13 @@ test('Movement journal protects ownership, history, retries and account lifecycl
   const prior=shiftDay(week,-1);assert.equal((await alice.call('/movement','POST',{...body,day:prior,minutes:25,idempotency_key:randomUUID()})).status,201);
   const d=(await alice.call('/movement?day='+today)).data;
   assert.deepEqual(d.summary,{records:5,recorded_days:1,total_minutes:87,gentle_minutes:12,moderate_minutes:30,vigorous_minutes:15,strength_minutes:30,strength_days:1,equivalent_minutes:60});
+  assert.equal(d.recent.length,3);
+  assert.deepEqual(d.recent.map((choice:any)=>[choice.intensity,choice.minutes]),[['gentle',12],['strength',10],['vigorous',15]]);
+  assert.ok(d.recent.every((choice:any)=>Object.keys(choice).sort().join(',')==='intensity,minutes,title'));
+  assert.deepEqual((await bob.call('/movement?day='+today)).data.recent,[]);
+  assert.equal('recent' in (await admin.call('/admin/rhythm/'+aid+'?day='+today)).data.movement,false);
+  const earlier=(await alice.call('/movement?day='+prior)).data.recent;
+  assert.deepEqual(earlier,[{title:body.title,minutes:25,intensity:'moderate'}],'A historical date does not suggest later entries');
   assert.equal(d.weeks.length,8);assert.equal(d.weeks[6].total_minutes,25);assert.equal(d.weeks[0].records,0);
   assert.equal((await alice.call('/movement?day='+prior)).data.summary.total_minutes,25);
   assert.equal((await alice.call('/rhythm?day='+today)).data.summary.workouts,0);

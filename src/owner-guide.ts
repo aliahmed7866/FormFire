@@ -299,7 +299,8 @@ export function ownerGuide(cloud:boolean):OwnerGuide {
 
       article('client-weeks','client','Understand habits, movement and weekly context','Small optional records can help a client describe their week in their own terms.',[
         'Clients open My rhythm and choose useful habits under “Choose what belongs here”, then choose Save my choices. On Today or My rhythm, they can deliberately mark a habit and undo it if they tapped by mistake.',
-        'Move your way lets them record supported movement with the day, amount and context the screen asks for. This is separate from marking a published workout done.',
+        'In Move your way, a client can use a recent activity to fill in its name, type and minutes. They choose a date, make any adjustments and select Save activity. Notes stay with the entry where they were written.',
+        'In the eight-week activity history, open a recorded week to see its journal entries. In Client weeks, the same link keeps the selected client. Recording an activity does not mark a published workout done.',
         'They may add optional energy, sleep or other supported progress context, and organise personal meal ideas in Meal planner.',
         'Open Client weeks, select the person and week, and read the available records with their check-in. Use the client’s Their week shortcut for a quicker route.',
       ],[
