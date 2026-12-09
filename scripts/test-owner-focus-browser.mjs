@@ -77,7 +77,10 @@ try{
  const picker=page.locator('form[data-checkin-client-picker]');
  await picker.getByLabel('Filter by client').selectOption(second.id);
  await picker.getByRole('button',{name:'Show check-ins'}).press('Enter');
- await page.waitForFunction(id=>location.hash.includes(encodeURIComponent(id))&&!!document.querySelector('.coach-checkin-inbox a[href*="picker-week"]'),second.id);
+ await page.waitForFunction(id=>{
+  const link=document.querySelector('.coach-checkin-inbox a[href*="picker-week"]');
+  return link&&new URLSearchParams(link.hash.split('?')[1]).get('client')===id;
+ },second.id);
  assert.equal(await page.locator('.coach-checkin-inbox a[href*="focus-"]').count(),0);
  await page.reload();await picker.waitFor();
  assert.equal(await picker.getByLabel('Filter by client').inputValue(),second.id);
