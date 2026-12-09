@@ -30,7 +30,7 @@ test('A saved check-in shows its real feedback and avoids offering a duplicate s
  const c=ui();c.location.hash='#/portal/checkins?week=2026-09-28';
  c.fixture.checkins=[{week:'2026-09-28',progress:'Enjoyed <script>food</script>',energy:3,notes:'<private>',measurements:'',feedback:'Try <a>this</a>'}];
  const html=runInContext('clientCheckinsPage(fixture)',c);
- assert.ok(html.includes('Your check-in is saved.'));assert.ok(!html.includes('data-form="checkin"'));
+ assert.ok(html.includes('aria-label="Your saved check-in"'));assert.ok(!html.includes('data-form="checkin"'));
  assert.ok(html.includes('Try &lt;a&gt;this&lt;/a&gt;'));assert.ok(html.includes('&lt;private&gt;'));assert.ok(!html.includes('<script>'));
  assert.ok(html.includes('/portal/checkins?week=2026-09-21'));assert.ok(html.includes('class="reply"'));
  assert.ok(html.includes('<time datetime="2026-09-28">28 Sept 2026</time>')||html.includes('<time datetime="2026-09-28">28 Sep 2026</time>'));
@@ -42,8 +42,8 @@ test('Check-in retains real form fields, offers optional disclosure and explains
  for(const name of ['week','progress','energy','notes','measurements'])assert.ok(html.includes(`name="${name}"`));
  assert.ok(html.includes('data-form="checkin"'));assert.ok(html.includes('class="checkin-options"'));
  c.fixture.requests=[];const inactive=runInContext('clientCheckinsPage(fixture)',c);assert.ok(!inactive.includes('data-form="checkin"'));assert.ok(inactive.includes('activates your coaching service'));
- c.location.hash='#/portal/checkins?week=2026-09-29';assert.throws(()=>runInContext('clientCheckinsPage(fixture)',c),/Monday/);
- c.location.hash='#/portal/checkins?week=2026-02-30';assert.throws(()=>runInContext('clientCheckinsPage(fixture)',c),/Monday/);
+ c.location.hash='#/portal/checkins?week=2026-09-29';assert.match(runInContext('clientCheckinsPage(fixture)',c),/Monday[\s\S]+Open this week/);
+ c.location.hash='#/portal/checkins?week=2026-02-30';assert.match(runInContext('clientCheckinsPage(fixture)',c),/Monday[\s\S]+Open this week/);
 });
 test('Publishing shortcut preselects only an eligible active request and never publishes automatically',()=>{
  const c=ui();c.location.hash='#/admin/plans?view=publish&request=second';
@@ -76,9 +76,9 @@ test('Check-in starts with writing, asks for energy explicitly, and keeps older 
  assert.ok(html.indexOf('data-form="checkin"')<html.indexOf('class="card checkin-history"'));
  assert.ok(html.includes('<select name="energy" required>'));
  assert.match(html,/<option value="" selected>Choose how it felt<\/option>/);
- assert.ok(html.includes('More check-ins (2)'));assert.ok(html.includes('Reply 4'));
+ assert.ok(html.includes('week=2026-08-24'));assert.ok(!html.includes('Reply 4'));
  c.location.hash='#/portal/checkins?week=2026-08-24';html=runInContext('clientCheckinsPage(fixture)',c);
- assert.ok(!html.includes('data-form="checkin"'));assert.ok(html.indexOf('Reply 4')<html.indexOf('Reply 0'));
+ assert.ok(!html.includes('data-form="checkin"'));assert.ok(html.includes('Reply 4'));assert.ok(!html.includes('Reply 0'));
  assert.ok(html.includes('Back to this week'));
  assert.equal((html.match(/data-selected-week="true"/g)||[]).length,1,'Only the chosen historical week receives the selected treatment');
  assert.match(html,/<article class="card checkin-history" data-selected-week="true">[\s\S]*?datetime="2026-08-24"/);

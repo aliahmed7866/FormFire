@@ -4,7 +4,7 @@ function clientCoachAction(d,day) {
   if(waiting)return ['Your coach','Alex has a question for you.','Open your request, chat on WhatsApp and save the agreed next step.','/request/'+waiting.id,'View request'];
   const week=dateShift(day,-((new Date(day+'T12:00:00Z').getUTCDay()+6)%7));
   const saved=d.checkins.find(c=>c.week===week);
-  if(saved)return ['Your coach',saved.feedback?'Alex’s feedback is here.':'Your check-in is saved.',saved.feedback?'Read the response with your weekly update.':'Alex can review it. Your saved update is here whenever you need it.','/portal/checkins',saved.feedback?'Read feedback':'View my check-in'];
+  if(saved)return ['Your coach',clientHasFeedback(saved)?'Alex’s feedback is here.':'Your check-in is saved.',clientHasFeedback(saved)?'Read the response with your weekly update.':'Alex can review it. Your saved update is here whenever you need it.','/portal/checkins',clientHasFeedback(saved)?'Read feedback':'View my check-in'];
   if(d.requests.some(r=>r.active&&r.kind==='coaching'&&!['withdrawn','declined'].includes(r.status)))return ['Your coach','How has your week felt?','A win, a tricky moment or a question. There’s room for all of it.','/portal/checkins','Catch up with Alex'];
   return ['Your coach','A conversation comes first.','Follow your enquiry or find the support that fits you.','/portal/requests','My requests'];
 }
@@ -44,7 +44,7 @@ function clientHomeLoadNotice(names) {
  return names.length?`<div class="notice client-load-notice" role="status"><div><strong>We couldn’t load everything yet.</strong><p>We couldn’t load ${esc(names.join(', '))}. Your saved records haven’t been changed. The other parts of your space are ready.</p></div><button type="button" class="secondary small" data-action="retry-page">Try again</button></div>`:'';
 }
 function clientLatestFeedback(d,day) {
- const week=dateShift(day,-((new Date(day+'T12:00:00Z').getUTCDay()+6)%7)),latest=d.checkins.filter(c=>c.feedback).sort((a,b)=>b.week.localeCompare(a.week))[0];
+ const week=dateShift(day,-((new Date(day+'T12:00:00Z').getUTCDay()+6)%7)),latest=d.checkins.filter(clientHasFeedback).sort((a,b)=>b.week.localeCompare(a.week))[0];
  return latest&&latest.week<week?`<aside class="client-feedback-return"><div><span class="eyebrow">Your latest feedback</span><p>Alex’s response to your check-in from ${clientWeekDate(latest.week)}.</p></div>${link('/portal/checkins?week='+latest.week,'Read feedback','secondary small')}</aside>`:'';
 }
 function clientActionArt(kind) {
@@ -65,17 +65,73 @@ function clientWeekDate(week) {
  const label=validCalendarDate(week)?new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(week+'T12:00:00Z')):week;
  return `<time datetime="${esc(week)}">${esc(label)}</time>`;
 }
+function clientHasFeedback(checkin) {
+ return Boolean(checkin.feedback?.trim());
+}
 function clientCheckinHistory(c,selectedWeek='') {
- return `<article class="card checkin-history"${c.week===selectedWeek?' data-selected-week="true"':''}><div class="row"><div>${c.week===selectedWeek?'<span class="checkin-selected-label">Selected week</span>':''}<h3>Week of ${clientWeekDate(c.week)}</h3></div><span class="pill" data-feedback="${c.feedback?'ready':'waiting'}"><span aria-hidden="true">${c.feedback?'💬':'✓'}</span> ${c.feedback?'Feedback ready':'Saved'}</span></div><p class="pre checkin-reflection">${esc(c.progress)}</p>${c.reflection&&typeof checkinReflectionSummary==='function'?`<details class="checkin-choice-disclosure"><summary>Your choices · ${esc(c.reflection.goal?.label||'Your focus')}</summary>${checkinReflectionSummary(c.reflection)}</details>`:''}<p class="micro checkin-energy">Energy you reported <strong>${c.energy}<span>/5</span></strong></p>${c.notes||c.measurements?`<details><summary>Your optional notes</summary>${c.notes?`<p class="pre">${esc(c.notes)}</p>`:''}${c.measurements?`<p class="pre">${esc(c.measurements)}</p>`:''}</details>`:''}<div class="reply" data-feedback="${c.feedback?'ready':'waiting'}"><strong>${c.feedback?'Alex’s feedback':'Awaiting Alex’s feedback'}</strong>${c.feedback?`<p class="pre">${esc(c.feedback)}</p>`:''}</div></article>`;
+ const ready=clientHasFeedback(c), selected=c.week===selectedWeek;
+ const choices=c.reflection&&typeof checkinReflectionSummary==='function'
+  ? `<details class="checkin-choice-disclosure"><summary>Your choices · ${esc(c.reflection.goal?.label||'Your focus')}</summary>${checkinReflectionSummary(c.reflection)}</details>` : '';
+ const notes=[c.notes,c.measurements].filter(Boolean).map(note=>`<p class="pre">${esc(note)}</p>`).join('');
+ return `<article class="card checkin-history"${selected?' data-selected-week="true"':''}>
+  <div class="row"><div>${selected?'<span class="checkin-selected-label">Selected week</span>':''}<h3>Week of ${clientWeekDate(c.week)}</h3></div>
+  <span class="pill" data-feedback="${ready?'ready':'waiting'}">${ready?'Feedback ready':'Saved'}</span></div>
+  <div class="reply" data-feedback="${ready?'ready':'waiting'}"><strong>${ready?'Alex’s feedback':'Awaiting Alex’s feedback'}</strong>${ready?`<p class="pre">${esc(c.feedback)}</p>`:'<p>Your check-in is saved. Alex can now take a look.</p>'}</div>
+  <h4 class="checkin-reflection-label">Your reflection</h4><p class="pre checkin-reflection">${esc(c.progress)}</p>${choices}
+  <p class="micro checkin-energy">Energy you reported <strong>${esc(c.energy)}<span>/5</span></strong></p>
+  ${notes?`<details><summary>Your optional notes</summary>${notes}</details>`:''}</article>`;
+}
+function clientCheckinArchive(entries) {
+ if(!entries.length)return '';
+ const row=c=>`<li><a href="#/portal/checkins?week=${encodeURIComponent(c.week)}">
+  <span>Week of ${clientWeekDate(c.week)}<small>${clientHasFeedback(c)?'Alex has replied':'Awaiting feedback'}</small></span><span aria-hidden="true">→</span></a></li>`;
+ const list=rows=>`<ul class="checkin-week-list">${rows.map(row).join('')}</ul>`;
+ const older=entries.slice(4);
+ return `<nav aria-label="Earlier saved check-ins"><h3>Other saved weeks</h3>${list(entries.slice(0,4))}
+  ${older.length?`<details class="checkin-older"><summary>More saved weeks (${older.length})</summary>${list(older)}</details>`:''}</nav>`;
+}
+function clientSavedCheckin(saved) {
+ return `<section class="checkin-saved" tabindex="-1" aria-label="Your saved check-in">${clientCheckinHistory(saved,saved.week)}</section>`;
+}
+function clientCheckinHistoryPanel(checkins,saved) {
+ const sorted=[...checkins].sort((a,b)=>b.week.localeCompare(a.week));
+ if(!sorted.length)return '<p class="muted">Your saved check-ins and Alex’s replies will appear here.</p>';
+ const featured=saved||sorted[0];
+ const latest=saved?'':`<h3>Last saved check-in</h3>${clientCheckinHistory(featured)}`;
+ return latest+clientCheckinArchive(sorted.filter(entry=>entry!==featured));
+}
+function unavailableCheckinWeek(week,thisWeek,saved) {
+ const monday=validCalendarDate(week)&&new Date(week+'T12:00:00Z').getUTCDay()===1;
+ if(monday&&(week<=thisWeek||saved))return '';
+ return empty('Choose a check-in week.',monday?'This week hasn’t started yet.':'This link needs the Monday when the week began.',
+  link('/portal/checkins','Open this week','secondary'));
+}
+function clientWeekNavigation(week,thisWeek) {
+ return `<nav class="actions checkin-week-links" aria-label="Check-in weeks">
+  ${link('/portal/checkins?week='+dateShift(week,-7),'Previous week','secondary small')}
+  ${week<thisWeek?link('/portal/checkins?week='+dateShift(week,7),'Next week','secondary small'):''}
+  ${week!==thisWeek?link('/portal/checkins','Back to this week','secondary small'):''}</nav>
+  <details class="checkin-week-picker"><summary>Jump to a week</summary><form data-week-picker>
+   <label>Pick any day in the week<input type="date" name="chosen_day" min="0001-01-01" max="${esc(dateShift(thisWeek,6))}" value="${esc(week)}" required></label>
+   <button class="secondary small" type="submit">Open week</button></form></details>`;
 }
 function clientCheckinsPage(d) {
  if(typeof clientVisualCheckinsPage==='function')return clientVisualCheckinsPage(d);
  const thisWeek=checkinMonday(d.user.profile?.timezone),week=query().get('week')||thisWeek;
- if(!validCalendarDate(week)||new Date(week+'T12:00:00Z').getUTCDay()!==1)throw Error('Choose a Monday for your check-in week.');
  const saved=d.checkins.find(c=>c.week===week),active=d.requests.some(r=>r.active&&r.kind==='coaching'&&!['withdrawn','declined'].includes(r.status));
- const sorted=[...d.checkins].sort((a,b)=>b.week.localeCompare(a.week)),ordered=saved?[saved,...sorted.filter(c=>c!==saved)]:sorted;
- const history=ordered.slice(0,3).map(c=>clientCheckinHistory(c,week)).join(''),older=ordered.slice(3);
- const weekLinks=`<nav class="actions checkin-week-links" aria-label="Check-in weeks">${link('/portal/checkins?week='+dateShift(week,-7),'Previous week','secondary small')}${week<thisWeek?link('/portal/checkins?week='+dateShift(week,7),'Next week','secondary small'):''}${week!==thisWeek?link('/portal/checkins','Back to this week','secondary small'):''}</nav>`;
- const editor=saved?`<section class="card checkin-saved" role="status" tabindex="-1"><span class="client-action-symbol" aria-hidden="true">✓</span><h3>Your check-in is saved.</h3><p>Week of ${clientWeekDate(week)}. ${saved.feedback?'Alex’s response is in your saved update.':'Alex can now take a look.'}</p><p class="micro">One check-in per week keeps the conversation together.</p></section>`:!active?empty('Start with a conversation.','Weekly check-ins open when Alex activates your coaching service.',link('/portal/requests','View my requests','secondary')):`<div class="card checkin-editor"><span class="eyebrow">A moment to reflect · week of <span data-checkin-week>${esc(week)}</span></span><h3>Your week, in your words.</h3><p>A sentence is enough. Start with whichever feels useful:</p><ul class="checkin-prompts"><li><span aria-hidden="true">✦</span> A small win</li><li><span aria-hidden="true">〰</span> A tricky moment</li><li><span aria-hidden="true">💬</span> Something to ask</li></ul>${form('checkin',`<label>How did training or your plan feel?<textarea name="progress" required maxlength="4000" rows="4"></textarea></label>`+select('energy','How was your energy this week?',[["",'Choose how it felt'],[1,'1 · Low'],[2,'2 · A little low'],[3,'3 · Steady'],[4,'4 · Good'],[5,'5 · High']],'').replace('<select name="energy">','<select name="energy" required>')+`<details class="checkin-options"><summary>Choose a different week or add a little more (optional)</summary>${field('week','Week starting (Monday)',week,'date','required')}${area('notes','Anything you’d like Alex to know?','',false).replace('<textarea name="notes"','<textarea maxlength="4000" name="notes"')}${area('measurements','Optional measurements','',false).replace('<textarea name="measurements"','<textarea maxlength="1000" name="measurements"')}</details><p class="micro checkin-privacy"><span aria-hidden="true">↗</span> Shared privately with Alex only when you send your check-in.</p>`,'Send check-in')}</div>`;
- return `<div class="checkin-page-heading"><span class="client-action-symbol" aria-hidden="true">💬</span><div><h2>How’s it going?</h2><p>Big wins, small steps, a tricky week — all welcome.</p></div></div><div class="checkin-layout"><section class="checkin-compose" aria-label="Your weekly check-in">${editor}${active||saved?weekLinks:''}</section><section class="checkin-replies" aria-label="Check-in history and feedback"><h3>Your check-ins & feedback</h3>${history||'<p class="muted">Your first check-in and Alex’s feedback will stay here. There’s no need to have a perfect week.</p>'}${older.length?`<details class="checkin-older"><summary>More check-ins (${older.length})</summary>${older.map(c=>clientCheckinHistory(c,week)).join('')}</details>`:''}${animatedArtwork('rest','checkin-art')}</section></div>`;
+ const unavailable=unavailableCheckinWeek(week,thisWeek,saved);
+ if(unavailable)return unavailable;
+ const weekLinks=active||saved?clientWeekNavigation(week,thisWeek):'';
+ const editor=saved?clientSavedCheckin(saved):!active?empty('Start with a conversation.','Weekly check-ins open when Alex activates your coaching service.',link('/portal/requests','View my requests','secondary')):`<div class="card checkin-editor"><span class="eyebrow">A moment to reflect · week of <span data-checkin-week>${esc(week)}</span></span><h3>Your week, in your words.</h3><p>A sentence is enough. Start with whichever feels useful:</p><ul class="checkin-prompts"><li><span aria-hidden="true">✦</span> A small win</li><li><span aria-hidden="true">〰</span> A tricky moment</li><li><span aria-hidden="true">💬</span> Something to ask</li></ul>${form('checkin',`<label>How did training or your plan feel?<textarea name="progress" required maxlength="4000" rows="4"></textarea></label>`+select('energy','How was your energy this week?',[["",'Choose how it felt'],[1,'1 · Low'],[2,'2 · A little low'],[3,'3 · Steady'],[4,'4 · Good'],[5,'5 · High']],'').replace('<select name="energy">','<select name="energy" required>')+`<details class="checkin-options"><summary>Choose a different week or add a little more (optional)</summary>${field('week','Week starting (Monday)',week,'date','required')}${area('notes','Anything you’d like Alex to know?','',false).replace('<textarea name="notes"','<textarea maxlength="4000" name="notes"')}${area('measurements','Optional measurements','',false).replace('<textarea name="measurements"','<textarea maxlength="1000" name="measurements"')}</details><p class="micro checkin-privacy"><span aria-hidden="true">↗</span> Shared privately with Alex only when you send your check-in.</p>`,'Send check-in')}</div>`;
+ return `<div class="checkin-page-heading"><span class="client-action-symbol" aria-hidden="true">💬</span><div><h2>How’s it going?</h2><p>Big wins, small steps, a tricky week — all welcome.</p></div></div><div class="checkin-layout"><section class="checkin-compose" aria-label="Your weekly check-in">${editor}${weekLinks}</section><section class="checkin-replies" aria-label="Check-in history and feedback">${clientCheckinHistoryPanel(d.checkins,saved)}${animatedArtwork('rest','checkin-art')}</section></div>`;
 }
+
+document.addEventListener('submit',event=>{
+ const picker=event.target;
+ if(!picker.matches?.('form[data-week-picker]'))return;
+ event.preventDefault();
+ const day=picker.elements.chosen_day;
+ if(!picker.reportValidity()||!validCalendarDate(day.value))return;
+ const weekday=new Date(day.value+'T12:00:00Z').getUTCDay();
+ navigate('/portal/checkins?week='+dateShift(day.value,-((weekday+6)%7)));
+});

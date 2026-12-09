@@ -1,6 +1,7 @@
 /* A focused coaching workspace. Reads saved records; every change uses an existing form. */
 function coachPracticeClient(d,userId){return (d?.clients||[]).some(client=>client.id===userId&&client.is_practice);}
-function coachClientName(d,userId,name){return (name||'Client')+(coachPracticeClient(d,userId)?' · Practice · fictional':'');}
+function coachClientLabel(name,practice){return (name||'Client')+(practice?' · Practice · fictional':'');}
+function coachClientName(d,userId,name){return coachClientLabel(name,coachPracticeClient(d,userId));}
 function coachActiveClientCount(d){const practice=new Set((d.clients||[]).filter(client=>client.is_practice).map(client=>client.id));return new Set((d.requests||[]).filter(request=>request.kind==='coaching'&&request.active&&!practice.has(request.user_id)).map(request=>request.user_id)).size;}
 function coachHasFeedback(c) { return String(c.feedback||'').trim().length>0; }
 function coachClientMatches(c,search='') {
@@ -100,13 +101,66 @@ function coachCheckinCard(c,d) {
   <div class="actions coach-checkin-actions">${link('/admin/clients?client='+encodeURIComponent(c.user_id),'Client details ↗','secondary small')}${link('/admin/rhythm?client='+encodeURIComponent(c.user_id),'Their week ↗','secondary small')}</div>
  </article>`;
 }
+function coachCheckinQueue(rows,d,status,base,page) {
+ const size=8, pages=Math.ceil(rows.length/size);
+ page=Math.min(page,pages);
+ const offset=(page-1)*size;
+ const pageLink=n=>base+(n>1?'&page='+n:'');
+ const range=pages>1?` · ${offset+1}–${Math.min(offset+size,rows.length)} of ${rows.length}`:'';
+ const items=rows.slice(offset,offset+size).map(c=>{
+  const answered=coachHasFeedback(c), path=pageLink(page)+'&checkin='+encodeURIComponent(c.id);
+  return `<li><a href="#${esc(workspacePath(path))}"><span><strong>${esc(coachClientName(d,c.user_id,c.client_name))}</strong>
+   <small>Week of ${clientWeekDate(c.week)}</small></span><span class="coach-checkin-action">${answered?'Read feedback':'Review'} <span aria-hidden="true">→</span></span></a></li>`;
+ }).join('');
+ const paging=pages>1?`<nav class="actions" aria-label="Check-in list pages">${page>1?link(pageLink(page-1),'Previous page','secondary small'):''}${page<pages?link(pageLink(page+1),'Next page','secondary small'):''}</nav>`:'';
+ return `<section class="card coach-checkin-inbox"><h3>${status==='all'?'All check-ins':'Waiting for your reply'}</h3>
+  <p class="micro">${status==='all'?'Newest week first':'Oldest week first'}${range}</p><ul>${items}</ul>${paging}</section>`;
+}
+function coachCheckinClientPicker(d,selected,status) {
+ const withRecords=new Set((d.checkins||[]).map(entry=>entry.user_id));
+ const clients=(d.clients||[]).filter(c=>withRecords.has(c.id)||c.id===selected)
+  .map(c=>({id:c.id,name:coachClientLabel(c.name,c.is_practice),email:c.email}))
+  .sort((a,b)=>a.name.localeCompare(b.name,'en-GB')||a.id.localeCompare(b.id));
+ if(!selected&&clients.length<2)return '';
+ const options=clients.map((c,i)=>{
+  const duplicate=c.name===clients[i-1]?.name||c.name===clients[i+1]?.name;
+  const label=duplicate&&c.email?c.name+' · '+c.email:c.name;
+  return `<option value="${esc(c.id)}"${c.id===selected?' selected':''}>${esc(label)}</option>`;
+ }).join('');
+ return `<form class="coach-checkin-picker" data-checkin-client-picker="${status}">
+  <label>Filter by client<select name="client"><option value="">All clients</option>${options}</select></label>
+  <button type="submit" class="secondary small">Show check-ins</button></form>`;
+}
 function coachCheckinsPage(d) {
- const requested=query().get('status'),status=requested==='all'?'all':'pending',client=query().get('client')||'',checkin=query().get('checkin')||'';
- const all=(d.checkins||[]).filter(c=>!client||c.user_id===client),pending=all.filter(c=>!coachHasFeedback(c)),rows=all.filter(c=>coachCheckinMatches(c,status,client,checkin));
- const owner=(d.clients||[]).find(c=>c.id===client),selected=all.find(c=>c.id===checkin),completed=status==='pending'&&selected&&coachHasFeedback(selected);
- const next=pending.filter(c=>c.id!==checkin).sort((a,b)=>a.week.localeCompare(b.week)||String(a.id).localeCompare(String(b.id)))[0];
- const continuation=completed?`<section class="card coach-feedback-complete" role="status"><h3>Feedback is saved.</h3><p>${esc(selected.client_name)} can read your reply in their account.</p><div class="actions">${next?link(coachCheckinLink('pending',client)+'&checkin='+encodeURIComponent(next.id),'Next check-in','lime'):link(coachCheckinLink('pending',client),'Back to the reply queue','secondary')}${link(coachCheckinLink('all',client)+'&checkin='+encodeURIComponent(checkin),'Read saved feedback','secondary')}${link('/admin/clients?client='+encodeURIComponent(selected.user_id)+'&followup=1','Set a follow-up','secondary')}</div></section>`:'';
- return `<span class="eyebrow">A little listening. A little support.</span><h2>A little support goes a long way.</h2><p class="muted">${client?`Check-ins for ${esc(owner?.name||'this client')}. `:''}Read what their week felt like and reply in your own words.</p><div class="tabs coach-checkin-filters" aria-label="Check-in filters"><a href="#${esc(coachCheckinLink('pending',client))}" ${status==='pending'?'class="active" aria-current="page"':''}>To reply (${pending.length})</a><a href="#${esc(coachCheckinLink('all',client))}" ${status==='all'?'class="active" aria-current="page"':''}>All check-ins (${all.length})</a>${client?'<a href="#/admin/checkins?status=pending">All clients ↗</a>':''}</div>${checkin&&!completed?`<p class="micro">Showing the selected check-in. <a href="#${esc(coachCheckinLink(status,client))}">Show this whole list ↗</a></p>`:''}<p class="micro" role="status">${completed?pending.length+' left to reply to':rows.length+' '+(rows.length===1?'check-in':'check-ins')+' shown'}</p>${continuation|| (rows.length?rows.map(c=>coachCheckinCard(c,d)).join(''):empty(status==='pending'?'No check-ins waiting here.':'No check-ins here yet.',all.length?'Open All check-ins to read saved feedback.':'Clients with active services can send a weekly check-in.',status==='pending'&&all.length?link(coachCheckinLink('all',client),'Read saved feedback ↗','secondary small'):''))}`;
+ const params=query(), status=params.get('status')==='all'?'all':'pending';
+ const client=params.get('client')||'', checkin=params.get('checkin')||'';
+ const requestedPage=Number(params.get('page'));
+ const page=Number.isSafeInteger(requestedPage)&&requestedPage>0?requestedPage:1;
+ const base=coachCheckinLink(status,client), listUrl=base+(page>1?'&page='+page:'');
+ const all=(d.checkins||[]).filter(c=>!client||c.user_id===client);
+ const oldestFirst=(a,b)=>a.week.localeCompare(b.week)||String(a.id).localeCompare(String(b.id));
+ const pending=all.filter(c=>coachCheckinMatches(c)).sort(oldestFirst);
+ const owner=(d.clients||[]).find(c=>c.id===client);
+ const filters=`<nav class="tabs coach-checkin-filters" aria-label="Check-in filters">${[['pending','To reply',pending.length],['all','All check-ins',all.length]].map(([key,label,count])=>
+  `<a href="#${esc(workspacePath(coachCheckinLink(key,client)))}"${status===key?' class="active" aria-current="page"':''}>${label} (${count})</a>`).join('')}${client&&checkin?link(coachCheckinLink(status),'All clients','secondary small'):''}</nav>`;
+ let content;
+ if(checkin){
+  const selected=all.find(c=>c.id===checkin);
+  const back=link(listUrl,'Back to check-ins','secondary small');
+  if(!selected)content=empty('Check-in unavailable.','Choose another saved check-in from this list.',back);
+  else if(status==='pending'&&coachHasFeedback(selected)){
+   const next=pending[0];
+   content=`<section class="card coach-feedback-complete" role="status"><h3>Feedback is saved.</h3><p>${esc(selected.client_name)} can read your reply in their account.</p>
+    <div class="actions">${next?link(base+'&checkin='+encodeURIComponent(next.id),'Next check-in','lime'):link(base,'Back to the reply queue','secondary')}
+    ${link(coachCheckinLink('all',client)+'&checkin='+encodeURIComponent(checkin),'Read saved feedback','secondary')}
+    ${link('/admin/clients?client='+encodeURIComponent(selected.user_id)+'&followup=1','Set a follow-up','secondary')}</div></section>`;
+  }else content=`<div class="actions coach-checkin-back">${back}</div>${coachCheckinCard(selected,d)}`;
+ }else{
+  const rows=status==='pending'?pending:[...all].sort((a,b)=>oldestFirst(b,a));
+  content=rows.length?coachCheckinQueue(rows,d,status,base,page):
+   empty(status==='pending'?'No check-ins waiting here.':'No check-ins here yet.',all.length?'Open All check-ins to read saved feedback.':'Clients with active services can send a weekly check-in.',all.length?link(coachCheckinLink('all',client),'Read saved feedback','secondary small'):'');
+ }
+ return `<h2>Weekly check-ins</h2><p class="muted">${client?'Check-ins for '+esc(owner?.name||'this client')+'.':'Read how the week went and reply in your own words.'}</p>${checkin?'':coachCheckinClientPicker(d,client,status)}${filters}${content}`;
 }
 function updateCoachClientSearch(input,remember=true) {
  const filter=document.querySelector('[data-coach-client-filter]')?.value||'all',term=input.value.trim().toLowerCase(),words=term.split(/\s+/).filter(Boolean),cards=[...document.querySelectorAll('[data-coach-client-card]')];let count=0;
@@ -126,3 +180,10 @@ document.addEventListener('click',e=>{if(e.target.closest?.('[data-coach-client-
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&e.target.matches?.('[data-coach-client-search]')&&e.target.value){e.preventDefault();clearCoachClientSearch();}});
 
 document.addEventListener('change',e=>{if(e.target.matches?.('[data-coach-client-filter]'))updateCoachClientSearch(document.querySelector('[data-coach-client-search]'));});
+
+document.addEventListener('submit',event=>{
+ const picker=event.target;
+ if(!picker.matches?.('form[data-checkin-client-picker]'))return;
+ event.preventDefault();
+ navigate(coachCheckinLink(picker.dataset.checkinClientPicker,picker.elements.client.value));
+});

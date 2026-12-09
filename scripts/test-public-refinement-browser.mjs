@@ -18,6 +18,23 @@ try{
  let onboardingOpen=false,kind='cloud';
  await page.route('**/api/session',async route=>{const response=await route.fetch(),data=await response.json();await route.fulfill({response,json:{...data,mode:kind==='demo'?'local-test':'cloud',instance:{...data.instance,kind,label:kind==='demo'?'Fictional demo':'FORM & FIRE'},onboarding:{open:onboardingOpen}}});});
  await page.route('**/api/app-info',async route=>{const response=await route.fetch(),data=await response.json();await route.fulfill({response,json:{...data,channel:'cloud',connections:{...data.connections,publicHosting:true}}});});
+ const reader=await browser.newPage({javaScriptEnabled:false,viewport:{width:320,height:820}});
+ await reader.goto(origin+'/about');
+ const staticMenu=reader.getByRole('navigation',{name:'Main navigation'});
+ await staticMenu.locator('a[href="/work"]').click();
+ await reader.waitForURL(origin+'/work');
+ assert.equal(await staticMenu.locator('[aria-current=page]').getAttribute('href'),'/work');
+ const enquiry=await reader.locator('.service-card a').first().getAttribute('href');
+ const service=new URL(enquiry,origin).hash.split('?')[1];
+ assert.ok(new URLSearchParams(service).get('service'));
+ await reader.locator('header .brand').click();
+ await reader.waitForURL(origin+'/');
+ await reader.close();
+ onboardingOpen=true;
+ await page.goto(new URL(enquiry,origin).href);
+ await page.locator('form[data-form=enquiry-coaching]').waitFor();
+ assert.equal(await page.locator('form[data-form=enquiry-coaching] [name=service_id]').inputValue(),new URLSearchParams(service).get('service'));
+ onboardingOpen=false;
  const index=readFileSync('public/index.html','utf8');assert.match(index,/<div class="test-banner" data-demo-banner hidden>/);
  await page.goto(origin);await page.waitForFunction(()=>typeof api==='function'&&document.querySelector('.hero'));
  const go=async path=>{await page.evaluate(async path=>{history.replaceState(null,'','#'+path);await render();window.scrollTo(0,0);},path);assert.equal(await page.locator('#main [data-error-code]').count(),0,path);};
@@ -40,11 +57,20 @@ try{
  await page.getByText('Having trouble signing in?',{exact:true}).click();const help=await page.locator('.signin-help').innerText();assert.match(help,/saved recovery code/);assert.doesNotMatch(help,/Termux|on port|another port/);await page.getByRole('button',{name:'Check connection',exact:true}).click();await page.waitForFunction(()=>document.querySelector('[data-connection-status]')?.textContent.startsWith('Connected'));assert.doesNotMatch(await page.locator('[data-connection-status]').innerText(),/Termux|on port/);
  await go('/register?next=%2Fchef');assert.equal(await page.locator('form[data-form=register]').count(),0);assert.equal(await page.locator('form[data-form=login]').count(),1);assert.equal(await page.locator('a[href^="#/register"]').count(),0);assert.equal(await page.evaluate(()=>location.hash),'#/login?next=%2Fchef');
  onboardingOpen=true;for(const width of [320,390,768,1280])await layout('/register',width);assert.equal(await page.locator('form[data-form=register]').count(),1);assert.doesNotMatch(await page.locator('#main').innerText(),/test account|fictional details/);
- await go('/app');assert.doesNotMatch(await page.locator('#main').innerText(),/cloud-test|Termux|Cloudflare|Google Play release preparation/);assert.match(await page.locator('#main').innerText(),/Your saved plans and records/);
+ await go('/app');assert.doesNotMatch(await page.locator('#main').innerText(),/cloud-test|Termux|Cloudflare|Google Play release preparation/);assert.match(await page.locator('#main').innerText(),/your saved plans and records/i);
  kind='demo';await go('/login');assert.equal(await page.locator('[data-demo-banner]').isVisible(),true);assert.match(await page.locator('[data-demo-banner]').innerText(),/FICTIONAL DEMO/);
  kind='cloud';await go('/login?google_error=registration_closed');assert.match(await page.locator('[role=status]').filter({hasText:'Registration is currently closed'}).innerText(),/Registration is currently closed/);
  await page.locator('[name=email]').fill('review@example.test');await page.locator('[name=password]').fill(password);await page.getByRole('button',{name:'Sign in',exact:true}).click();await page.waitForURL('**/#/portal');await page.waitForFunction(()=>!!document.querySelector('.client-workspace-nav'));assert.equal(await page.locator('[data-demo-banner]').isVisible(),false);
  await go('/');await page.setViewportSize({width:390,height:844});await page.locator('.chef-strip').scrollIntoViewIfNeeded();await page.waitForFunction(()=>{const img=document.querySelector('.chef-strip img');return img?.complete&&img.naturalWidth>0;});
  if(output){await page.screenshot({path:join(output,'public-chef-390.png')});await page.evaluate(()=>window.scrollTo(0,0));await page.screenshot({path:join(output,focus?'public-home-fold-390.png':'public-home-390.png'),fullPage:!focus});await go('/login');await page.screenshot({path:join(output,'public-signin-390.png'),fullPage:true});}
+ // Published categories can change independently of the remembered Home filter.
+ app.db.prepare("UPDATE services SET published=0 WHERE kind NOT IN ('eat','chef')").run();
+ await page.goto(origin);await page.waitForSelector('#featured-services .service-row');
+ assert.equal(await page.locator('[data-filter]').count(),0,'A single published kind needs no picker');
+ assert.equal(await page.locator('#featured-services a[href*="enquire?service="]').count(),1);
+ app.db.prepare("UPDATE services SET published=0 WHERE kind='eat'").run();
+ await page.reload();await page.waitForSelector('#featured-services .notice');
+ assert.equal(await page.locator('#featured-services .notice a').getAttribute('href'),'#/contact');
+ await go('/work');assert.equal(await page.locator('.service-grid .notice a').count(),1);
  assert.deepEqual(errors,[]);console.log(`PASS: ${layouts} public responsive layouts; no live banner or initial flash; local demo distinction; cloud registration gate; cloud sign-in and recovery help; password visibility; focused errors; keyboard menu; existing account sign-in.`);
 }finally{await browser?.close();await new Promise(r=>app.server.close(r));app.db.close();rmSync(dir,{recursive:true,force:true});}

@@ -7,3 +7,29 @@
 @media(prefers-reduced-motion:reduce){.checkin-step,.checkin-choice-face{animation:none;transition:none}}
 
 .checkin-resume{margin:0 0 20px;padding:12px 14px;border-left:3px solid #91a56c;background:#f1f5e8;border-radius:0 10px 10px 0;line-height:1.6}
+
+.checkin-week-list { list-style: none; margin: 0; padding: 0 }
+.checkin-week-list li + li { border-top: 1px solid var(--line) }
+.checkin-week-list a {
+  display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+  min-height: 48px; padding: .7rem .25rem; color: var(--ink); text-decoration: none;
+}
+.checkin-week-list a:hover time, .checkin-week-list a:focus-visible time { text-decoration: underline }
+.checkin-week-list small { display: block; margin-top: .2rem; color: var(--muted) }
+.checkin-visual-layout .checkin-saved { background: transparent }
+.checkin-visual-layout .checkin-history .reply { margin: 1rem 0; overflow-wrap: anywhere }
+.checkin-replies > :first-child { margin-top: 0 }
+
+.checkin-review [data-checkin-review-notes] { overflow-wrap: anywhere }
+.checkin-review dt { margin-top: .75rem; font-weight: 650 }
+.checkin-review dd { margin: .25rem 0 0 }
+
+.checkin-history .checkin-reflection-label { font-size: .9rem; margin: 1.25rem 0 .25rem }
+.checkin-history .checkin-reflection-label + p { margin-top: 0 }
+
+.checkin-week-picker form, .coach-checkin-picker {
+  display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; margin-block: .75rem;
+}
+.checkin-week-picker form label, .coach-checkin-picker label { flex: 1 1 12rem; min-width: 0; margin: 0 }
+.checkin-week-picker input, .coach-checkin-picker select { margin-bottom: 0; width: 100%; min-width: 0 }
+.checkin-week-picker summary { min-height: 44px; align-content: center }

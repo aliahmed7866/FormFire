@@ -26,6 +26,9 @@
  function subjectsHeader(copy){
   return `<div class="cooking-intro"><div class="cooking-intro-copy"><span class="eyebrow">${esc(copy.subjects_eyebrow||'Food. Form. Fresh ideas.')}</span><h2>${esc(copy.subjects_heading||'What’s cooking?')}</h2><p>${esc(copy.subjects_intro||'In the kitchen, in training, and in the ideas taking shape along the way.')}</p></div><img class="chef-mascot" src="/art-chef-mascot.webp" alt="A hand-drawn chef character holding a whisk and a dumbbell" width="640" height="960" loading="lazy" decoding="async"></div>`;
  }
+ function coachingEmpty(hrefPrefix='#'){
+  return `<div class="notice"><p>Alex hasn’t published any coaching options at the moment.</p><a href="${hrefPrefix}/contact">Contact Alex</a></div>`;
+ }
  function ordered(copy,folio,renderers){return design(copy)[folio?'portfolio_sections':'business_sections'].map(key=>{const html=renderers[key]?.()||'';return html?`<div data-public-section="${key}">${html}</div>`:'';}).join('');}
- root.FormFireSite=Object.freeze({artworks,sections,defaults,choices,design,art,hero,subjectsHeader,ordered});
+ root.FormFireSite=Object.freeze({artworks,sections,defaults,choices,design,art,hero,subjectsHeader,coachingEmpty,ordered});
 })(globalThis);

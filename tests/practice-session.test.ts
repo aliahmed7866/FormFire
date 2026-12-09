@@ -4,6 +4,7 @@ import { mkdtempSync, rmSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createServer } from 'node:http';
+import { localDate } from '../src/activity.ts';
 import { openDb } from '../src/db.ts';
 import { createHandler } from '../src/app.ts';
 import { passwordHash, totpSecret, totp } from '../src/auth.ts';
@@ -69,7 +70,7 @@ test('One-click practice entry and return keep real client ownership and rotate 
   assert.equal((await f.call('sam', '/assignments/'+plan.id)).status, 404);
   f.db.prepare("INSERT INTO requests(id,user_id,service_id,kind,details,idempotency_key) VALUES('private-request','sam','both','coaching','{}','private-request')").run();
   assert.equal((await f.call('visit', '/requests/private-request')).status, 404);
-  assert.equal((await f.call('visit', '/assignments/'+plan.id+'/activity', 'PUT', { item_kind: 'workout', item_index: 0, activity_date: '2026-12-05', timezone: 'Europe/London', completed: true, notes: 'Fictional switch journey', effort: 3 })).status, 200);
+  assert.equal((await f.call('visit', '/assignments/'+plan.id+'/activity', 'PUT', { item_kind: 'workout', item_index: 0, activity_date: localDate('Europe/London'), timezone: 'Europe/London', completed: true, notes: 'Fictional switch journey', effort: 3 })).status, 200);
   assert.equal((await f.call('visit', '/practice-client/leave', 'POST', {}, { 'X-CSRF-Token': f.sessions.alex['X-CSRF-Token'] })).status, 403);
   assert.equal((await f.call('visit', '/practice-client/leave', 'POST', { user_id: 'sam' })).status, 400);
   const left = await f.call('visit', '/practice-client/leave', 'POST', {}); assert.equal(left.status, 200); f.adopt('returned', left);

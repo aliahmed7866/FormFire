@@ -119,3 +119,10 @@ details[open]>summary{margin-bottom:14px}
 .workspace-content>details{margin-block:16px}
 .workspace-content>details[open]>:last-child{margin-bottom:0}
 .contact-handoff .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+/* The server supplies real page links, including when scripting is switched off. */
+@media (scripting: none) and (max-width: 1023px) {
+  html[data-public-page="true"] .site-header { position: static }
+  html[data-public-page="true"] .site-header .nav-toggle { display: none }
+  html[data-public-page="true"] .site-header[data-nav-ready] .main-menu { display: grid }
+}

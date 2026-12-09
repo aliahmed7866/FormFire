@@ -35,7 +35,13 @@ function updatePublicNavigation(){
  if(!publicSitePaused())for(const template of document.querySelectorAll('template[data-paused-shell]')){template.previousElementSibling?.replaceWith(template.content.cloneNode(true));template.remove();}
  document.documentElement.dataset.sitePaused=String(publicSitePaused());
  const names={'/work':'nav_work','/about':'nav_about','/creations':'nav_gallery','/chef':'nav_dining','/faq':'nav_faq','/contact':'nav_contact'};
- for(const anchor of document.querySelectorAll('#main-menu a')){const path=anchor.hash.slice(1);anchor.hidden=!publicRouteVisible(path);if(websiteCopy[names[path]])anchor.textContent=websiteCopy[names[path]];}
+ for(const anchor of document.querySelectorAll('#main-menu a')){
+  const path=anchor.hash.slice(1)||anchor.pathname;
+  anchor.setAttribute('href','#'+path);
+  anchor.hidden=!publicRouteVisible(path);
+  if(websiteCopy[names[path]])anchor.textContent=websiteCopy[names[path]];
+ }
+ for(const home of document.querySelectorAll('.brand[href="/"]'))home.setAttribute('href','#/');
  const footer=document.querySelector('.site-footer > p'),tagline=document.querySelector('.site-footer > small');
  if(footer)footer.textContent=publicSitePaused()?'FORM & FIRE by Alex':websiteCopy[isPortfolio()?'folio_footer':'business_footer']||(isPortfolio()?'Alex’s portfolio · Business, food and training':'Online coaching. Chef-created meal plans.');
  if(tagline&&websiteCopy.footer_tagline)tagline.textContent=websiteCopy.footer_tagline;

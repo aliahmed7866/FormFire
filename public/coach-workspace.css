@@ -146,3 +146,14 @@
 .followup-history-list small{color:var(--muted)}
 
 .coach-followup>details>summary{padding:16px 0}
+
+.coach-checkin-inbox ul { list-style: none; margin: .75rem 0 0; padding: 0 }
+.coach-checkin-inbox li { border-top: 1px solid var(--line) }
+.coach-checkin-inbox li a {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  min-height: 56px; padding: .75rem .25rem; color: var(--ink); text-decoration: none; overflow-wrap: anywhere;
+}
+.coach-checkin-inbox li a:hover strong, .coach-checkin-inbox li a:focus-visible strong { text-decoration: underline }
+.coach-checkin-inbox small { display: block; color: var(--muted); margin-top: .2rem }
+.coach-checkin-action { font-size: .84rem; font-weight: 650; color: var(--ink) }
+.coach-checkin-back { margin-bottom: 1rem }

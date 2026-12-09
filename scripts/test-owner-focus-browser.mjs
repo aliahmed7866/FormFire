@@ -69,6 +69,38 @@ try{
  await go('/admin');await search.fill('2025-10-20');
  await page.evaluate(async password=>{await api('/auth/logout','POST',{});setWorkspaceSession({});await api('/auth/login','POST',{email:'other-owner@example.test',password});},otherPassword);
  await go('/admin');assert.equal(await search.inputValue(),'');assert.equal(await group.inputValue(),'all');assert.equal(await page.locator('[data-owner-task]:visible').count(),6,'A different account starts with its own default view');
+ // A long reply queue should stay usable without mounting every client's editor.
+ const second=app.db.prepare("SELECT id FROM users WHERE email='example-jamie@form-fire.example'").get();
+ app.db.prepare('INSERT INTO checkins(id,user_id,week,progress,energy,notes,feedback) VALUES(?,?,?,?,3,?,?)')
+  .run('picker-week',second.id,'2023-01-02','Fictional filter example','','');
+ await go('/portal/checkins?status=pending');
+ const picker=page.locator('form[data-checkin-client-picker]');
+ await picker.getByLabel('Filter by client').selectOption(second.id);
+ await picker.getByRole('button',{name:'Show check-ins'}).press('Enter');
+ await page.waitForFunction(id=>location.hash.includes(encodeURIComponent(id))&&!!document.querySelector('.coach-checkin-inbox a[href*="picker-week"]'),second.id);
+ assert.equal(await page.locator('.coach-checkin-inbox a[href*="focus-"]').count(),0);
+ await page.reload();await picker.waitFor();
+ assert.equal(await picker.getByLabel('Filter by client').inputValue(),second.id);
+ await go('/portal/checkins?status=pending&client='+encodeURIComponent(client.id));
+ const inbox=page.locator('.coach-checkin-inbox'), links=inbox.locator('li a');
+ assert.equal(await links.count(),8);
+ assert.match(await links.first().getAttribute('href'),/checkin=focus-0$/);
+ assert.equal(await page.locator('form[data-form=feedback]').count(),0);
+ for(const width of [320,390,768,1280]){
+  await page.setViewportSize({width,height:844});
+  assert.ok(await links.first().evaluate(a=>a.getBoundingClientRect().height>=44));
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  if(screenshots&&width===390)await inbox.screenshot({path:join(screenshots,'weekly-reply-queue.png')});
+ }
+ await inbox.getByRole('link',{name:'Next page'}).click();
+ await page.waitForFunction(()=>document.querySelector('.coach-checkin-inbox li a')?.href.endsWith('checkin=focus-8'));
+ await links.first().focus();await page.keyboard.press('Enter');
+ await page.locator('form[data-form=feedback]').waitFor();
+ assert.equal(await page.locator('form[data-form=feedback] [name=id]').inputValue(),'focus-8');
+ await page.getByRole('link',{name:'Back to check-ins'}).click();
+ await inbox.waitFor();
+ assert.match(await links.first().getAttribute('href'),/page=2.*checkin=focus-8/);
+ assert.equal(await page.locator('form[data-form=feedback]').count(),0);
  // Empty queues still have a useful, ordinary action; no disabled review link appears.
  app.db.prepare("UPDATE checkins SET feedback='Fictional saved response'").run();
  app.db.prepare("UPDATE requests SET status='declined',active=0").run();

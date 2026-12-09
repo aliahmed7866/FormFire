@@ -7,7 +7,7 @@ function ui(hash='#/admin') {
  const listeners=new Map<string,any[]>(),nodes=new Map<string,any>(),cards:any[]=[];
  const document={addEventListener(type:string,callback:any){listeners.set(type,[...(listeners.get(type)||[]),callback]);},querySelector(selector:string){return nodes.get(selector)||null;},querySelectorAll(selector:string){return selector==='[data-coach-client-card]'?cards:[];}};
  const c=createContext({document,window:{addEventListener(){}},location:{hash},URLSearchParams});
- for(const file of ['coach-workspace.js','app.js'])runInContext(readFileSync(new URL('../public/'+file,import.meta.url),'utf8').replace(/\nrender\(\);\s*$/,'\n'),c);
+ for(const file of ['daily-plan.js','client-experience.js','coach-workspace.js','app.js'])runInContext(readFileSync(new URL('../public/'+file,import.meta.url),'utf8').replace(/\nrender\(\);\s*$/,'\n'),c);
  return {c,listeners,nodes,cards};
 }
 function fixture() {
@@ -59,11 +59,16 @@ test('Pending check-in filters include blank feedback and compose with a client 
  assert.equal(runInContext("coachCheckinMatches(d.checkins[0],'pending','client-paused','pending')",c),false);
  assert.equal(runInContext("coachCheckinMatches(d.checkins[2],'pending')",c),false);
  assert.equal(runInContext("coachCheckinMatches(d.checkins[2],'all')",c),true);
- let html=runInContext('coachCheckinsPage(d)',c);assert.ok(html.includes('name="id" value="pending"'));assert.ok(!html.includes('name="id" value="answered"'));
+ let html=runInContext('coachCheckinsPage(d)',c);
+ assert.ok(html.includes('checkin=pending'));assert.ok(!html.includes('checkin=answered'));
+ assert.ok(html.indexOf('checkin=older')<html.indexOf('checkin=pending'));
+ assert.ok(!html.includes('data-form="feedback"'),'A list of weeks does not mount an editor for each reply');
  (c.location as any).hash='#/admin/checkins?status=all&client=client-ready';
- html=runInContext('coachCheckinsPage(d)',c);assert.ok(html.includes('name="id" value="answered"'));assert.ok(!html.includes('name="id" value="older"'));assert.ok(html.includes('Thanks for checking in.'));
+ html=runInContext('coachCheckinsPage(d)',c);
+ assert.ok(html.includes('checkin=answered'));assert.ok(!html.includes('checkin=older'));
+ assert.ok(html.indexOf('checkin=pending')<html.indexOf('checkin=answered'),'History starts with the newest week');
  (c.location as any).hash='#/admin/checkins?status=pending&checkin=pending';html=runInContext('coachCheckinsPage(d)',c);
- assert.ok(html.includes('Showing the selected check-in'));assert.ok(!html.includes('name="id" value="older"'));
+ assert.ok(html.includes('name="id" value="pending"'));assert.ok(!html.includes('name="id" value="older"'));
  (c.location as any).hash='#/admin/checkins?status=all&client=missing';html=runInContext('coachCheckinsPage(d)',c);assert.ok(!html.includes('data-form="feedback"'));
 });
 test('Coach views escape names, notes, dates and IDs while keeping feedback explicit and unfilled',()=>{

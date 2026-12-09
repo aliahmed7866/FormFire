@@ -121,15 +121,16 @@ try{
  assert.equal(app.db.prepare('SELECT COUNT(*) n FROM checkins WHERE user_id=? AND week=?').get(sam.id,week).n,1);
 
  await signIn(admin.email,admin.password,()=>readAdminTestOTP(app.db));
- await go('/admin/checkins');assert.equal(all('.coach-checkin-card').length,1);assert.equal(query('form[data-form="feedback"]').elements.id.value,current.id);
- await go('/admin/checkins?status=all');assert.equal(all('.coach-checkin-card').length,2);
- await go('/admin/checkins?status=pending&client='+encodeURIComponent(sam.id));assert.equal(all('.coach-checkin-card').length,1);
+ await go('/admin/checkins');assert.equal(all('.coach-checkin-inbox li').length,1);
+ await go(query('.coach-checkin-inbox li a').hash.slice(1));assert.equal(query('form[data-form="feedback"]').elements.id.value,current.id);
+ await go('/admin/checkins?status=all');assert.equal(all('.coach-checkin-inbox li').length,2);
+ await go('/admin/checkins?status=pending&client='+encodeURIComponent(sam.id));assert.equal(all('.coach-checkin-inbox li').length,1);await go(query('.coach-checkin-inbox li a').hash.slice(1));
  const feedback=query('form[data-form="feedback"]'),message='Let’s keep two familiar meals. <b>Plain text</b>';
  fill(feedback,'feedback',message);assert.equal((await submit(feedback)).ok,true);
  assert.equal(all('.coach-checkin-card').length,0,'Answered check-ins must leave the pending list');
  assert.equal(app.db.prepare('SELECT feedback FROM checkins WHERE id=?').get(current.id).feedback,message);
- await go('/admin/checkins?status=all&client='+encodeURIComponent(sam.id));assert.equal(all('.coach-checkin-card').length,2);
- assert.equal(all('.coach-checkin-card details').filter(el=>el.querySelector('form[data-form="feedback"]')).every(el=>!el.open),true,'Saved feedback editors should start collapsed');
+ await go('/admin/checkins?status=all&client='+encodeURIComponent(sam.id));assert.equal(all('.coach-checkin-inbox li').length,2);
+ await go(query('.coach-checkin-inbox li a').hash.slice(1));assert.equal(all('.coach-checkin-card details').filter(el=>el.querySelector('form[data-form="feedback"]')).every(el=>!el.open),true,'Saved feedback editors should start collapsed');
  console.log('CHECK-INS: ONE SAVED WEEK, PENDING/ALL AND CLIENT FILTERS, FEEDBACK SAVED THROUGH NORMAL CONTROLS PASSED');
 
  await go('/admin/clients');
