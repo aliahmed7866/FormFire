@@ -30,6 +30,26 @@ try{
  await reader.locator('header .brand').click();
  await reader.waitForURL(origin+'/');
  await reader.close();
+ // A visitor may open the mobile menu while published page settings are still loading.
+ await page.setViewportSize({width:390,height:844});
+ const requested=Promise.withResolvers(),releaseSettings=Promise.withResolvers();
+ await page.route('**/api/website',async route=>{
+  requested.resolve();
+  await releaseSettings.promise;
+  await route.continue();
+ },{times:1});
+ await page.goto(origin,{waitUntil:'domcontentloaded'});
+ await requested.promise;
+ const menuToggle=page.locator('[data-nav-toggle]');
+ await menuToggle.click();
+ assert.equal(await menuToggle.getAttribute('aria-expanded'),'true');
+ releaseSettings.resolve();
+ const aboutLink=page.locator('#main-menu a[href="#/about"]');
+ await aboutLink.waitFor({state:'attached'});
+ assert.equal(await menuToggle.getAttribute('aria-expanded'),'true','Finishing the current page must preserve an open menu');
+ await aboutLink.click();
+ await page.waitForFunction(()=>location.hash==='#/about'&&document.title.startsWith('Meet Alex'));
+ assert.equal(await menuToggle.getAttribute('aria-expanded'),'false','Following a link closes the menu');
  onboardingOpen=true;
  await page.goto(new URL(enquiry,origin).href);
  await page.locator('form[data-form=enquiry-coaching]').waitFor();

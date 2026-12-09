@@ -1,8 +1,10 @@
 /* Accessible site navigation, workspace section picker and sign-in diagnostics. */
 function isCloudWorkspace(){return session.instance?.kind==='cloud'||['cloud','cloud-test'].includes(session.mode);}
+let menuOpenedAt=null;
 function setMenu(open,{focus=false,firstLink=false}={}) {
   const header=document.querySelector('.site-header'),toggle=document.querySelector('[data-nav-toggle]');
   if(!header||!toggle)return;
+  menuOpenedAt=open?location.href:null;
   header.classList.toggle('menu-open',open);toggle.setAttribute('aria-expanded',String(open));
   toggle.querySelector('[data-menu-label]').textContent=open?'Close':'Menu';
   if(focus)toggle.focus();
@@ -150,7 +152,9 @@ function ownerPageHelp(tab='') {
  return link('/admin/guide'+(article?'?article='+encodeURIComponent(article):''),article?'Help with this page':'How-to guide','secondary small');
 }
 function syncNavigation() {
-  setMenu(false);setSections(false);
+  // A first render or background refresh can finish while a visitor is choosing a link.
+  if(menuOpenedAt!==location.href||document.documentElement.dataset.sitePaused==='true')setMenu(false);
+  setSections(false);
   document.body?.classList.toggle('has-client-navigation',Boolean(document.querySelector('.client-workspace-nav')));
   const ownerWorkspace=Boolean(document.querySelector('.owner-workspace'));
   document.body?.classList.toggle('has-owner-navigation',ownerWorkspace);

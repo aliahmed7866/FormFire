@@ -2,7 +2,7 @@
 
 A coaching, food and private-dining app built around Alex’s work. Clients can find their plans, record a workout or meal, and keep in touch through check-ins. Alex manages the website and client workspace from the same sign-in.
 
-[Live site](https://formfire.uk) · Source version 0.48.0
+[Live site](https://formfire.uk) · Source version 0.48.1
 
 Clients can start from Today to open their next workout, planned meal or weekly check-in. Check-ins resume at the first unanswered step and let clients review their choices and written notes before sending. Choose any day under **Jump to a week** to open that week. Opening a saved week shows Alex’s feedback beside the original reflection.
 
