@@ -39,7 +39,8 @@ test('Everyday meal planning, habits and history are private and persistent',asy
  });
  await t.test('Shopping uses recipe yield, persists ticks and invalidates changed amounts',async()=>{
   const data=(await alice.call('/planner?day='+today)).data,item=data.shopping.find((i:any)=>i.food_id===recipe.ingredient_items[0].food_id);assert.equal(item.grams,Math.round(recipe.ingredient_items[0].grams*2/recipe.yield_servings*100)/100);
-  const body={week,food_id:item.food_id,quantity:item.grams,version:0,purchased:true};assert.equal((await alice.call('/planner/shopping','PUT',body)).status,200);assert.equal((await alice.call('/planner/shopping','PUT',body)).status,409);
+  const body={week,food_id:item.food_id,quantity:item.grams,version:0,purchased:true};
+  const firstTick=await alice.call('/planner/shopping','PUT',body);assert.equal(firstTick.status,200);assert.deepEqual(firstTick.data,{ok:true,version:1,purchased:true});assert.equal((await alice.call('/planner/shopping','PUT',body)).status,409);
   assert.equal((await alice.call('/planner?day='+today)).data.shopping.find((i:any)=>i.food_id===item.food_id).purchased,true);
   assert.equal((await bob.call('/planner/shopping','PUT',body)).status,409);
   await alice.call('/planner/'+meal.id,'PUT',{day:today,slot:'lunch',quantity:3,version:2});const changed=(await alice.call('/planner?day='+today)).data.shopping.find((i:any)=>i.food_id===item.food_id);assert.equal(changed.purchased,false);

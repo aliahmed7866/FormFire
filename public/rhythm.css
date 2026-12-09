@@ -32,3 +32,11 @@
 .planner-selected-day [data-meal-selected=true]{border:1px solid #a8ba83;border-radius:14px;padding:16px;background:#f3f7e8;margin-bottom:16px}
 
 .planner-selected-day .planner-meal-estimates{margin:10px 0;padding:0;border:0}.planner-meal-estimates>summary{min-height:44px;padding:10px 0;font-size:.78rem}.planner-selected-day .planned-meal>.actions{margin-top:12px}
+
+.shopping-tools{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1rem;margin:1rem 0}
+.shopping-tools p{margin:0;font-weight:650}
+.shopping-tools [aria-pressed="true"]{background:var(--ink,#292820);color:#fff}
+.shopping-item:has([aria-busy="true"]){opacity:.65}
+#planner-shopping-title{scroll-margin-top:6rem}
+.shopping-jump{display:none}
+@media(max-width:1000px){.shopping-jump{display:inline-flex;margin:.25rem 0 1rem}}

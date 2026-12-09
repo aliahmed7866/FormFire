@@ -83,6 +83,17 @@ try{
  }
  const unchanged=status(await call('/api/session','GET',undefined,alice),200);assert.equal(unchanged.user.name,'alice');assert.equal(unchanged.user.role,'client');checks+=2;
  status(await call('/api/nutrition/recipes?q='+encodeURIComponent("'; DROP TABLE users; --"),'GET',undefined,alice),200);
+ // The shopping UI uses the confirmed revision returned by the deployed SQLite adapter.
+ const foodDay='2026-10-05';
+ const catalogue=status(await call('/api/nutrition/recipes?limit=20','GET',undefined,alice),200);
+ const shoppingRecipe=catalogue.recipes.find(r=>r.nutrition);assert.ok(shoppingRecipe);
+ const groceryMeal=status(await call('/api/planner','POST',{recipe_id:shoppingRecipe.id,day:foodDay,slot:'dinner',quantity:1,idempotency_key:'worker-shopping-revision'},alice),201);
+ const groceries=status(await call('/api/planner?day='+foodDay,'GET',undefined,alice),200),ingredient=groceries.shopping[0];
+ const tick={week:groceries.week,food_id:ingredient.food_id,quantity:ingredient.grams,version:ingredient.version,purchased:true};
+ const firstPick=status(await call('/api/planner/shopping','PUT',tick,alice),200);assert.deepEqual(firstPick,{ok:true,version:1,purchased:true});
+ status(await call('/api/planner/shopping','PUT',tick,alice),409);
+ const undoPick=status(await call('/api/planner/shopping','PUT',{...tick,version:firstPick.version,purchased:false},alice),200);assert.deepEqual(undoPick,{ok:true,version:2,purchased:false});
+ status(await call('/api/planner/'+groceryMeal.id,'DELETE',{version:groceryMeal.version},alice),200);
  status(await call('/api/requests/'+encodeURIComponent("' OR 1=1 --"),'GET',undefined,bob),404);
  status(await call('/api/admin/dashboard','GET',undefined,alice),403);
  status(await call('/api/admin/guide','GET',undefined,alice),403);

@@ -267,7 +267,8 @@ export function ownerGuide(cloud:boolean):OwnerGuide {
         'They review the planner shopping list and the quantities available from measured ingredients. Check recipe text for items that cannot be calculated from structured data.',
         'Kitchen mode offers a focused view while preparing a recipe. Group quantities can help review a larger batch; the client still checks the practical result.',
         'When the meal is actually eaten, the client explicitly logs it. Saving it to the planner alone does not add a food diary entry.',
-        'Open Client weeks or the client’s Their week shortcut to discuss their saved meal ideas and how the week felt.',
+        'In Meal planner, Go to this week’s shopping list takes a phone user straight to the ingredients. Each tick saves separately. Hide picked-up items shows what is left. If a quantity or tick has changed elsewhere, Refresh shopping list brings in the saved list.',
+        'Kitchen mode returns to the meal you opened. In Client weeks, Review diary for this day keeps the selected client and date. Read this week’s check-in opens their reflection when one is available.',
       ],[
         'A personal planner entry is separate from an owner-assigned meal plan. Planner shopping ticks and published-plan shopping ticks belong to different lists.',
         'Scaling quantities does not verify ingredient labels, allergens, cooking time or safe food handling. Check the recipe and the real ingredients before relying on a batch.',

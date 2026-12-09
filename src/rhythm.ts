@@ -59,7 +59,10 @@ export function planner(db:DatabaseSync,userId:string,day:string){
 export function savePlannerShopping(db:DatabaseSync,userId:string,b:any){
  const week=weekStart(b.week),data=planner(db,userId,week),item=data.shopping.find(i=>i.food_id===b.food_id);check(item,'This ingredient is no longer on your list. Refresh the planner.',409);
  check(b.version===item.version&&b.quantity===item.grams,'Your list changed. Refresh to see the updated quantities.',409);check(typeof b.purchased==='boolean','Choose whether you picked up this ingredient.');
- db.prepare('INSERT INTO planner_shopping(user_id,week,food_id,purchased,quantity) VALUES(?,?,?,?,?) ON CONFLICT(user_id,week,food_id) DO UPDATE SET purchased=excluded.purchased,quantity=excluded.quantity,version=planner_shopping.version+1').run(userId,week,b.food_id,b.purchased?1:0,item.grams);return {ok:true};
+ const saved=db.prepare(`INSERT INTO planner_shopping(user_id,week,food_id,purchased,quantity) VALUES(?,?,?,?,?)
+   ON CONFLICT(user_id,week,food_id) DO UPDATE SET purchased=excluded.purchased,quantity=excluded.quantity,version=planner_shopping.version+1
+   RETURNING version,purchased`).get(userId,week,b.food_id,b.purchased?1:0,item.grams) as {version:number,purchased:number};
+ return {ok:true,version:saved.version,purchased:Boolean(saved.purchased)};
 }
 export function saveHabit(db:DatabaseSync,userId:string,b:any){
  const day=nutritionDate(b.day);check(day<=userToday(db,userId),'Choose today or an earlier day.');check(Object.hasOwn(habitOptions,b.habit),'Choose a habit.');check(typeof b.completed==='boolean','Choose whether to mark this habit.');

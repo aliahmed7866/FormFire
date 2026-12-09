@@ -80,6 +80,52 @@ try{
  await go('/portal/planner?day='+fixture.day+'&meal='+fixture.planned[2].id);assert.equal(await page.locator('[data-meal-selected=true]').count(),0,'A focus from another day cannot select a meal');
  await go('/portal/planner?day='+fixture.day+'&meal=missing');assert.equal(await page.locator('[data-meal-selected=true]').count(),0,'Stale meal focus is harmless');
  assert.equal(writes.length,plannerWrites,'Planner navigation and focus never log a meal');
+ // Independent ticks must leave open meal edits intact, including after a lost response.
+ await go(plannerPath);
+ const mealEdit=page.locator('[data-meal-selected] form[data-form=rhythm-plan-edit]');
+ await mealEdit.locator('..').locator('summary').click();
+ await mealEdit.locator('[name=quantity]').fill('3.75');
+ await page.locator('[data-shopping-jump]').click();
+ assert.equal(await page.locator('#planner-shopping-title').evaluate(el=>el===document.activeElement),true);
+ const list=page.locator('.planner-shopping'),ticks=list.locator('[data-planner-shop]'),one=ticks.nth(0),two=ticks.nth(1);
+ const shoppingReads=[];page.on('request',r=>{if(r.method()==='GET'&&new URL(r.url()).pathname==='/api/planner')shoppingReads.push(r.url());});
+ const heldTick=Promise.withResolvers(),releaseTick=Promise.withResolvers(),firstId=await one.getAttribute('data-planner-shop');
+ const holdTick=async route=>{
+  if(route.request().postDataJSON().food_id===firstId){heldTick.resolve();await releaseTick.promise;}
+  await route.continue();
+ };
+ await page.route('**/api/planner/shopping',holdTick);
+ await one.check();await heldTick.promise;
+ await two.check();await page.waitForFunction(()=>document.querySelectorAll('[data-planner-shop]')[1].dataset.version==='1');
+ assert.equal(await two.isChecked(),true);
+ releaseTick.resolve();await page.waitForFunction(()=>document.querySelector('[data-planner-shop]').dataset.version==='1');
+ await page.unroute('**/api/planner/shopping',holdTick);
+ assert.match(await list.locator('[data-shopping-count]').innerText(),/^2 of |^All 2 picked up/);
+ assert.equal(shoppingReads.length,0,'Checking ingredients neither fetches the week again nor replaces the meal form');
+ const filter=list.locator('[data-shopping-filter]');await filter.click();assert.equal(await one.isVisible(),false);
+ await filter.click();await one.uncheck();await page.waitForFunction(()=>document.querySelector('[data-planner-shop]').dataset.version==='2');
+ await filter.click();await one.focus();await page.keyboard.press('Space');
+ await one.waitFor({state:'hidden'});
+ assert.equal(await page.evaluate(()=>document.activeElement.matches('[data-shopping-filter],[data-planner-shop]')),true);
+ await filter.click();
+ const refresh=list.locator('[data-shopping-refresh]');
+ await page.route('**/api/planner/shopping',async route=>{await route.fetch();await route.abort('failed');},{times:1});
+ await one.click();await refresh.waitFor();assert.equal(await one.isChecked(),true,'Unconfirmed writes keep the last confirmed tick on screen');
+ await refresh.click();await refresh.waitFor({state:'hidden'});assert.equal(await one.isChecked(),false,'A list-only refresh reconciles the lost response');
+ await page.evaluate(async()=>{const i=document.querySelector('[data-planner-shop]');await api('/planner/shopping','PUT',{week:i.dataset.week,food_id:i.dataset.plannerShop,quantity:Number(i.dataset.quantity),version:Number(i.dataset.version),purchased:true});});
+ await one.click();await refresh.waitFor();assert.match(await list.locator('.error').innerText(),/list changed/);
+ await refresh.click();await refresh.waitFor({state:'hidden'});assert.equal(await one.isChecked(),true);
+ assert.equal(await mealEdit.locator('[name=quantity]').inputValue(),'3.75','List recovery keeps unsaved meal edits');
+ await page.reload();await page.locator('[data-planner-shop]').first().waitFor();assert.equal(await one.isChecked(),true,'Confirmed ticks survive a reload');
+ const writeSent=Promise.withResolvers(),deliver=Promise.withResolvers();
+ await page.route('**/api/planner/shopping',async route=>{const response=await route.fetch();writeSent.resolve();await deliver.promise;await route.fulfill({response});},{times:1});
+ await one.click();await writeSent.promise;
+ const awayDay=await page.evaluate(day=>dateShift(day,-35),fixture.day);await go('/portal/planner?day='+awayDay);
+ const leaving=await page.evaluate(()=>location.hash),delivered=page.waitForResponse('**/api/planner/shopping');deliver.resolve();
+ await delivered;
+ assert.equal(await page.evaluate(()=>location.hash),leaving);
+ assert.equal(await list.locator('[data-planner-shop]').count(),0,'A late confirmation cannot paint a different week');
+ console.log('SHOPPING: independent saves, keyboard filtering, quantity edits, stale and lost responses, reload and list-only recovery passed');
  for(const width of [320,390,768,1280]){
   await page.setViewportSize({width,height:844});for(const [name,path] of [['diary','/portal/nutrition?day='+fixture.day],['planner',plannerPath]]){
    await go(path);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,name+' fits '+width);

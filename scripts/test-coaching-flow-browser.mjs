@@ -41,6 +41,22 @@ try{
  await go('/portal/checkins?status=pending&client=sam&checkin=sam-current');await page.locator('form[data-form=feedback] [name=feedback]').fill('Thanks for sharing your week.');await page.locator('form[data-form=feedback] button[type=submit]').click();await page.getByRole('heading',{name:'Feedback is saved.',exact:true}).waitFor();assert.equal(await page.locator('form[data-form=feedback]').count(),0);assert.match(await page.getByRole('link',{name:'Next check-in',exact:true}).getAttribute('href'),/client=sam&checkin=sam-previous/);assert.equal(app.db.prepare("SELECT feedback FROM checkins WHERE id='sam-current'").get().feedback,'Thanks for sharing your week.');
  for(const width of [320,390,1280])await layout('/portal/checkins?status=pending&client=sam&checkin=sam-current',width,'saved-feedback');
  await page.getByRole('link',{name:'Read saved feedback',exact:true}).click();await page.waitForFunction(()=>location.hash.includes('status=all')&&!!document.querySelector('form[data-form=feedback]'));assert.equal(await page.locator('form[data-form=feedback] [name=feedback]').inputValue(),'Thanks for sharing your week.');
+ await go('/portal/rhythm?client=sam&day='+previous);
+ const diary=page.getByRole('link',{name:'Review diary for this day'}),reflection=page.getByRole('link',{name:'Read this week’s check-in'});
+ assert.equal(await diary.getAttribute('href'),'#/portal/nutrition?client=sam&day='+previous);
+ await diary.click();await page.locator('[data-form=nutrition-admin-day]').waitFor();
+ assert.equal(await page.locator('[data-form=nutrition-admin-day] [name=day]').inputValue(),previous);
+ assert.equal(await page.locator('[data-form=nutrition-admin-day] [name=client]').inputValue(),'sam');
+ await go('/portal/rhythm?client=sam&day='+previous);await reflection.click();
+ await page.locator('form[data-form=feedback] [name=id][value=sam-previous]').waitFor({state:'attached'});
+ await go('/portal/rhythm?client=jo&day='+previous);
+ const earlier=page.getByRole('link',{name:'View this client’s check-ins'});
+ assert.equal(await earlier.getAttribute('href'),'#/portal/checkins?status=all&client=jo');
+ await earlier.click();await page.waitForFunction(()=>document.querySelector('[data-checkin-client-picker], .coach-checkin-filters'));
+ assert.equal(await page.locator('.coach-checkin-list a[href*="sam-previous"]').count(),0);
+ await go('/portal/rhythm?client=removed-client&day='+previous);
+ await page.getByRole('heading',{name:'Client unavailable.'}).waitFor();
+ assert.equal(await page.locator('[data-form=rhythm-admin-day]').count(),0);
  await login('sam');await go('/portal/checkins');assert.equal(await page.locator('.checkin-week-links').getByRole('link',{name:'Next week',exact:true}).count(),0);await page.getByRole('link',{name:'Previous week',exact:true}).click();await page.waitForFunction(previous=>location.hash.includes(previous)&&document.querySelector('.checkin-history[data-selected-week] time')?.getAttribute('datetime')===previous,previous);assert.equal(await page.getByRole('link',{name:'Next week',exact:true}).getAttribute('href'),'#/portal/checkins?week='+week);await page.getByRole('link',{name:'Back to this week',exact:true}).click();await page.waitForFunction(()=>location.hash==='#/portal/checkins');
  for(const width of [320,390,1280]){await layout('/portal/checkins',width,'client-week');await layout('/portal/checkins?week='+previous,width);}
  assert.deepEqual(errors,[]);console.log(`PASS: ${layouts} responsive layouts; word-based client/request search; clear and Escape controls; unsaved-note preservation; URL-safe filter reload; real feedback save and scoped next action; saved-feedback review; previous/next/current-week navigation; no JavaScript errors.`);
